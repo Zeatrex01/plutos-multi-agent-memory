@@ -1,7 +1,7 @@
 # First-glance checks (F1-F15)
 
 Checks measured on the render (DOM text, computed styles, the screenshot), so an agent cannot pass them by reading
-its own code. From the research report "İlk bakış tasarım ilkeleri" (2026-11-05) and the owner's blind picks. Labels:
+its own code. From the research report "First-glance design principles" (Turkish title: "İlk bakış tasarım ilkeleri") (2026-11-05) and the owner's blind picks. Labels:
 measured / practice / opinion; a number marked opinion is an operational choice, not a sourced figure.
 
 | # | Rule | How to check it on a render | Label |

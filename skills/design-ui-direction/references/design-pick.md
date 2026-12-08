@@ -1,9 +1,8 @@
 # Design kickoff and A/B picks
 
 The owner judges by eye, and blind picks were the only design evaluation that matched them (2026-11-05). The look of an
-app comes from the owner's picks, made once per project in a kickoff, not page by page (owner, 2026-11-05: "projenin
-kapsamına göre gereken sayfaların örnek taslaklarını bana test olarak sunarsın, ben seçerim, ortak tasarım
-çıkartırsın").
+app comes from the owner's picks, made once per project in a kickoff, not page by page (owner, 2026-11-05: "you show me sample drafts
+of the pages the project's scope needs as a test, I pick, and you derive the shared design").
 
 ## The kickoff (once, at the start of a project with a UI)
 Run it when DESIGN.md has no "Owner picks" yet, after asking the owner once through `plutos_ask` whether to run it now.
