@@ -43,7 +43,7 @@ the machine. Retrieval is already hybrid (keywords plus meaning); this adds only
   timeout falls back to the cards.
 - **Scope creep into a second assistant.** Plutos coordinates AIs; it should not become one. The
   verb answers questions about the memory only, and stays one command.
-- **Measuring value.** It ships only if, on `tools/memory-probes.json`, owners prefer the cited
+- **Measuring value.** It ships only if, on real questions from the owner's projects, owners prefer the cited
   answer over the plain cards; otherwise it stays a proposal.
 
 ## Recommendation
