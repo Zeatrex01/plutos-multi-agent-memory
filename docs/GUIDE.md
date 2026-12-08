@@ -1119,7 +1119,7 @@ never call a model.
 3. `plutos memory embed [path]` shows the state; `plutos memory embed [path] --off` goes back to
    keyword-only.
 
-Options: `--url` (default `http://127.0.0.1:11434`), `--standout` (default 3) and `--min-similarity`
+Options: `--url` (default `http://127.0.0.1:11434`), `--standout` (default 3.5) and `--min-similarity`
 (off by default). The environment wins over the file: `PLUTOS_EMBED_MODEL` (or `off`),
 `PLUTOS_OLLAMA_URL`, `PLUTOS_EMBED_STANDOUT`, `PLUTOS_EMBED_MIN_SIMILARITY`.
 
@@ -1137,6 +1137,17 @@ Options: `--url` (default `http://127.0.0.1:11434`), `--standout` (default 3) an
   record is embedded once and a reworded one again. A find embeds at most 8 s of missing records;
   the rest follow on the next find.
 
+##### What to expect
+
+Measured on one real project (298 records, `qwen3-embedding:0.6b`, ten queries, 2026-12-08): the
+semantic ranking changed the cards in three of ten queries, and no `--standout` value separated
+relevant from unrelated records cleanly. Keyword cards fill the budget first, so a meaning-only
+record shows mainly when the keywords found fewer than three. A question about something never
+recorded can still bring a record on the same subject. Treat a `meaning` card as a lead to check,
+not as an answer. The records are written in English (AGENTS.md), so a query in English matches
+them best, by keywords and by meaning; small models match Turkish questions to English records
+weakly.
+
 ##### Model prompts
 
 Some embedding models expect a task prompt around the text and rank worse without it. PLUT_OS adds
@@ -1146,7 +1157,7 @@ the documented form for the families it knows (`qwen3-embedding`, `embeddinggemm
 ##### Tuning
 
 A fixed cosine threshold does not carry between models, which is why the default is relative. If
-unrelated records show up, raise `--standout` (3.5, 4); if near-misses stay out, lower it (2.5).
+unrelated records show up, raise `--standout` (4); if near-misses stay out, lower it (3, 2.5).
 `plutos memory find "<query>" --json` shows under `semantic` the mean, the deviation, the bar and
 the five closest records with their distance in deviations (`z`).
 
