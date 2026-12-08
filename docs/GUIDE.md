@@ -1143,7 +1143,9 @@ Measured on one real project (298 records, `qwen3-embedding:0.6b`, ten queries, 
 semantic ranking changed the cards in three of ten queries, and no `--standout` value separated
 relevant from unrelated records cleanly. Keyword cards fill the budget first, so a meaning-only
 record shows mainly when the keywords found fewer than three. A question about something never
-recorded can still bring a record on the same subject. Treat a `meaning` card as a lead to check,
+recorded can still bring a record on the same subject. `bge-m3` (1.2 GB) did somewhat better than the 0.6b model on the same queries, mostly on
+Turkish questions and on the false premise (at 3.5: five relevant records admitted, one unrelated).
+Treat a `meaning` card as a lead to check,
 not as an answer. The records are written in English (AGENTS.md), so a query in English matches
 them best, by keywords and by meaning; small models match Turkish questions to English records
 weakly.
