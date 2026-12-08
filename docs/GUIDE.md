@@ -21,7 +21,9 @@ project repo only after explicit kit installation. Any connected AI — Claude,
 Gemini/Antigravity, Cursor, Copilot — can participate. Git is the shared channel once the
 project carries the kit.
 
-**What you see first.** With no project open, PLUT_OS opens on **Projects**, where you add or
+### What you see first
+
+With no project open, PLUT_OS opens on **Projects**, where you add or
 resume one. With a project open it opens on **Home**: the questions your AIs are waiting on you for
 (with their images and options), then a short status: the project, how many board items are open,
 the last session's next step, whether the hooks are on, and whether an AI is connected. The menu has
@@ -80,7 +82,9 @@ page that *links* to the download is fine.
 Restart PLUT_OS after an update. A packaged build (`dist/`) updates by building again, or by
 downloading the new version.
 
-**In the dashboard: Settings → Updates.** Opening Settings shows the last check and when it ran; only
+#### In the dashboard: Settings → Updates
+
+Opening Settings shows the last check and when it ran; only
 **Check for updates** uses the network. A git checkout compares itself with its upstream branch (`git
 fetch`, nothing changes) and, when it is behind, offers **Update now**: the same fast-forward as the bat
 and the CLI, refused the same way for local changes or a diverged branch, and refused too when HEAD or
@@ -287,7 +291,9 @@ Current client adapters:
 | Zed | user `settings.json` (`context_servers`) | machine | absolute |
 | Claude Desktop (chat) | `claude_desktop_config.json` | machine | absolute + `PLUTOS_PROJECT_ROOT` |
 
-**Why binding matters.** A bare relative argument only works if a client starts the server
+#### Why binding matters
+
+A bare relative argument only works if a client starts the server
 from the expected directory. Where a vendor documents a project variable or `cwd`, PLUT_OS
 uses it. Otherwise the entry is visibly machine-specific and uses an absolute path. When PLUT_OS
 writes a config like that (Cursor, Gemini CLI, Antigravity, Kimi Code), it adds that exact file to the
@@ -573,7 +579,9 @@ shows it. (The Setup questions page and `GET /api/recommendations` were removed 
 
 ## 5. The Setup interview (project profile)
 
-**The interview is optional.** Existing/already-configured projects skip it entirely — no file,
+### The interview is optional
+
+Existing/already-configured projects skip it entirely — no file,
 no questions (AGENTS.md Rule 0 only fires when the file exists). Choose it at Add Project
 ("Start with Setup interview") or via `node cli.mjs <path> --interview`.
 
@@ -806,56 +814,75 @@ session brief, the session close and the subagent tool map on the first time (no
 blocks a command); `.plutos/local.json` records which ones it switched on (`hooksDefaulted`, a list of hook ids)
 and any hook you switch off in the panel (`hooksOff`), so wiring again never switches one back on. A project
 wired before the subagent hook existed gets that one hook once, at its next Claude Code session start
-(the session brief hook) or `plutos update`; a hook you switched off stays off:
+(the session brief hook) or `plutos update`; a hook you switched off stays off. The five hooks:
 
-- **Session brief** (`SessionStart`) hands the brief to Claude as a session opens and after
-  `/clear` or a compaction. The brief is paged: part 1 (at most about 3,500 characters, the same for
-  the hook and `session_start`) carries a summary of the working agreement, what the project is, its
-  readiness and scope, where the last session left off, new results files, settled decisions, open board items and the tool map; its last line names
-  `session_start` with `{"part": 2}` for the full agreement and the rest. A side session that must not
-  write anything calls `session_start` with `{"readOnly": true}`: nothing is written, and it leaves its
-  findings in one `docs/handoff/results/YYYY-MM-DD-<topic>.md` file or in its final answer.
-- **Subagent tool map** (`SubagentStart`, every agent type, Explore and Plan included) gives each
-  subagent a short map of PLUT_OS's look-up tools (`plutos_context_for_task`, `plutos_code_lookup`, the
-  research drawer) and one line per MCP server an active pack brings, since subagents load neither
-  CLAUDE.md nor AGENTS.md. No model call; it prints nothing outside a PLUT_OS project. Switch it with
-  `plutos hooks on|off subagent`.
-- **Safety guard** (`PreToolUse`) refuses force pushes, `git reset --hard`, `git clean -f`,
-  discarding the whole tree's changes, a recursive delete without a literal absolute path and a
-  AI co-author trailer or AI session link in a commit message.
-- **Push gate** (`PreToolUse`) refuses a `git push` of a tree the tests did not pass on. Only a
-  test run through PLUT_OS's recorder records a pass:
-  `node "<PLUT_OS folder>/lib/push-gate.mjs" run <test command>`. PLUT_OS's own `npm test` runs
-  that way; in another project a plain `npm test` records nothing unless its test script does the
-  same. Until a pass is recorded, every push of the project is refused: the panel says so, and the
-  refusal names the exact command for this install. A project makes the gate hold its own checks
-  too by declaring them in `.plutos/checks.json`, tracked in git (see **Declared checks** below);
-  chaining them into the recorded command, quoted as one, also works:
-  `node "<PLUT_OS folder>/lib/push-gate.mjs" run "npm test && python tools/arch_lint.py"`
-  records a pass only when every part exits 0 (put the same line in the project's test script and
-  a plain `npm test` does it).
-- **Claim check** (`Stop`) holds Claude's final message against git and the disk: tests said to
-  have passed on an older version than the work, a push that did not happen, a file named as
-  created that does not exist, a focused or skipped test, assertions removed while the tests are
-  said to pass, a fix that edits a test file with the code without saying what the test change
-  is, tests said to pass with no passing stamp for this tree while the transcript shows no test
-  command run (or the last one failed), work called done that no session record holds, and, in a
-  project that declares checks, work called done or fixed while the last pass was on another tree
-  or a declared check failed (it reads the push gate's record and runs no check). A false
-  claim is sent back once
-  with the reason; if the next stop keeps it, the
-  stop goes through and the claim is recorded as failing, which the next briefs show for a week.
-  It takes under a tenth of a second and no model tokens. Codex reads the same input, so
-  `lib/claim-check.mjs` also serves as its Stop hook (`node lib/claim-check.mjs install --codex`).
-- **Session close** (`SessionEnd`) records a session that ends without `session_end` from git: its
-  commits and the files it left changed, with a note that nothing it learned or decided was
-  recorded at the end. A decision the owner stated survives this only when it was recorded on the spot
-  (`plutos_decide`, or `plutos decide "<text>"`; working agreement rule 9). No model call; when the shared-context capture on the Projects page's Connect panel is on, its fuller
-  record is left to do it.
+#### Session brief (SessionStart)
+
+Hands the brief to Claude as a session opens and after
+`/clear` or a compaction. The brief is paged: part 1 (at most about 3,500 characters, the same for
+the hook and `session_start`) carries a summary of the working agreement, what the project is, its
+readiness and scope, where the last session left off, new results files, settled decisions, open board items and the tool map; its last line names
+`session_start` with `{"part": 2}` for the full agreement and the rest. A side session that must not
+write anything calls `session_start` with `{"readOnly": true}`: nothing is written, and it leaves its
+findings in one `docs/handoff/results/YYYY-MM-DD-<topic>.md` file or in its final answer.
+
+#### Subagent tool map (SubagentStart)
+
+Gives each
+subagent (every agent type, Explore and Plan included) a short map of PLUT_OS's look-up tools (`plutos_context_for_task`, `plutos_code_lookup`, the
+research drawer) and one line per MCP server an active pack brings, since subagents load neither
+CLAUDE.md nor AGENTS.md. No model call; it prints nothing outside a PLUT_OS project. Switch it with
+`plutos hooks on|off subagent`.
+
+#### Safety guard (PreToolUse)
+
+Refuses force pushes, `git reset --hard`, `git clean -f`,
+discarding the whole tree's changes, a recursive delete without a literal absolute path and a
+AI co-author trailer or AI session link in a commit message.
+
+#### Push gate (PreToolUse)
+
+Refuses a `git push` of a tree the tests did not pass on. Only a
+test run through PLUT_OS's recorder records a pass:
+`node "<PLUT_OS folder>/lib/push-gate.mjs" run <test command>`. PLUT_OS's own `npm test` runs
+that way; in another project a plain `npm test` records nothing unless its test script does the
+same. Until a pass is recorded, every push of the project is refused: the panel says so, and the
+refusal names the exact command for this install. A project makes the gate hold its own checks
+too by declaring them in `.plutos/checks.json`, tracked in git (see **Declared checks** below);
+chaining them into the recorded command, quoted as one, also works:
+`node "<PLUT_OS folder>/lib/push-gate.mjs" run "npm test && python tools/arch_lint.py"`
+records a pass only when every part exits 0 (put the same line in the project's test script and
+a plain `npm test` does it).
+
+#### Claim check (Stop)
+
+Holds Claude's final message against git and the disk: tests said to
+have passed on an older version than the work, a push that did not happen, a file named as
+created that does not exist, a focused or skipped test, assertions removed while the tests are
+said to pass, a fix that edits a test file with the code without saying what the test change
+is, tests said to pass with no passing stamp for this tree while the transcript shows no test
+command run (or the last one failed), work called done that no session record holds, and, in a
+project that declares checks, work called done or fixed while the last pass was on another tree
+or a declared check failed (it reads the push gate's record and runs no check). A false
+claim is sent back once
+with the reason; if the next stop keeps it, the
+stop goes through and the claim is recorded as failing, which the next briefs show for a week.
+It takes under a tenth of a second and no model tokens. Codex reads the same input, so
+`lib/claim-check.mjs` also serves as its Stop hook (`node lib/claim-check.mjs install --codex`).
+
+#### Session close (SessionEnd)
+
+Records a session that ends without `session_end` from git: its
+commits and the files it left changed, with a note that nothing it learned or decided was
+recorded at the end. A decision the owner stated survives this only when it was recorded on the spot
+(`plutos_decide`, or `plutos decide "<text>"`; working agreement rule 9). No model call; when the shared-context capture on the Projects page's Connect panel is on, its fuller
+record is left to do it.
 
 Each also has a command line: `node lib/push-gate.mjs install`, `node lib/claim-check.mjs install`.
 
-**Declared checks.** A project names the checks that count as part of "done" in
+#### Declared checks
+
+A project names the checks that count as part of "done" in
 `.plutos/checks.json`, a list the core runs without knowing what it measures:
 
 ```json
@@ -1024,7 +1051,9 @@ come back labelled "archived: history, not current". It needs the Node build's `
 JavaScript and the answer says `engine: scan`. Nothing is written for a project that has no record yet,
 and the brief and the SessionStart hook never build it.
 
-**The floor.** A query with no real match returns "No record matches above the floor": a card stands only
+#### The floor
+
+A query with no real match returns "No record matches above the floor": a card stands only
 when it matches at least two distinct content words of the query, at least one of them informative (one
 word, informative or not, when an exact id or path matched), and scores at least half of the best card for
 that query. A word is informative when it stands in at most a tenth of the records (archived included;
@@ -1033,7 +1062,9 @@ decision, panel) is refused even though those words match records, and the answe
 add a specific one, an id, a path or a name (`docker`, `lib/push-gate.mjs`, `d-…`). Nothing is injected
 below the floor.
 
-**Measured before kept** (`node tools/memory-probe-eval.mjs`): 86 questions written from this repository's own records, half in Turkish, over five
+#### Measured before kept
+
+Run with `node tools/memory-probe-eval.mjs`: 86 questions written from this repository's own records, half in Turkish, over five
 abilities (where X lives, what replaced Y, how to do Z, known gotchas, false premises that must be
 refused), answered three ways: the brief plus a grep (the baseline), plain FTS5, and the index with
 folding, the dictionary and the fact keys. The drop rules were fixed in advance by the research: drop the
@@ -1042,10 +1073,14 @@ On 2026-11-04 the index scored Recall@5 80.4% against 64.0% and refused 61.1% of
 against 11.1%, so it stays. Half of the probes were written by the same author as the records, in one
 repository: the record says so.
 
-**One card per task.** `plutos_context_for_task` adds at most one record under a `Memory:` heading, only
+#### One card per task
+
+`plutos_context_for_task` adds at most one record under a `Memory:` heading, only
 above the floor, and drops it first when the answer's token budget is tight.
 
-**Shown ids.** `session_end` writes `- **Shown:** d-…, …` into the session block: the record ids this MCP
+#### Shown ids
+
+`session_end` writes `- **Shown:** d-…, …` into the session block: the record ids this MCP
 process actually delivered through `session_start` and `plutos_context_for_task` (ids only, at most 400
 characters). The SessionStart hook's brief runs in another process, so its ids are offered, not known to
 have been read, and are not counted. `plutos check --memory` then lists each standing decision "unseen for
@@ -1053,6 +1088,21 @@ have been read, and are not counted. `plutos check --memory` then lists each sta
 or "tracking starts at the next session_end"). Retiring a record from its usage (shown, then a pass or a
 failure) needs a verified result per shown record, which nothing records yet: that is the next step, not
 this one.
+
+#### Optional: a local embedding search
+
+Not built; this is where one would plug in. Keyword search (FTS5, or the JavaScript scan) stays the default
+and keeps working with no model installed. A local embedding model (for example a small Turkish + English
+sentence model run on the owner's machine) would be an opt-in second ranker beside it:
+
+- **Where:** inside `memory find` and the one `Memory:` card of `plutos_context_for_task`, after the keyword
+  candidates are found, to re-rank them or add near-miss matches; never in the brief or the SessionStart hook.
+- **Stored:** vectors in the same git-ignored `.plutos/memory.db`, rebuilt with the index, so the files stay
+  the truth.
+- **Rules kept:** the floor and the false-premise refusal apply to its answers too, and it stays only if it
+  beats the keyword index on `tools/memory-probe-eval.mjs`, the same way the index earned its place.
+- **Off by default:** nothing is downloaded or required; without the model the answer is exactly what it is
+  today.
 
 ### Optional automatic capture (Claude Code)
 

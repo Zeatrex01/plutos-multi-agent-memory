@@ -19,7 +19,7 @@ quality evidence.
 
 ## Start-of-project checks (research of 2026-11-05)
 
-Full report: "Proje başı hızlı tasarım kontrolleri" (owner's reports folder). The figures the checks rest on:
+Full report: "Quick design checks at project start" (Turkish title: "Proje başı hızlı tasarım kontrolleri") (owner's reports folder). The figures the checks rest on:
 
 | Source | Supports | Level |
 |---|---|---|
@@ -35,7 +35,7 @@ Full report: "Proje başı hızlı tasarım kontrolleri" (owner's reports folder
 
 ## First-glance checks F1-F15 (research of 2026-11-05)
 
-Full report: "İlk bakış tasarım ilkeleri" (owner's reports folder, not in the repository). The figures the F checks rest on:
+Full report: "First-glance design principles" (Turkish title: "İlk bakış tasarım ilkeleri") (owner's reports folder, not in the repository). The figures the F checks rest on:
 
 | Source | Supports | Level |
 |---|---|---|
