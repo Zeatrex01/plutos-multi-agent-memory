@@ -13,7 +13,7 @@ process.env.PLUTOS_HOME = path.join(tmp, 'hub');
 delete process.env.PLUTOS_EMBED_MODEL;
 const { recordDecisions, normalizeDecided } = await import('../lib/context.mjs');
 const { findMemory, findMemoryHybrid } = await import('../lib/memory.mjs');
-const { embedConfig, setEmbedConfig, fuseRankings, cosine, embedCachePath, embedConfigPath } = await import('../lib/memory-embed.mjs');
+const { embedConfig, setEmbedConfig, fuseRankings, standoutBar, queryText, recordText, cosine, embedCachePath, embedConfigPath } = await import('../lib/memory-embed.mjs');
 const { findClient, configEntry, wireClient, isWired, snippet, opencodePrivacyNotice } = await import('../lib/connect.mjs');
 
 let passed = 0;
@@ -95,6 +95,15 @@ try {
         const fused = fuseRankings(['a', 'b'], [{ id: 'c', sim: 0.9 }, { id: 'b', sim: 0.8 }, { id: 'd', sim: 0.3 }], { minSimilarity: 0.6 });
         assert.deepEqual(fused.map(f => f.id).sort(), ['a', 'b', 'c']);
         assert.equal(fused[0].id, 'b', 'a record both rankings agree on leads');
+        // 40 records: the standout rule. One far above the rest comes in; the crowd does not.
+        const crowd = Array.from({ length: 39 }, (_, i) => ({ id: `r${i}`, sim: 0.40 + (i % 5) * 0.01 }));
+        const many = fuseRankings([], [{ id: 'hit', sim: 0.62 }, ...crowd]);
+        assert.deepEqual(many.map(f => f.id), ['hit']);
+        assert.equal(fuseRankings([], crowd).length, 0, 'nothing stands out in a flat crowd');
+        assert.ok(standoutBar([{ id: 'hit', sim: 0.62 }, ...crowd]) < 0.62);
+        assert.match(queryText('soru', 'qwen3-embedding:0.6b'), /^Instruct: .*\nQuery: soru$/);
+        assert.equal(queryText('soru', 'bge-m3'), 'soru');
+        assert.equal(recordText({ title: 'T', text: 'x' }, 'embeddinggemma'), 'title: none | text: T. x');
         assert.equal(Math.round(cosine([1, 0], [1, 0]) * 100), 100);
         assert.equal(cosine([1, 0], [0, 1]), 0);
     });
