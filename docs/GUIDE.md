@@ -1119,26 +1119,36 @@ never call a model.
 3. `plutos memory embed [path]` shows the state; `plutos memory embed [path] --off` goes back to
    keyword-only.
 
-Options: `--url` (default `http://127.0.0.1:11434`) and `--min-similarity` (default 0.6). The
-environment wins over the file: `PLUTOS_EMBED_MODEL` (or `off`), `PLUTOS_OLLAMA_URL`,
-`PLUTOS_EMBED_MIN_SIMILARITY`.
+Options: `--url` (default `http://127.0.0.1:11434`), `--standout` (default 3) and `--min-similarity`
+(off by default). The environment wins over the file: `PLUTOS_EMBED_MODEL` (or `off`),
+`PLUTOS_OLLAMA_URL`, `PLUTOS_EMBED_STANDOUT`, `PLUTOS_EMBED_MIN_SIMILARITY`.
 
 ##### How the two rankings combine
 
 - Every keyword card that passed the floor stays a candidate; the floor and the false-premise
   refusal are unchanged.
-- A record the keywords missed comes in only when its cosine similarity to the query is at least
-  `--min-similarity`. A card shows `meaning 0.72` in its `why` line.
+- A record the keywords missed comes in only when its similarity stands out for that query: at
+  least `--standout` standard deviations above the mean similarity of all the records. A card shows
+  `meaning 0.62` in its `why` line.
+- A project with fewer than 30 records cannot use that rule (nothing can stand out among a few);
+  there a fixed cosine of 0.6, or `--min-similarity`, decides.
 - The two rankings are fused by reciprocal rank (k = 60); the budget (at most 3 cards) is unchanged.
 - Vectors are cached in `.plutos/embed-cache.json` (git-ignored), keyed by model and text, so a
   record is embedded once and a reworded one again. A find embeds at most 8 s of missing records;
   the rest follow on the next find.
 
-##### Choosing the threshold
+##### Model prompts
 
-Similarity scales differ by model. If unrelated records show up, raise `--min-similarity` (0.65,
-0.7); if near-misses stay out, lower it. `tools/memory-probe-eval.mjs` measures the keyword index;
-the semantic layer should stay only if it helps on real queries.
+Some embedding models expect a task prompt around the text and rank worse without it. PLUT_OS adds
+the documented form for the families it knows (`qwen3-embedding`, `embeddinggemma`, `nomic-embed`,
+`e5`, English `bge` and `mxbai-embed`); any other model gets the bare text.
+
+##### Tuning
+
+A fixed cosine threshold does not carry between models, which is why the default is relative. If
+unrelated records show up, raise `--standout` (3.5, 4); if near-misses stay out, lower it (2.5).
+`plutos memory find "<query>" --json` shows under `semantic` the mean, the deviation, the bar and
+the five closest records with their distance in deviations (`z`).
 
 ### Optional automatic capture (Claude Code)
 

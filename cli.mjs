@@ -100,7 +100,7 @@ const USAGE = `Usage: plutos <command> [path] [options]
                                 at most 3 cards above the floor, Turkish or English; --archived
                                 searches the cold records too (the flags come last); with a
                                 local Ollama model named (memory embed) it also ranks by meaning
-  memory embed [path] [--model <name>] [--url <ollama url>] [--min-similarity 0.6] [--off]
+  memory embed [path] [--model <name>] [--url <ollama url>] [--standout 3] [--off]
                                 optional: name this machine's Ollama embedding model, check it
                                 answers and embed the records; --off goes back to keyword-only
   memory open <id> [path]       the record's card: text, type, status, sources, links, dates
@@ -510,14 +510,14 @@ async function memory({ flags, positional }) {
         const root = requireInstalled(projectPath(rest[0]));
         if ('off' in flags) { embed.setEmbedConfig(root, { model: '' }); console.log('[+] Semantic ranking off; memory find is keyword-only. The vector cache .plutos/embed-cache.json can be deleted.'); return; }
         if (flags.model !== undefined) {
-            if (!String(flags.model).trim()) fail('Usage: plutos memory embed [path] --model <ollama model> [--url http://127.0.0.1:11434] [--min-similarity 0.6]');
-            embed.setEmbedConfig(root, { model: flags.model, url: flags.url, minSimilarity: flags['min-similarity'] });
+            if (!String(flags.model).trim()) fail('Usage: plutos memory embed [path] --model <ollama model> [--url http://127.0.0.1:11434] [--standout 3] [--min-similarity 0.5]');
+            embed.setEmbedConfig(root, { model: flags.model, url: flags.url, minSimilarity: flags['min-similarity'], standout: flags.standout });
             const { keepOutOfGit } = await import('./lib/context-automation.mjs');
             keepOutOfGit(root, ['.plutos/embed*.json']);
         }
         const config = embed.embedConfig(root);
         if (!config.on) { console.log('Semantic ranking is off (no model named). Turn it on with: plutos memory embed --model <name>, a name `ollama list` shows.'); return; }
-        console.log(`model: ${config.model} (from ${config.source}) · Ollama: ${config.url} · min similarity: ${config.minSimilarity}`);
+        console.log(`model: ${config.model} (from ${config.source}) · Ollama: ${config.url} · standout: ${config.standout} σ${config.minSimilarity ? ` · min similarity: ${config.minSimilarity}` : ''}`);
         const probe = await embed.probeEmbed(config);
         if (!probe.ok) { console.log(`[!] ${probe.error}. memory find stays keyword-only until it answers.`); process.exitCode = 1; return; }
         const { collectRecords } = await import('./lib/memory-index.mjs');
