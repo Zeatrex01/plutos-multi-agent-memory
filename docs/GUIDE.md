@@ -1111,8 +1111,9 @@ never call a model.
 ##### Turning it on
 
 1. Install Ollama and pull an embedding model. A multilingual one matches Turkish and English
-   records: for example `bge-m3`, `qwen3-embedding` or `embeddinggemma`. Any name `ollama list`
-   shows works; PLUT_OS downloads nothing.
+   records. `bge-m3` (1.2 GB) is the recommended one: it did best in the one measurement made
+   (see "What to expect"). `qwen3-embedding:0.6b` and `embeddinggemma` are lighter. Any name
+   `ollama list` shows works; PLUT_OS downloads nothing. The gain over keyword search is small.
 2. Name it for this project on this machine:
    `plutos memory embed [path] --model <name>`. This writes `.plutos/embed.json` (git-ignored),
    checks that Ollama answers, and embeds every record once.
