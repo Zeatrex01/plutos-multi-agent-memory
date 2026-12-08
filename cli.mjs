@@ -317,6 +317,7 @@ function connect({ flags = {}, positional }) {
         if (result.warning) console.log(`[!] ${result.warning}`);
         if (result.hooksNotice) console.log(`[i] ${result.hooksNotice}`);
         if (result.pluginNotice) console.log(`[i] ${result.pluginNotice}`);
+        if (result.privacyNotice) console.log(`[!] ${result.privacyNotice}`);
         if (result.hooks?.error) console.log(`[!] Hooks not switched on: ${result.hooks.error}`);
     } catch (e) {
         fail(e.message);

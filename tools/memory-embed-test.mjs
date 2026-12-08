@@ -14,7 +14,7 @@ delete process.env.PLUTOS_EMBED_MODEL;
 const { recordDecisions, normalizeDecided } = await import('../lib/context.mjs');
 const { findMemory, findMemoryHybrid } = await import('../lib/memory.mjs');
 const { embedConfig, setEmbedConfig, fuseRankings, cosine, embedCachePath, embedConfigPath } = await import('../lib/memory-embed.mjs');
-const { findClient, configEntry, wireClient, isWired, snippet } = await import('../lib/connect.mjs');
+const { findClient, configEntry, wireClient, isWired, snippet, opencodePrivacyNotice } = await import('../lib/connect.mjs');
 
 let passed = 0;
 const check = async (name, fn) => { await fn(); passed++; console.log(`  ok  ${name}`); };
@@ -115,6 +115,10 @@ try {
         assert.equal(config.model, 'x/y', 'the owner\'s settings stay');
         assert.ok(config.mcp.other && config.mcp.plutos, 'other servers stay');
         assert.equal(isWired(client, root), true);
+        assert.match(wrote.privacyNotice || '', /uses x\/y.*training/s, 'a hosted model gets the privacy notice');
+        const local = JSON.parse(fs.readFileSync(path.join(root, '.opencode', 'opencode.json'), 'utf8'));
+        fs.writeFileSync(path.join(root, '.opencode', 'opencode.json'), JSON.stringify({ ...local, model: 'ollama/qwen3' }));
+        assert.equal(opencodePrivacyNotice(root), null, 'a local model gets none');
     });
 
     await check('OpenCode: a JSONC twin is never edited; the snippet is offered instead', async () => {

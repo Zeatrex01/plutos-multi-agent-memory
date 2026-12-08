@@ -411,6 +411,10 @@ connected per project as below; nothing about them changes.
   `PLUTOS_PROJECT_ROOT`, gitignored; the rest of the file is kept. A `.opencode/opencode.jsonc` is
   never edited: PLUT_OS prints the snippet to paste into it. OpenCode reads `AGENTS.md` itself and
   calls `session_start` first; it has no hook PLUT_OS writes. `opencode mcp list` shows the connection.
+  **Privacy:** OpenCode runs whatever model you pick, often a free hosted one. Whatever PLUT_OS hands
+  the session (board, memory records, decisions) then goes to that provider, and some providers' terms
+  allow training on it. `plutos connect opencode` warns unless OpenCode's configured default model is
+  local (`ollama/…`, `lmstudio/…`); a model picked inside a session is not visible to that check.
 
 VS Code (Copilot), Windsurf, Zed and Claude Desktop are in the table above; the push gate's git
 `pre-push` half (§7) meets a push from any of them.
