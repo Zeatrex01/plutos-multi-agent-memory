@@ -98,7 +98,11 @@ const USAGE = `Usage: plutos <command> [path] [options]
   memory list [path] [--type decision|claim] [--status reversed|verified|valid|review|stale|unverified]
   memory find "<query>" [path] [--budget 1..3] [--archived] [--json]
                                 at most 3 cards above the floor, Turkish or English; --archived
-                                searches the cold records too (the flags come last)
+                                searches the cold records too (the flags come last); with a
+                                local Ollama model named (memory embed) it also ranks by meaning
+  memory embed [path] [--model <name>] [--url <ollama url>] [--min-similarity 0.6] [--off]
+                                optional: name this machine's Ollama embedding model, check it
+                                answers and embed the records; --off goes back to keyword-only
   memory open <id> [path]       the record's card: text, type, status, sources, links, dates
   memory verify <id> [path]     re-snapshot the sources when every excerpt is still verbatim
   memory supersede <old-id> <text> [path]   a new decision that reverses the old one
@@ -495,8 +499,30 @@ async function memory({ flags, positional }) {
         const root = requireInstalled(projectPath(last));
         const budget = flags.budget === undefined ? lib.FIND_BUDGET.default : Number(flags.budget);
         if (!Number.isInteger(budget) || budget < lib.FIND_BUDGET.min || budget > lib.FIND_BUDGET.max) fail(`--budget is ${lib.FIND_BUDGET.min}..${lib.FIND_BUDGET.max}.`);
-        const r = lib.findMemory(root, query, { budget, archived: 'archived' in flags });
+        const r = await lib.findMemoryHybrid(root, query, { budget, archived: 'archived' in flags });
         console.log('json' in flags ? JSON.stringify(r, null, 2) : lib.renderFind(r));
+        return;
+    }
+    if (action === 'embed') {
+        // Optional semantic ranking for find (lib/memory-embed.mjs): this machine's Ollama model.
+        const embed = await import('./lib/memory-embed.mjs');
+        const root = requireInstalled(projectPath(rest[0]));
+        if ('off' in flags) { embed.setEmbedConfig(root, { model: '' }); console.log('[+] Semantic ranking off; memory find is keyword-only. The vector cache .plutos/embed-cache.json can be deleted.'); return; }
+        if (flags.model !== undefined) {
+            if (!String(flags.model).trim()) fail('Usage: plutos memory embed [path] --model <ollama model> [--url http://127.0.0.1:11434] [--min-similarity 0.6]');
+            embed.setEmbedConfig(root, { model: flags.model, url: flags.url, minSimilarity: flags['min-similarity'] });
+            const { keepOutOfGit } = await import('./lib/context-automation.mjs');
+            keepOutOfGit(root, ['.plutos/embed*.json']);
+        }
+        const config = embed.embedConfig(root);
+        if (!config.on) { console.log('Semantic ranking is off (no model named). Turn it on with: plutos memory embed --model <name>, a name `ollama list` shows.'); return; }
+        console.log(`model: ${config.model} (from ${config.source}) · Ollama: ${config.url} · min similarity: ${config.minSimilarity}`);
+        const probe = await embed.probeEmbed(config);
+        if (!probe.ok) { console.log(`[!] ${probe.error}. memory find stays keyword-only until it answers.`); process.exitCode = 1; return; }
+        const { collectRecords } = await import('./lib/memory-index.mjs');
+        const records = collectRecords(root).records;
+        const filled = await embed.recordVectors(root, config, records, { fillBudgetMs: 10 * 60_000 });
+        console.log(`[+] ${probe.dims}-dimension vectors; ${records.length - filled.missing} of ${records.length} records embedded (${filled.embedded} new). memory find now ranks by keywords and meaning.`);
         return;
     }
     if (action === 'open') {
@@ -534,7 +560,7 @@ async function memory({ flags, positional }) {
         console.log(`[+] ${r.id} (${r.type}) archived under docs/handoff/archive/ with the reason. Commit the registry and the archive.`);
         return;
     }
-    fail('Usage: plutos memory <list [--type t] [--status s] | find "<query>" [--budget 1..3] [--archived] [--json] | open <id> | verify <id> | supersede <old-id> <text> | retire <id> <reason>> [path]');
+    fail('Usage: plutos memory <list [--type t] [--status s] | find "<query>" [--budget 1..3] [--archived] [--json] | embed [--model <name>] [--off] | open <id> | verify <id> | supersede <old-id> <text> | retire <id> <reason>> [path]');
 }
 
 // The Report tab's text, no AI: git and the files are verified, the sessions and the board are claimed.

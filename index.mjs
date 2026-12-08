@@ -33,7 +33,8 @@ import { hookBrief, healDefaultHooks } from './lib/project-hooks.mjs';
 import { buildStatusReport, renderReportMarkdown } from './lib/report.mjs';
 import { housekeeping, tidyLiveBoards } from './lib/hygiene.mjs';
 import { taskContext } from './lib/task-context.mjs';
-import { idsShownIn, autoMigrateDigestDecisions, migrationNote } from './lib/memory.mjs';
+import { idsShownIn, autoMigrateDigestDecisions, migrationNote, findMemoryHybrid } from './lib/memory.mjs';
+import { embedConfig } from './lib/memory-embed.mjs';
 import { codeLookup, formatCodeLookup, usageSummary, CODE_TOOLS } from './lib/code-tools.mjs';
 import { createAgent } from './lib/agents.mjs';
 import { writeBoardEntry, boardPathForTier, boardTier } from './lib/board-store.mjs';
@@ -342,7 +343,7 @@ const TRUNCATED = ' …[truncated]';
 // existing create-only file (Codex's .codex/config.toml) gets the snippet to paste in its place.
 const CLIENT_IDS = {
   'Claude Code': ['claude-code-local', 'claude-code'], Codex: ['codex'], Cursor: ['cursor'], 'VS Code': ['vscode'],
-  'Gemini CLI': ['gemini-cli'], Antigravity: ['antigravity'], Windsurf: ['windsurf'], Zed: ['zed'], 'Claude Desktop': ['claude-desktop']
+  'Gemini CLI': ['gemini-cli'], Antigravity: ['antigravity'], OpenCode: ['opencode'], Windsurf: ['windsurf'], Zed: ['zed'], 'Claude Desktop': ['claude-desktop']
 };
 function bindingFix(target, clientName) {
   const project = target || '<the project you have open>';
@@ -449,10 +450,16 @@ const HANDLERS = {
     }
   },
 
-  plutos_context_for_task(args) {
+  async plutos_context_for_task(args) {
     if (typeof args?.task !== 'string' || !args.task.trim()) return errorText('ERROR: task is required: describe the work in a sentence.');
     try {
-      return text(noteShown(taskContext(PROJECT_ROOT, args.task, { maxFiles: args.max_files, budgetTokens: args.budget_tokens, readOnly: args.readOnly === true }).text));
+      // With a local Ollama model named (lib/memory-embed.mjs), the one memory card comes from the
+      // hybrid find; without one, or on any failure, taskContext runs the keyword find as before.
+      let memory;
+      if (embedConfig(PROJECT_ROOT).on) {
+        try { memory = (await findMemoryHybrid(PROJECT_ROOT, args.task, { budget: 1 })).cards[0] || null; } catch (e) { memory = undefined; }
+      }
+      return text(noteShown(taskContext(PROJECT_ROOT, args.task, { maxFiles: args.max_files, budgetTokens: args.budget_tokens, readOnly: args.readOnly === true, memory }).text));
     } catch (e) {
       return errorText(`ERROR: ${e.message}`);
     }

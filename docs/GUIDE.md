@@ -286,6 +286,7 @@ Current client adapters:
 | Gemini CLI | `.gemini/settings.json` | project | explicit `cwd` |
 | Google Antigravity | `.agents/mcp_config.json` | workspace | explicit `cwd` |
 | Kimi Code (CLI and VS Code extension) | `.kimi-code/mcp.json` | trusted project | explicit `cwd` |
+| OpenCode | `.opencode/opencode.json` | project | absolute launcher + `PLUTOS_PROJECT_ROOT` |
 | Codex CLI | `.codex/config.toml` | trusted project | relative launcher + `PLUTOS_CODEX_PROJECT_CONFIG=1` marker |
 | Windsurf | `~/.codeium/windsurf/mcp_config.json` | machine | absolute |
 | Zed | user `settings.json` (`context_servers`) | machine | absolute |
@@ -370,13 +371,13 @@ uses, are about 17 MB.
   (`PLUTOS_HOME`, then the project's `.plutos/local.json`, then the default); your PLUT_OS install
   and its dashboard are unchanged.
 
-Codex, Cursor, VS Code, Gemini CLI, Antigravity, Kimi Code, Windsurf, Zed and Claude Desktop are
+Codex, Cursor, VS Code, Gemini CLI, Antigravity, Kimi Code, OpenCode, Windsurf, Zed and Claude Desktop are
 connected per project as below; nothing about them changes.
 
 ### Per client: how each one is connected
 
 `plutos connect <id>` and `plutos init --client <id>` write the same entry the Connect panel does
-(`lib/connect.mjs`). What each of the six main tools gets:
+(`lib/connect.mjs`). What each of the seven main tools gets:
 
 - **Claude Code** — `claude-code-local` hands the entry to `claude mcp add` (private to this
   project, stored by Claude in `~/.claude.json`, which PLUT_OS never edits); `claude-code` writes the
@@ -404,6 +405,12 @@ connected per project as below; nothing about them changes.
   `session_start` first. Its hooks live only in the user's `~/.kimi-code/config.toml`, which
   PLUT_OS does not write. The archived Python "Kimi CLI" (`~/.kimi/`) is not supported: `kimi
   migrate` moves its MCP servers to Kimi Code (`docs/research/2026-11-17-kimi-clients.md`).
+
+- **OpenCode** — `opencode` writes `.opencode/opencode.json` (OpenCode's project config folder, not
+  the root `opencode.json` you may commit) with a `type: "local"` entry, an absolute launcher and
+  `PLUTOS_PROJECT_ROOT`, gitignored; the rest of the file is kept. A `.opencode/opencode.jsonc` is
+  never edited: PLUT_OS prints the snippet to paste into it. OpenCode reads `AGENTS.md` itself and
+  calls `session_start` first; it has no hook PLUT_OS writes. `opencode mcp list` shows the connection.
 
 VS Code (Copilot), Windsurf, Zed and Claude Desktop are in the table above; the push gate's git
 `pre-push` half (§7) meets a push from any of them.
@@ -1089,20 +1096,45 @@ or "tracking starts at the next session_end"). Retiring a record from its usage 
 failure) needs a verified result per shown record, which nothing records yet: that is the next step, not
 this one.
 
-#### Optional: a local embedding search
+#### Optional: semantic ranking with a local Ollama model
 
-Not built; this is where one would plug in. Keyword search (FTS5, or the JavaScript scan) stays the default
-and keeps working with no model installed. A local embedding model (for example a small Turkish + English
-sentence model run on the owner's machine) would be an opt-in second ranker beside it:
+Off by default. Keyword search (FTS5, or the JavaScript scan) stays the base and answers exactly as
+before when no model is named, when Ollama is not running, or when it is slow (2.5 s for the query).
+With a model named, `memory find` and the one `Memory:` card of `plutos_context_for_task` rank by
+keywords and meaning together (hybrid), never by meaning alone. The brief and the SessionStart hook
+never call a model.
 
-- **Where:** inside `memory find` and the one `Memory:` card of `plutos_context_for_task`, after the keyword
-  candidates are found, to re-rank them or add near-miss matches; never in the brief or the SessionStart hook.
-- **Stored:** vectors in the same git-ignored `.plutos/memory.db`, rebuilt with the index, so the files stay
-  the truth.
-- **Rules kept:** the floor and the false-premise refusal apply to its answers too, and it stays only if it
-  beats the keyword index on `tools/memory-probe-eval.mjs`, the same way the index earned its place.
-- **Off by default:** nothing is downloaded or required; without the model the answer is exactly what it is
-  today.
+##### Turning it on
+
+1. Install Ollama and pull an embedding model. A multilingual one matches Turkish and English
+   records: for example `bge-m3`, `qwen3-embedding` or `embeddinggemma`. Any name `ollama list`
+   shows works; PLUT_OS downloads nothing.
+2. Name it for this project on this machine:
+   `plutos memory embed [path] --model <name>`. This writes `.plutos/embed.json` (git-ignored),
+   checks that Ollama answers, and embeds every record once.
+3. `plutos memory embed [path]` shows the state; `plutos memory embed [path] --off` goes back to
+   keyword-only.
+
+Options: `--url` (default `http://127.0.0.1:11434`) and `--min-similarity` (default 0.6). The
+environment wins over the file: `PLUTOS_EMBED_MODEL` (or `off`), `PLUTOS_OLLAMA_URL`,
+`PLUTOS_EMBED_MIN_SIMILARITY`.
+
+##### How the two rankings combine
+
+- Every keyword card that passed the floor stays a candidate; the floor and the false-premise
+  refusal are unchanged.
+- A record the keywords missed comes in only when its cosine similarity to the query is at least
+  `--min-similarity`. A card shows `meaning 0.72` in its `why` line.
+- The two rankings are fused by reciprocal rank (k = 60); the budget (at most 3 cards) is unchanged.
+- Vectors are cached in `.plutos/embed-cache.json` (git-ignored), keyed by model and text, so a
+  record is embedded once and a reworded one again. A find embeds at most 8 s of missing records;
+  the rest follow on the next find.
+
+##### Choosing the threshold
+
+Similarity scales differ by model. If unrelated records show up, raise `--min-similarity` (0.65,
+0.7); if near-misses stay out, lower it. `tools/memory-probe-eval.mjs` measures the keyword index;
+the semantic layer should stay only if it helps on real queries.
 
 ### Optional automatic capture (Claude Code)
 
