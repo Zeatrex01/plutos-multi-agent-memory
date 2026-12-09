@@ -128,10 +128,10 @@ try {
         assert.match(brain.version, /^\d+\.\d+\.\d+$/);
         assert.equal(brain.mcpServers, undefined);
         assert.equal(brain.hooks, undefined);
-        const skill = fs.readFileSync(path.join(dir, 'skills', 'plutos-brain', 'SKILL.md'), 'utf8');
+        const text = file => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n'); // a Windows checkout may hold CRLF
+        const skill = text(path.join(dir, 'skills', 'plutos-brain', 'SKILL.md'));
         assert.match(skill, /^---\nname: plutos-brain\ndescription: .+\n---\n/);
-        assert.equal(fs.readFileSync(path.join(dir, 'skills', 'plutos-brain', 'references', 'RECIPE.md'), 'utf8'),
-            fs.readFileSync(path.join(root, 'RECIPE.md'), 'utf8'), 'copy RECIPE.md into plugins/plutos-brain/skills/plutos-brain/references/');
+        assert.equal(text(path.join(dir, 'skills', 'plutos-brain', 'references', 'RECIPE.md')), text(path.join(root, 'RECIPE.md')), 'copy RECIPE.md into plugins/plutos-brain/skills/plutos-brain/references/');
     });
     check('the plugin\'s hooks are the default-on project hooks, on the same events, matchers and timeouts', () => {
         const ids = [];
