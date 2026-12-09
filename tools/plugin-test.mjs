@@ -115,13 +115,23 @@ try {
         assert.deepEqual(spec.env, { PLUTOS_PROJECT_ROOT: '${CLAUDE_PROJECT_DIR}', PLUTOS_PLUGIN: '1' });
         assert.ok(!fs.existsSync(path.join(root, '.mcp.json')), 'no repository .mcp.json: the plugin declares its server inline');
     });
-    check('marketplace.json: one plugin, plutos, at the repository root, versioned only in plugin.json', () => {
+    check('marketplace.json: plutos-brain (the recipe, no code) and plutos (the app, at the repository root), versioned only in plugin.json', () => {
         assert.equal(marketplace.name, 'plutos');
         assert.equal(typeof marketplace.owner?.name, 'string');
-        assert.equal(marketplace.plugins.length, 1);
-        assert.equal(marketplace.plugins[0].name, 'plutos');
-        assert.equal(marketplace.plugins[0].source, './');
-        assert.equal(marketplace.plugins[0].version, undefined);
+        assert.deepEqual(marketplace.plugins.map(p => [p.name, p.source]), [['plutos-brain', './plugins/plutos-brain'], ['plutos', './']]);
+        for (const p of marketplace.plugins) assert.equal(p.version, undefined, p.name);
+    });
+    check('plutos-brain: a skill-only plugin whose recipe copy is RECIPE.md word for word', () => {
+        const dir = path.join(root, 'plugins', 'plutos-brain');
+        const brain = readJson(path.join(dir, '.claude-plugin', 'plugin.json'));
+        assert.equal(brain.name, 'plutos-brain');
+        assert.match(brain.version, /^\d+\.\d+\.\d+$/);
+        assert.equal(brain.mcpServers, undefined);
+        assert.equal(brain.hooks, undefined);
+        const text = file => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n'); // a Windows checkout may hold CRLF
+        const skill = text(path.join(dir, 'skills', 'plutos-brain', 'SKILL.md'));
+        assert.match(skill, /^---\nname: plutos-brain\ndescription: .+\n---\n/);
+        assert.equal(text(path.join(dir, 'skills', 'plutos-brain', 'references', 'RECIPE.md')), text(path.join(root, 'RECIPE.md')), 'copy RECIPE.md into plugins/plutos-brain/skills/plutos-brain/references/');
     });
     check('the plugin\'s hooks are the default-on project hooks, on the same events, matchers and timeouts', () => {
         const ids = [];

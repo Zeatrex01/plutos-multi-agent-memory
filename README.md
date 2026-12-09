@@ -1,8 +1,29 @@
-# PLUT_OS — one shared memory and board for all your AI coding tools
+# Plutos — a recipe for a shared brain between one person and their AIs
 
-![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue) ![Node.js 22+](https://img.shields.io/badge/node-22%2B-339933) ![MCP server](https://img.shields.io/badge/MCP-server-8b5cf6)
+**Start here: [RECIPE.md](RECIPE.md).** Plutos is a recipe, not an application you must install: your own
+agent reads the recipe and builds its own version for you. A two-layer brain (cloud = long-term, local =
+working memory) in plain Markdown, one curator, every other agent in its own corner, one entry file that every
+agent's instructions point to. Nothing is forced; every extra is opt-in.
 
-**Website and downloads: [plut-os.malik3d.page](https://plut-os.malik3d.page)**
+## Install
+
+Pick only what you want; each piece installs on its own.
+
+- **Any AI agent:** paste this sentence: *"Read RECIPE.md in github.com/Zeatrex01/plutos-multi-agent-memory and build my
+  Plutos brain from it, asking me only what you need."*
+- **Claude Code:** `/plugin marketplace add Zeatrex01/plutos-multi-agent-memory`, then
+  `/plugin install plutos-brain@plutos` (the recipe as a skill, no code). Then say "set up my Plutos brain".
+- **Optional app** (project record for several AIs): `/plugin install plutos@plutos`, then say
+  "set up Plutos in this project". Details: [docs/GUIDE.md](docs/GUIDE.md#claude-code-as-a-plugin-no-per-project-wiring).
+
+Future optional pieces (session-history search, meaning search) become their own plugins only once use proves them.
+
+## The optional application in this repository
+
+The rest of this page describes the reference implementation of the recipe's project-record part: a small
+local app (MCP server, board, session record, checks against a false "done", dashboard) for people who use
+more than one AI tool on the same project. It is optional; `mini/` does the same records with one script and
+no server.
 
 PLUT_OS is the memory and hand-off layer between one owner and several AIs: a board, a session record, checks against a false "done", a working agreement in every brief, and a dashboard over the same files.
 It is a small local app for people who use more than one AI tool on the same project (Claude Code,

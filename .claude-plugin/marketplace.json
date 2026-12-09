@@ -1,12 +1,19 @@
 {
   "name": "plutos",
-  "owner": { "name": "Zeatrex" },
-  "description": "PLUT_OS as a Claude Code plugin.",
+  "owner": {
+    "name": "Zeatrex"
+  },
+  "description": "Plutos: the brain recipe and its optional project-record app, as Claude Code plugins. Install only the ones you want.",
   "plugins": [
+    {
+      "name": "plutos-brain",
+      "source": "./plugins/plutos-brain",
+      "description": "The Plutos recipe as one skill: your agent builds your two-layer Markdown brain. No server, no dependencies."
+    },
     {
       "name": "plutos",
       "source": "./",
-      "description": "PLUT_OS shared project memory and multi-AI coordination for Claude Code."
+      "description": "Optional app: shared project record (board, session record, checked facts) with an MCP server and session hooks, for projects several AIs work on."
     }
   ]
 }
