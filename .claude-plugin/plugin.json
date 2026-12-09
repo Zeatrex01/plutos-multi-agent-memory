@@ -1,6 +1,6 @@
 {
   "name": "plutos",
-  "version": "0.5.5",
+  "version": "0.6.0",
   "description": "PLUT_OS shared project memory and multi-AI coordination: the plutos MCP server plus the session brief, session close and subagent tool-map hooks, active only in folders that are PLUT_OS projects.",
   "author": { "name": "Zeatrex" },
   "homepage": "https://github.com/Zeatrex01/plutos-multi-agent-memory",
