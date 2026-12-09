@@ -5,6 +5,9 @@ agent reads the recipe and builds its own version for you. A two-layer brain (cl
 working memory) in plain Markdown, one curator, every other agent in its own corner, one entry file that every
 agent's instructions point to. Nothing is forced; every extra is opt-in.
 
+**For** one person who works with several AI tools (Claude Code, Codex, Gemini, Cursor…) and wants them to share
+one memory instead of starting from zero each session.
+
 ## Install
 
 Pick only what you want; each piece installs on its own.
@@ -16,7 +19,14 @@ Pick only what you want; each piece installs on its own.
 - **Optional app** (project record for several AIs): `/plugin install plutos@plutos`, then say
   "set up Plutos in this project". Details: [docs/GUIDE.md](docs/GUIDE.md#claude-code-as-a-plugin-no-per-project-wiring).
 
-Future optional pieces (session-history search, meaning search) become their own plugins only once use proves them.
+## New in 0.6.0
+
+- **Install by link.** One Claude Code marketplace; pick the pieces you want. `plutos-brain` is the recipe as a
+  skill with no code; `plutos` is the optional app.
+- **Recipe first.** [RECIPE.md](RECIPE.md) describes the brain; any agent can build it from one pasted sentence.
+- **Optional meaning search** for memory lookups with a local Ollama embedding model, off by default
+  (`plutos memory embed --model <name>`; [details](docs/GUIDE.md)).
+- **OpenCode** joins the supported clients (`plutos connect opencode`).
 
 ## The optional application in this repository
 
@@ -31,7 +41,7 @@ Codex, Cursor, Gemini CLI, Antigravity, Kimi Code, Windsurf, Zed, VS Code Copilo
 through plain files in your repo and a local MCP server, and ask you before doing anything that
 matters.
 
-> Version `0.5.5`. A **local PC app**, not a website: it runs on `127.0.0.1` / `localhost`
+> Version `0.6.0`. A **local PC app**, not a website: it runs on `127.0.0.1` / `localhost`
 > and nothing is sent to a cloud service. Open source under the Apache License 2.0; Node.js 22+, one runtime dependency.
 
 ![The shared board: Claude, Codex and Cursor on one project, each task with its owner and its check](docs/images/board.png)
