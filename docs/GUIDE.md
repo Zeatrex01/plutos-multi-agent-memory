@@ -321,15 +321,18 @@ global Codex registration — blocks project reads and writes instead of guessin
 
 ### Claude Code as a plugin (no per-project wiring)
 
-PLUT_OS is also a Claude Code plugin: its repository is a plugin marketplace named `plutos` holding
-one plugin, `plutos` (`.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`). Installed
-once, it gives Claude Code the PLUT_OS MCP server, the default hooks (session brief, session close,
-subagent tool map) and PLUT_OS's skills (design-ui-direction, project-scissors) in every project,
+PLUT_OS is also a Claude Code plugin: its repository is a plugin marketplace named `plutos`
+(`.claude-plugin/marketplace.json`) holding two plugins, each installed on its own. `plutos-brain`
+(`plugins/plutos-brain/`) is the recipe as one skill and no code: the agent builds the person's brain from
+RECIPE.md. `plutos` (`.claude-plugin/plugin.json`) is the app. Installed once, it gives Claude Code the
+PLUT_OS MCP server, the default hooks (session brief, session close, subagent tool map) and PLUT_OS's
+skills (plutos-project, which sets a folder up as a project, design-ui-direction, project-scissors) in every project,
 and PLUT_OS writes no `.mcp.json` and no hook settings into any of them:
 
 ```
 /plugin marketplace add Zeatrex01/plutos-multi-agent-memory
-/plugin install plutos@plutos                                   (--scope user is the default)
+/plugin install plutos-brain@plutos                             (the recipe only)
+/plugin install plutos@plutos                                   (the app; --scope user is the default)
 ```
 
 Claude Code installs the plugin from the default branch of that repository, so it runs what is on

@@ -1,0 +1,10 @@
+{
+  "name": "plutos-brain",
+  "version": "0.1.1",
+  "description": "The Plutos recipe as one skill: your agent builds a two-layer brain (cloud long-term, local working memory) in plain Markdown for you. No server, no dependencies.",
+  "author": { "name": "Zeatrex" },
+  "homepage": "https://github.com/Zeatrex01/plutos-multi-agent-memory",
+  "repository": "https://github.com/Zeatrex01/plutos-multi-agent-memory",
+  "license": "Apache-2.0",
+  "keywords": ["memory", "second-brain", "multi-agent", "markdown"]
+}
