@@ -31,11 +31,11 @@ Pick only what you want; each piece installs on its own.
 ## The optional application in this repository
 
 The rest of this page describes the reference implementation of the recipe's project-record part: a small
-local app (MCP server, board, session record, checks against a false "done", dashboard) for people who use
+local app (MCP server, board, session record, checks against a false "done"; a browser dashboard is optional) for people who use
 more than one AI tool on the same project. It is optional; `mini/` does the same records with one script and
 no server.
 
-PLUT_OS is the memory and hand-off layer between one owner and several AIs: a board, a session record, checks against a false "done", a working agreement in every brief, and a dashboard over the same files.
+PLUT_OS is the memory and hand-off layer between one owner and several AIs: a board, a session record, checks against a false "done", a working agreement in every brief, and an optional dashboard over the same files.
 It is a small local app for people who use more than one AI tool on the same project (Claude Code,
 Codex, Cursor, Gemini CLI, Antigravity, Kimi Code, Windsurf, Zed, VS Code Copilot…): the AIs coordinate
 through plain files in your repo and a local MCP server, and ask you before doing anything that
@@ -43,8 +43,6 @@ matters.
 
 > Version `0.6.0`. A **local PC app**, not a website: it runs on `127.0.0.1` / `localhost`
 > and nothing is sent to a cloud service. Open source under the Apache License 2.0; Node.js 22+, one runtime dependency.
-
-![The shared board: Claude, Codex and Cursor on one project, each task with its owner and its check](docs/images/board.png)
 
 One page that says what PLUT_OS is, what it is not, what is inside and how to start, in English and
 Turkish: open `docs/intro-card.html` in a browser.
@@ -65,7 +63,7 @@ e9082043308751982b98e056  claim     verified  Sync runs every 30 seconds
 b37cf4631f110395142ea93d  claim     verified  Auth tokens live 15 minutes
 ```
 
-**Codex** took the review Claude assigned to it and reached a decision it should not make alone. It asked; the question waits on the dashboard's Home page with the options it offered:
+**Codex** took the review Claude assigned to it and reached a decision it should not make alone. It asked; the question waits for you with the options it offered. `plutos approvals` lists it and `plutos approve` answers it in a terminal; the optional dashboard shows the same card on its Home page:
 
 <img src="docs/images/approval.png" alt="An approval card: Codex asks whether to shorten the refresh token lifetime, with three options and Reject" width="420">
 
@@ -137,7 +135,8 @@ they talk to it through MCP and files ("communication, not control").
 | [**PLUT_OS for Linux**](https://github.com/Zeatrex01/plutos-multi-agent-memory/releases/latest/download/PLUT_OS-linux-x64.zip) | Linux x64 | unzip, run `./PLUT_OS` |
 | [**PLUT_OS lite**](https://github.com/Zeatrex01/plutos-multi-agent-memory/releases/latest/download/PLUT_OS-lite.zip) | macOS, or any system with Node.js 22+ | unzip, run `./start-plutos.sh` (or `START_PLUT_OS.bat`) |
 
-The dashboard opens in your browser at `http://localhost:3040`. Every release is on the
+The downloads include the optional dashboard, which opens in your browser at `http://localhost:3040`.
+The Claude Code plugin below needs no dashboard. Every release is on the
 [releases page](https://github.com/Zeatrex01/plutos-multi-agent-memory/releases); Settings → Updates
 says when a newer one is out.
 
@@ -218,7 +217,7 @@ whether a newer release exists, with a Download link.
 ## How it works
 
 ```
- Claude Code   Codex   Cursor   Gemini ...        you (dashboard on localhost:3040)
+ Claude Code   Codex   Cursor   Gemini ...        you (terminal, or the optional dashboard)
       │          │        │        │                         │
       └──── MCP (stdio) ──┴────────┘                         │
                   │                                          │
@@ -234,9 +233,12 @@ whether a newer release exists, with a Download link.
    learned claims with evidence, and where work stopped are carried to the next session, whichever
    AI it is.
 3. **Coordinate.** Tasks are claimed, updated and finished on the shared board. Questions that
-   need you wait on the dashboard's Home page. The Board page shows who works on what.
+   need you wait in `plutos approvals` (and on the optional dashboard's Home page). An idle AI is
+   woken when work is assigned to it: `plutos wait --seat <name>` waits on the board without spending
+   tokens, so one AI can hand work to the others.
 
-The dashboard has seven pages: Home, Board, Activity (usage over the last 7 days, and the work done
+The dashboard is optional: everything above works through the MCP tools and the `plutos` commands
+without it. It has seven pages: Home, Board, Activity (usage over the last 7 days, and the work done
 and not done), Code map (build and explore the dependency graph, and the folder map), Costs (this
 project's token ledger for Claude Code and Codex), Projects and Settings. Also there,
 outside it: a blind
