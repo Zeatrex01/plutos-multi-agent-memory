@@ -8,6 +8,10 @@ agent's instructions point to. Nothing is forced; every extra is opt-in.
 **For** one person who works with several AI tools (Claude Code, Codex, Gemini, Cursor…) and wants them to share
 one memory instead of starting from zero each session.
 
+## Standalone agent tools
+
+[PLUT_OS Lite](lite/README.md) is a separate Rust executable for local source search, direct importers, change impact, compact context and read-only MCP. It needs no Node.js or dashboard at runtime. Build from source with Cargo. The original application remains available for coordination and memory writes.
+
 ## Install
 
 Pick only what you want; each piece installs on its own.

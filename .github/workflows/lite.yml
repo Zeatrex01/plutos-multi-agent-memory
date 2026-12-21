@@ -1,0 +1,26 @@
+name: Rust Lite
+on:
+  pull_request:
+    paths: ['lite/**', '.github/workflows/lite.yml']
+  push:
+    branches: [main]
+    paths: ['lite/**', '.github/workflows/lite.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: lite
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup update stable --no-self-update
+      - run: rustup component add --toolchain stable rustfmt clippy
+      - run: cargo +stable fmt --check
+      - run: cargo +stable clippy --locked --all-targets -- -D warnings
+      - run: cargo +stable test --locked
+      - run: cargo +stable build --release --locked
