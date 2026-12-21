@@ -125,6 +125,30 @@ try {
         assert.deepEqual(r.matches[0].usedBy, ['app.mjs']);
         assert.deepEqual(codeLookup(CODE, 'main').matches[0].uses, ['lib/store.mjs']);
     });
+    check('batched direct importers stay scoped and follow edits without a server restart', () => {
+        const root = path.join(scratch, 'imports');
+        const focus = ['lib/data.js', 'lib/metrics.ts'];
+        const lookup = () => codeLookup(root, focus, { importersOnly: true });
+        for (const file of [...focus, 'other/data.js']) write(path.join(root, file), 'export const n = 1;\n');
+        write(path.join(root, 'other/app.js'), "import './data.js';\n");
+        write(path.join(root, 'app.js'), "import './lib/data.js';\nimport './lib/data.js';\n");
+        write(path.join(root, 'view.ts'), "export { n } from './lib/metrics';\n");
+        write(path.join(root, 'node_modules/x/index.js'), "import '../../lib/data.js';\n");
+        const result = lookup();
+        assert.deepEqual(result.matches.map(m => m.usedBy), [['app.js'], ['view.ts']]);
+        assert.match(formatCodeLookup(focus, result), /app\.js/);
+        if (result.method === 'ripgrep') assert.equal(lookup().method, 'validated cache');
+        write(path.join(root, 'added.js'), "import './lib/metrics';\n");
+        assert.deepEqual(lookup().matches[1].usedBy, ['added.js', 'view.ts']);
+        fs.unlinkSync(path.join(root, 'added.js'));
+        assert.deepEqual(lookup().matches[1].usedBy, ['view.ts']);
+        write(path.join(root, 'app.js'), "export const n = 1;\n");
+        assert.deepEqual(lookup().matches[0].usedBy, []);
+        assert.throws(() => codeLookup(root, '../out.js', { importersOnly: true }), /relative/);
+        assert.throws(() => codeLookup(root, Array(13).fill('app.js'), { importersOnly: true }), /12/);
+        const alias = codeLookup(CODE, 'lib/store-extra.mjs', { importersOnly: true });
+        assert.deepEqual(alias.matches[0].usedBy, ['alias-app.mjs']);
+    });
     check('a path query puts the file itself first', () => assert.equal(codeLookup(CODE, 'lib/store').matches[0].file, 'lib/store.mjs'));
     check('code lookup follows configured alias imports', () => {
         const result = codeLookup(CODE, 'lib/store-extra.mjs');

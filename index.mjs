@@ -628,7 +628,7 @@ const HANDLERS = {
   // lib/code-tools.mjs: read-only, over data PLUT_OS already keeps.
   plutos_code_lookup(args) {
     try {
-      return text(formatCodeLookup(args?.query, codeLookup(PROJECT_ROOT, args?.query, { limit: args?.limit })));
+      return text(formatCodeLookup(args?.query, codeLookup(PROJECT_ROOT, args?.query, { limit: args?.limit, importersOnly: args?.importersOnly === true })));
     } catch (e) {
       return errorText(`ERROR: ${e.message}`);
     }
