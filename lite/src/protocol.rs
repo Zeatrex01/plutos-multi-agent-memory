@@ -1,0 +1,130 @@
+use crate::{Graph, Result, execute};
+use serde_json::{Value, json};
+use std::{
+    io::{self, BufRead, Read, Write},
+    path::Path,
+};
+
+fn tools() -> Value {
+    json!({"tools":[
+    {"name":"plutos_code_lookup","description":"Find a file or declared symbol. For direct file importers, set importersOnly and pass up to 12 exact relative paths.","inputSchema":{"type":"object","properties":{"query":{"anyOf":[{"type":"string"},{"type":"array","items":{"type":"string"},"maxItems":12}]},"importersOnly":{"type":"boolean"}},"required":["query"]}},
+    {"name":"plutos_context_for_task","description":"Get a short local project brief and static candidates.","inputSchema":{"type":"object","properties":{"task":{"type":"string"}},"required":["task"]}},
+    {"name":"plutos_impact","description":"List direct and transitive dependents of exact project paths.","inputSchema":{"type":"object","properties":{"paths":{"type":"array","items":{"type":"string"},"maxItems":12}},"required":["paths"]}},
+    {"name":"plutos_search","description":"Search a short literal in source files. Returns file paths and line numbers.","inputSchema":{"type":"object","properties":{"query":{"type":"string"}},"required":["query"]}}
+    ]})
+}
+fn call(g: &mut Graph, root: &Path, p: &Value) -> Result<String> {
+    let a = &p["arguments"];
+    let (verb, q) = match p["name"].as_str() {
+        Some("plutos_code_lookup") => (
+            if a["importersOnly"] == true {
+                "callers"
+            } else {
+                "lookup"
+            },
+            &a["query"],
+        ),
+        Some("plutos_context_for_task") => ("context", &a["task"]),
+        Some("plutos_impact") => ("impact", &a["paths"]),
+        Some("plutos_search") => ("search", &a["query"]),
+        _ => return Err("Unknown tool".into()),
+    };
+    let args = if let Some(q) = q.as_str() {
+        vec![q.to_owned()]
+    } else if matches!(verb, "callers" | "impact") {
+        serde_json::from_value::<Vec<String>>(q.clone()).map_err(|_| "Provide exact paths")?
+    } else {
+        return Err("Expected a string".into());
+    };
+    let r = execute(g, root, verb, &args)?;
+    if verb == "callers" {
+        let mut lines = vec![format!(
+            "Static file importers (Lite, partial={})",
+            r["partial"]
+        )];
+        for item in r["results"].as_array().unwrap() {
+            let users = item["usedBy"].as_array().unwrap();
+            let mut names: Vec<_> = users
+                .iter()
+                .take(32)
+                .filter_map(|v| v.as_str()?.rsplit_once(':').map(|t| t.0.to_owned()))
+                .collect();
+            if users.is_empty() {
+                names.push("no resolved importers".into())
+            }
+            if users.len() > 32 {
+                names.push(format!("+{} more", users.len() - 32))
+            }
+            lines.push(format!(
+                "{}: {}",
+                item["file"].as_str().unwrap(),
+                names.join(", ")
+            ));
+        }
+        return Ok(lines.join("\n"));
+    }
+    let s = r.to_string();
+    if s.len() > 32000 {
+        return Err("Result too large. Narrow the query.".into());
+    }
+    Ok(s)
+}
+fn reply(g: &mut Graph, root: &Path, m: &Value) -> Option<Value> {
+    let id = m.get("id")?;
+    let result = match m["method"].as_str() {
+        Some("initialize") => {
+            let v = m["params"]["protocolVersion"]
+                .as_str()
+                .filter(|v| {
+                    matches!(
+                        *v,
+                        "2024-11-05" | "2025-03-26" | "2025-06-18" | "2025-11-25"
+                    )
+                })
+                .unwrap_or("2025-11-25");
+            json!({"protocolVersion":v,"capabilities":{"tools":{}},"serverInfo":{"name":"plutos-lite","version":env!("CARGO_PKG_VERSION")}})
+        }
+        Some("ping") => json!({}),
+        Some("tools/list") => tools(),
+        Some("tools/call") => {
+            let r = call(g, root, &m["params"]);
+            json!({"isError":r.is_err(),"content":[{"type":"text","text":r.unwrap_or_else(|e|e)}]})
+        }
+        _ => {
+            return Some(
+                json!({"jsonrpc":"2.0","id":id,"error":{"code":-32601,"message":"Method not found"}}),
+            );
+        }
+    };
+    Some(json!({"jsonrpc":"2.0","id":id,"result":result}))
+}
+pub fn serve(root: &Path) -> Result<()> {
+    let mut graph = Graph::default();
+    let mut input = io::stdin().lock();
+    let mut out = io::stdout().lock();
+    loop {
+        let mut raw = Vec::new();
+        let n = (&mut input)
+            .take(1_048_577)
+            .read_until(b'\n', &mut raw)
+            .map_err(|e| e.to_string())?;
+        if n == 0 {
+            break;
+        }
+        if n > 1_048_576 {
+            return Err("RPC message too large".into());
+        }
+        let response = match serde_json::from_slice(&raw) {
+            Ok(m) => reply(&mut graph, root, &m),
+            Err(_) => Some(
+                json!({"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}),
+            ),
+        };
+        if let Some(v) = response {
+            writeln!(out, "{v}")
+                .and_then(|_| out.flush())
+                .map_err(|e| e.to_string())?
+        }
+    }
+    Ok(())
+}
