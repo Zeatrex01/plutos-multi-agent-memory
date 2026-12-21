@@ -21,7 +21,7 @@ fn direct_importers_survive_restarts_and_edits() {
         "/* import './lib/a.js' */\nimport('./lib/' + id)",
     );
     let run = |verb: &str| -> Value {
-        let out = Command::new(env!("CARGO_BIN_EXE_plutos-lite"))
+        let out = Command::new(env!("CARGO_BIN_EXE_plutos"))
             .args([verb, root.to_str().unwrap(), "lib/a.js"])
             .env("PLUTOS_LITE_CACHE", root.join(".cache"))
             .output()
@@ -78,7 +78,7 @@ fn hook_binds_the_project_suppresses_repeats_and_resets() {
     )
     .unwrap();
     let invoke = |event: &str, prompt: &str| {
-        let mut c = Command::new(env!("CARGO_BIN_EXE_plutos-lite"))
+        let mut c = Command::new(env!("CARGO_BIN_EXE_plutos"))
             .arg("hook")
             .env("PLUTOS_LITE_CACHE", root.join(".cache"))
             .stdin(Stdio::piped())
@@ -113,7 +113,7 @@ fn mcp_is_bound_to_one_root_and_recovers_from_bad_input() {
     let root = env::temp_dir().join(format!("plutos-lite-mcp-{}", std::process::id()));
     fs::create_dir(&root).unwrap();
     fs::write(root.join("file.ts"), "export const example=1").unwrap();
-    let mut proc = Command::new(env!("CARGO_BIN_EXE_plutos-lite"))
+    let mut proc = Command::new(env!("CARGO_BIN_EXE_plutos"))
         .arg("mcp")
         .arg(&root)
         .env("PLUTOS_LITE_CACHE", "off")
@@ -157,7 +157,7 @@ fn mcp_is_bound_to_one_root_and_recovers_from_bad_input() {
         .collect();
     assert_eq!(results[0]["error"]["code"], -32700);
     assert_eq!(results[1]["result"]["protocolVersion"], "2025-06-18");
-    assert_eq!(results[2]["result"]["tools"].as_array().unwrap().len(), 4);
+    assert_eq!(results[2]["result"]["tools"].as_array().unwrap().len(), 8);
     assert_eq!(results[3]["result"]["isError"], true);
     assert!(results[4].to_string().contains("file.ts"));
     fs::remove_dir_all(root).unwrap();
@@ -173,7 +173,7 @@ fn cyclic_impact_assets_and_missing_paths() {
     put("icon.png", "asset");
     put("unused.js", "import './unknown.js';");
     let check = |file: &str| {
-        Command::new(env!("CARGO_BIN_EXE_plutos-lite"))
+        Command::new(env!("CARGO_BIN_EXE_plutos"))
             .args(["impact", root.to_str().unwrap(), file])
             .env("PLUTOS_LITE_CACHE", "off")
             .output()

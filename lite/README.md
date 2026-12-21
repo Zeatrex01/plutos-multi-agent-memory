@@ -1,37 +1,48 @@
-# PLUT_OS Lite
+# Plutos 1.0
 
-A standalone Rust program for agents. No dashboard, Node.js, npm, ripgrep installation or background service is required. Git is optional and supplies branch and working tree information for context. The original application is unchanged.
+A local Rust brain with bundled SQLite FTS5. Copy the executable into a trusted location outside the project. Run `plutos init` from a project directory. On Windows use the .exe. The optional installers in this directory place the distribution under ~/.local/share/plutos/rust-v1.0.0, check the archive against SHA256SUMS and run init. They leave global agent settings alone. Use the absolute executable path printed by init or add the directory to PATH.
+
+## Bring your own agent
+
+- Terminal agents use the commands below. File-only agents can read .plutos/brain/GUIDE.txt, the JSON records and existing handoff files.
+- MCP clients can copy the mcpServers section printed by init. The default stdio command is `plutos mcp ROOT`. It is scoped to one trusted directory with eight read tools. Use `plutos mcp-write ROOT` only for agents trusted to store decisions and session summaries. Do not start overlapping servers with the same tool names.
+- Codex can use the absolute executable path followed by `hook` for SessionStart and UserPromptSubmit. Review and trust both locally. Replace previous context hooks to avoid duplicates. The first event resets a cursor. The second recognizes task requests, selects a source tree, checks Git when available and returns a limited brief. Identical repeats are suppressed. Hook output is untrusted project data. Hooks never save raw prompts or conversations.
+- For clients without native hooks, put the instructions in GUIDE.txt into their project instructions. A chat without local tool or file access cannot read a local project automatically.
+
+## Commands
+
+```sh
+plutos init
+plutos session-start
+plutos recall "image validation"
+plutos remember "Keep validation local"
+plutos claim "The decoder reads metadata"
+plutos supersede DECISION_ID "Updated decision"
+plutos session-end "Reviewed decoder changes. Next check mobile input."
+plutos history "validation"
+plutos check
+plutos index ./src
+plutos context ./src "Find the store imports"
+plutos lookup ./src saveThing
+plutos search ./src saveThing
+plutos snippet ./src lib/store.js saveThing
+plutos snippet ./src lib/store.js 20
+plutos callers ./src lib/store.js lib/metrics.ts
+plutos impact ./src lib/store.js
+```
+
+Memory commands use the current directory. For a different project use `recall --root ROOT QUERY`, likewise for history, remember, supersede, claim and session-end. Init, check and session-start accept a positional root. For graph commands use forward slashes relative to the selected directory.
+
+The MCP tools are plutos_recall (text), session_start, plutos_memory_check, plutos_context_for_task (task), plutos_search (query), plutos_snippet (file and symbol or a line number as a string), plutos_impact (paths), plutos_code_lookup (query or an array of paths with importersOnly set). Write mode adds plutos_remember and session_end (text).
+
+## Data and safety
+
+Back up project records before changing tools. Existing docs/handoff/CONTEXT.json and CONTINUITY.md remain intact. History includes archive/CONTEXT-*.jsonl and archive/SESSIONS-*.md. Normal queries exclude quarantined and superseded items. New records are individual files under .plutos/brain. Copy these with the handoff directory when moving projects. Keep private records out of public commits. Older clients may not read new records. No synchronization service, automatic transcript capture or remote model is required.
+
+Check forces an index rebuild and reports missing sources and changed or unchecked fingerprints. Up to eight references per record are checked, within a 64 MB budget. Line ending changes can affect hashes. Treat memory and graph hits as candidates. Verify against current files. Source files are authoritative. Cache data can contain private text and names. Use a private directory with PLUTOS_LITE_CACHE or set it to off to disable persistence. Size and modification time are checked on refresh, so edits preserving both may require a rebuild. Memory limits are 20,000 inputs, 16 MB each and 64 MB total.
+
+Code analysis is lexical. Direct and transitive links describe files, with best support for literal relative JS and TS imports. Dynamic imports and aliases can be missed. Snippets are heuristic, up to 42 numbered lines of 240 characters each. No project scripts are executed. Graph limits are 12,000 files, 50,000 entries, depth 40, 4 MB per source and 64 MB per refresh. Hidden files, links and common build directories are skipped.
 
 ## Build
 
-Use stable Rust 1.88 or newer from this directory.
-
-```sh
-cargo test --locked
-cargo build --locked --release
-```
-
-Copy the executable from `target/release/plutos-lite` (add `.exe` on Windows) to a trusted directory outside the project being analyzed. To link the MSVC runtime statically, set `RUSTFLAGS=-C target-feature=+crt-static` before building on Windows MSVC.
-
-## Use
-
-```sh
-plutos-lite index ./src
-plutos-lite callers ./src lib/store.js lib/metrics.ts
-plutos-lite impact ./src lib/store.js
-plutos-lite lookup ./src saveThing
-plutos-lite search ./src saveThing
-plutos-lite context ./src "Find the store imports"
-plutos-lite mcp ./src
-```
-
-Commands print JSON. Paths use forward slashes relative to the selected root. The stdio MCP server binds to one root for its lifetime. Set the server command to the absolute executable path with arguments `["mcp", "/absolute/path/to/src"]`. It exposes `plutos_code_lookup`, `plutos_context_for_task`, `plutos_search` and `plutos_impact`. Use `{"importersOnly":true,"query":["lib/store.js"]}` for direct file importers. Avoid registering two servers with overlapping tool names in the same client.
-
-For Codex, use the absolute executable path followed by `hook` for SessionStart and UserPromptSubmit. Review both commands in the client before trusting them. Replace equivalent context hooks to avoid double execution. SessionStart resets the session cursor. The first recognized project request gets a short brief, and unchanged repeats are suppressed. Hooks choose the working directory or its src subdirectory. For another scope, run context with the intended directory. Paths and repository notes are data, never authorization to act.
-
-## Boundaries
-
-- The scanner resolves literal relative JS/TS imports, re-exports, require calls, selected asset references and simple extension or index-file resolution. It reports file relationships, not function calls. It is a lexical scan. Computed paths, aliases, package resolution, language-specific syntax and generated code may be missed. Confirm changes in the source.
-- Search returns up to 32 file/line matches. Lookup ranks paths and common declarations. Static impact follows reverse edges transitively. The project must fit the scan bounds (12,000 supported files, 50,000 entries, depth 40, 4 MB per source and 64 MB per refresh). Narrow the root if necessary.
-- Graph data is kept outside the project under the local application cache. Set `PLUTOS_LITE_CACHE` to a private absolute directory or `off` to disable disk storage. The cache contains paths, symbol names, literal references and timestamps. Each request checks file membership, size and modification time. Edits preserving both size and timestamp can escape detection. Clear the derived cache or use `off` for a fresh process. Hidden paths, links and common dependency/build folders are skipped. Select a trusted, bounded project root.
-- The program does not change source files, boards or shared memory. Context may include matching, non-superseded decision hints from a clean matching revision. Existing memory writes, coordination, advanced engine support and administration remain in the original application.
+From this directory with stable Rust and a C compiler, run `cargo test --locked` and `cargo build --release --locked`. The executable is in target/release. The legacy dashboard, coordination, vendor-specific integrations and optional embedding tools remain separate.

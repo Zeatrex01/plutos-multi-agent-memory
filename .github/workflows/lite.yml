@@ -1,4 +1,4 @@
-name: Rust Lite
+name: Rust Plutos
 on:
   pull_request:
     paths: ['lite/**', '.github/workflows/lite.yml']
@@ -10,9 +10,15 @@ permissions:
 jobs:
   test:
     strategy:
+      fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        include:
+          - {os: ubuntu-22.04, platform: linux-x64}
+          - {os: windows-latest, platform: windows-x64}
+          - {os: macos-15, platform: macos-arm64}
     runs-on: ${{ matrix.os }}
+    env:
+      RUSTFLAGS: ${{ matrix.os == 'windows-latest' && '-C target-feature=+crt-static' || '' }}
     defaults:
       run:
         working-directory: lite
@@ -24,3 +30,38 @@ jobs:
       - run: cargo +stable clippy --locked --all-targets -- -D warnings
       - run: cargo +stable test --locked
       - run: cargo +stable build --release --locked
+      - name: Verify and package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $app = if ($IsWindows) {'plutos.exe'} else {'plutos'}
+          New-Item -ItemType Directory -Path dist/licenses | Out-Null
+          Copy-Item "target/release/$app",README.md,../LICENSE,../NOTICE dist
+          $deps = cargo metadata --locked --format-version 1 | ConvertFrom-Json
+          foreach ($pkg in $deps.packages) {
+            if (!$pkg.source) { continue }
+            $licenses = Get-ChildItem -LiteralPath (Split-Path $pkg.manifest_path) -File | Where-Object Name -Match '^(LICENSE|NOTICE|COPYING|UNLICENSE)'
+            if (!$licenses) { throw $pkg.name }
+            $dest = "dist/licenses/$($pkg.name)-$($pkg.version)"
+            New-Item -ItemType Directory -Path $dest | Out-Null
+            Copy-Item -LiteralPath $licenses.FullName -Destination $dest
+          }
+          $fixture = Join-Path $env:RUNNER_TEMP brain-check
+          New-Item -ItemType Directory -Path $fixture | Out-Null
+          & "./dist/$app" init $fixture
+          if ($LASTEXITCODE) { throw 'init failed' }
+          & "./dist/$app" remember --root $fixture 'portable smoke'
+          if ($LASTEXITCODE) { throw 'write failed' }
+          if ((& "./dist/$app" recall --root $fixture portable) -notmatch 'portable smoke') { throw 'recall failed' }
+          if ($IsWindows) {
+            Compress-Archive dist/* plutos-windows-x64.zip
+          } else {
+            tar -czf plutos-${{ matrix.platform }}.tar.gz -C dist .
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plutos-${{ matrix.platform }}
+          path: |
+            lite/plutos-*.tar.gz
+            lite/plutos-*.zip
+          if-no-files-found: error
