@@ -164,6 +164,11 @@ try {
     check('plutos_code_lookup and plutos_create_agent are listed by default, still file-level',
         names.includes('plutos_code_lookup') && names.includes('plutos_create_agent')
         && /File-level/.test((tools.result.tools.find(t => t.name === 'plutos_code_lookup') || {}).description || ''));
+    fs.writeFileSync(path.join(proj, 'target.js'), 'export const value = 1;');
+    fs.writeFileSync(path.join(proj, 'consumer.js'), "import './target.js';");
+    const imports = await c.call('plutos_code_lookup', { query: ['target.js'], importersOnly: true });
+    check('the existing code tool accepts a direct importer batch', !isToolError(imports)
+        && JSON.stringify(imports).includes('target.js: consumer.js'));
     check('the cut tools are neither listed nor served', !names.some(n => ['agent_register', 'roster_read', 'project_deck', 'plutos_system_status'].includes(n)));
     for (const cutTool of ['agent_register', 'roster_read', 'project_deck', 'plutos_system_status']) {
         check(`a call to the cut ${cutTool} is refused`, isToolError(await c.call(cutTool, {})));

@@ -1357,3 +1357,15 @@ that the dashboard's top bar and Home status read — so you can see which AI cl
    no re-research, no stepping on each other.
 6. End of cycle: changelog updated, DONE entries moved off the boards, memories compacted
    (AGENTS.md rule 6).
+
+### Direct file importers
+
+In a running PLUT_OS MCP session, ask `plutos_code_lookup` for direct importers of one exact project-relative path or up to twelve paths together.
+
+```json
+{"query":["src/lib/store.js","src/lib/metrics.ts"],"importersOnly":true}
+```
+
+Use forward slashes. This opt-in mode returns file names, not function call sites. With ripgrep on PATH, one search narrows JS and TS candidates before checking literal references. Projects with a root tsconfig.json or jsconfig.json, directory entry points and machines without ripgrep use the existing code graph. Computed imports can be missed. No matches do not prove a file is unused.
+
+The running server keeps at most the last successful fast answer in memory for small trees. Before reuse it checks paths, file identifiers, sizes and timestamps. Changes preserving all metadata can escape detection. The regular symbol and path lookup is unchanged.
