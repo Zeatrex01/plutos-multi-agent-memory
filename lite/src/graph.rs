@@ -12,7 +12,7 @@ pub type Result<T> = std::result::Result<T, String>;
 const MAX_FILES: usize = 12000;
 const MAX_SOURCE: u64 = 4_000_000;
 const MAX_TOTAL: u64 = 64_000_000;
-const VERSION: u32 = 2;
+const VERSION: u32 = 3;
 pub fn key(s: &str) -> String {
     let mut h = DefaultHasher::new();
     s.hash(&mut h);
@@ -157,6 +157,10 @@ pub fn source(f: &str) -> bool {
                 | "rs"
                 | "py"
                 | "cs"
+                | "c"
+                | "hpp"
+                | "swift"
+                | "kt"
                 | "cpp"
                 | "h"
                 | "go"
@@ -336,7 +340,16 @@ fn parse(file: &str, text: &str, record: &mut Record) {
         let mut words = row.split_whitespace().skip_while(|w| {
             matches!(
                 *w,
-                "export" | "default" | "async" | "pub" | "public" | "static"
+                "local"
+                    | "private"
+                    | "protected"
+                    | "internal"
+                    | "export"
+                    | "default"
+                    | "async"
+                    | "pub"
+                    | "public"
+                    | "static"
             )
         });
         if matches!(

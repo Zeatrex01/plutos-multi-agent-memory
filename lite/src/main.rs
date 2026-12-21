@@ -1,6 +1,8 @@
 mod context;
 mod graph;
+mod memory;
 mod protocol;
+mod script;
 use graph::{Graph, Result};
 use serde_json::Value;
 use std::{
@@ -29,6 +31,9 @@ fn execute(g: &mut Graph, root: &Path, verb: &str, args: &[String]) -> Result<Va
     if verb != "index" && args.is_empty() {
         return Err("Provide a query or exact project-relative paths".into());
     }
+    if verb == "snippet" {
+        return script::snippet(root, args);
+    }
     g.refresh(root)?;
     match verb {
         "index" | "callers" | "impact" => g.query(args, verb == "impact"),
@@ -53,20 +58,74 @@ fn run() -> Result<()> {
         }
         return Ok(());
     }
-    if args.len() < 2 {
+    if args.is_empty() || matches!(args[0].as_str(), "-h" | "--help" | "--version") {
         println!(
-            "plutos-lite {}\nUsage: plutos-lite index|callers|impact|lookup|search|context|mcp ROOT [PATHS or QUERY]\n       plutos-lite hook < event.json",
+            "plutos {}\ninit [ROOT] | check [ROOT] | session-start [ROOT]\nremember|claim|session-end|recall|history [--root ROOT] TEXT\nsupersede [--root ROOT] ID TEXT\nindex|callers|impact|lookup|search|context|snippet ROOT [PATHS or QUERY]\nmcp|mcp-write ROOT | hook",
             env!("CARGO_PKG_VERSION")
         );
-        return if args.is_empty() || args[0].starts_with('-') {
-            Ok(())
-        } else {
-            Err("Missing root".into())
-        };
+        return Ok(());
     }
-    let root = project(Path::new(&args[1]))?;
-    if args[0] == "mcp" {
-        return protocol::serve(&root);
+    let verb = args[0].as_str();
+    if matches!(
+        verb,
+        "remember"
+            | "claim"
+            | "session-end"
+            | "recall"
+            | "history"
+            | "supersede"
+            | "session-start"
+            | "init"
+            | "check"
+    ) {
+        let mut rest = &args[1..];
+        let dir = if rest.first().is_some_and(|s| s == "--root") {
+            let f = rest.get(1).ok_or("Missing root")?;
+            rest = &rest[2..];
+            f.as_str()
+        } else if matches!(verb, "init" | "check" | "session-start") {
+            rest.first().map_or(".", String::as_str)
+        } else {
+            "."
+        };
+        let root = project(Path::new(dir))?;
+        let data = match verb {
+            "check" | "init" => {
+                let mut data = memory::check(&root, verb == "init")?;
+                if verb == "init" {
+                    let cmd = env::current_exe().map_err(|e| e.to_string())?;
+                    data["mcpServers"] =
+                        serde_json::json!({"plutos":{"command":cmd,"args":["mcp",root]}});
+                    data["guide"] = memory::guide(&root)?;
+                }
+                data
+            }
+            "recall" | "history" | "session-start" => {
+                serde_json::json!({"matches":memory::recall(&root,if verb=="session-start"{String::new()}else{rest.join(" ")}.as_str(),verb=="history",8)?})
+            }
+            "supersede" => memory::write(
+                &root,
+                "decision",
+                &rest.get(1..).unwrap_or_default().join(" "),
+                Some(rest.first().ok_or("Expected id")?),
+            )?,
+            _ => memory::write(
+                &root,
+                match verb {
+                    "session-end" => "session",
+                    "claim" => "claim",
+                    _ => "decision",
+                },
+                &rest.join(" "),
+                None,
+            )?,
+        };
+        println!("{data}");
+        return Ok(());
+    }
+    let root = project(Path::new(args.get(1).ok_or("Missing root")?))?;
+    if matches!(verb, "mcp" | "mcp-write") {
+        return protocol::serve(&root, verb == "mcp-write");
     }
     let mut g = Graph::default();
     let value = execute(&mut g, &root, &args[0], &args[2..])?;

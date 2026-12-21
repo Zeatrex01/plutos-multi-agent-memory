@@ -1,15 +1,17 @@
 [package]
-name = "plutos-lite"
-version = "0.1.0"
+name = "plutos"
+version = "1.0.0"
 edition = "2024"
 license = "Apache-2.0"
-description = "Read-only project context, direct importers and impact analysis over stdio"
+description = "Portable project memory, code context and agent handoff over CLI and MCP"
 publish = false
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 memchr = "2"
+rusqlite = { version = "0.37", features = ["bundled"] }
+sha2 = "0.10"
 
 [profile.release]
 lto = "thin"

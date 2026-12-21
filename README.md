@@ -8,11 +8,28 @@ agent's instructions point to. Nothing is forced; every extra is opt-in.
 **For** one person who works with several AI tools (Claude Code, Codex, Gemini, Cursor…) and wants them to share
 one memory instead of starting from zero each session.
 
-## Standalone agent tools
+## Plutos for agents
 
-[PLUT_OS Lite](lite/README.md) is a separate Rust executable for local source search, direct importers, change impact, compact context and read-only MCP. It needs no Node.js or dashboard at runtime. Build from source with Cargo. The original application remains available for coordination and memory writes.
+[Plutos 1.0](lite/README.md) is the standalone Rust brain. It reads existing project memories, searches decisions and sessions, writes portable JSON records, finds script definitions and builds local dependency context. No Node.js, dashboard or API key is required. The recipe and legacy application remain available.
 
-## Install
+From the project directory, review the [PowerShell](lite/install.ps1) or [shell](lite/install.sh) installer before running it. Each downloads the matching [release](https://github.com/Zeatrex01/plutos-multi-agent-memory/releases/tag/rust-v1.0.0), verifies SHA-256 and initializes this project.
+
+Windows x64 in PowerShell
+
+```powershell
+& ([scriptblock]::Create((Invoke-RestMethod https://raw.githubusercontent.com/Zeatrex01/plutos-multi-agent-memory/rust-v1.0.0/lite/install.ps1)))
+```
+
+Linux x64 or Apple Silicon macOS
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Zeatrex01/plutos-multi-agent-memory/rust-v1.0.0/lite/install.sh | sh
+```
+
+For an offline install, extract the release and run the executable with `init` from the project directory. For other platforms use `cargo install --locked --path lite` from this checkout. Agent-specific settings and trust prompts remain under your control.
+
+
+## Recipe and legacy installation
 
 Pick only what you want; each piece installs on its own.
 
@@ -144,7 +161,7 @@ The Claude Code plugin below needs no dashboard. Every release is on the
 [releases page](https://github.com/Zeatrex01/plutos-multi-agent-memory/releases); Settings → Updates
 says when a newer one is out.
 
-### Install as a Claude Code plugin
+### Recipe and legacy installation as a Claude Code plugin
 
 One install gives Claude Code PLUT_OS's MCP server, its session hooks and its skills in every
 project, with no `.mcp.json` or hook settings written into any of them. In Claude Code:

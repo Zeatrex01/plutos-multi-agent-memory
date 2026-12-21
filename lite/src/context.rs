@@ -212,11 +212,13 @@ fn folder(p: &Path) -> bool {
 fn repository(path: &Path) -> &Path {
     path.ancestors()
         .find(|p| p.join(".git").exists())
+        .or_else(|| path.ancestors().take(2).find(|p| crate::memory::has(p)))
         .unwrap_or(path)
 }
 fn markers(p: &Path) -> bool {
     [
         ".git",
+        ".plutos/brain",
         "package.json",
         "Cargo.toml",
         "AGENTS.md",
@@ -226,55 +228,6 @@ fn markers(p: &Path) -> bool {
     ]
     .iter()
     .any(|f| p.join(f).exists())
-}
-fn notes(root: &Path, query: &str, state: &Value) -> Vec<String> {
-    let dir = root.join("docs/handoff");
-    if !folder(&root.join("docs")) || !folder(&dir) {
-        return vec![];
-    }
-    let Some(data) = graph::read_small(&dir.join("CONTEXT.json"), 1_500_000) else {
-        return vec![];
-    };
-    let Ok(reg) = serde_json::from_str::<Value>(&data) else {
-        return vec![];
-    };
-    let records = reg["decisions"].as_array().into_iter().flatten();
-    let obsolete: BTreeSet<_> = records
-        .clone()
-        .filter_map(|r| r["supersedes"].as_str())
-        .collect();
-    let terms = words(query);
-    let mut result = vec![];
-    for record in records.rev() {
-        if obsolete.contains(record["id"].as_str().unwrap_or(""))
-            || matches!(
-                record["status"].as_str(),
-                Some("obsolete" | "reversed" | "stale" | "review")
-            )
-        {
-            continue;
-        }
-        let Some(text) = record["text"].as_str() else {
-            continue;
-        };
-        if !terms
-            .iter()
-            .any(|w| w.len() >= 4 && text.to_lowercase().contains(w))
-        {
-            continue;
-        }
-        if !record["capturedHead"].is_string()
-            || record["capturedHead"] != state["revision"]
-            || state["dirty"] != 0
-        {
-            continue;
-        }
-        result.push(text.chars().take(160).collect());
-        if result.len() == 2 {
-            break;
-        }
-    }
-    result
 }
 pub fn brief(g: &Graph, root: &Path, q: &str) -> Value {
     let repo = repository(root);
@@ -315,8 +268,25 @@ pub fn brief(g: &Graph, root: &Path, q: &str) -> Value {
             }
         }
     }
-    let records = notes(repo, q, &state);
-    let mut result = json!({"project":repo.file_name().unwrap_or_default().to_string_lossy(),"git":state,"scope":root.strip_prefix(repo).unwrap_or(root).to_string_lossy(),"paths":paths,"staticCandidates":edges,"unresolved":g.unresolved,"dynamic":g.dynamic,"partial":g.partial,"decisionHints":records});
+    let scope = root
+        .ancestors()
+        .take_while(|p| p.starts_with(repo))
+        .find(|p| crate::memory::has(p))
+        .unwrap_or(repo);
+    let found = crate::memory::recall(scope, q, false, 3).and_then(|v| {
+        if v.is_empty()
+            && ["resume", "devam", "kaldı", "last session"]
+                .iter()
+                .any(|s| q.to_lowercase().contains(s))
+        {
+            crate::memory::recall(scope, "", false, 1)
+        } else {
+            Ok(v)
+        }
+    });
+    let warning = found.is_err();
+    let records:Vec<_>=found.unwrap_or_default().into_iter().map(|r|json!({"kind":r["kind"],"id":r["id"],"text":r["text"].as_str().unwrap_or("").chars().take(156).collect::<String>(),"verify":true})).collect();
+    let mut result = json!({"project":repo.file_name().unwrap_or_default().to_string_lossy(),"git":state,"scope":root.strip_prefix(repo).unwrap_or(root).to_string_lossy(),"paths":paths,"staticCandidates":edges,"unresolved":g.unresolved,"dynamic":g.dynamic,"partial":g.partial,"memoryHints":records,"memoryError":warning});
     if folder(&repo.join("docs"))
         && folder(&repo.join("docs/handoff"))
         && repo.join("docs/handoff/CONTINUITY.md").is_file()
@@ -374,6 +344,12 @@ fn is_task(q: &str) -> bool {
         "graph",
         "index",
         "debug",
+        "hatırla",
+        "karar",
+        "hafıza",
+        "recall",
+        "snippet",
+        "memory",
         "refactor",
         "file ",
         "function",
