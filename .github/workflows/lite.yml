@@ -1,10 +1,16 @@
-name: Rust Plutos
+# Tests and packages the Rust program on every platform it ships for. Runs for a pull request that
+# touches it, by hand, and from release.yml, so a release holds exactly what this checks.
+name: Plutos
 on:
   pull_request:
-    paths: ['lite/**', '.github/workflows/lite.yml']
-  push:
-    branches: [main]
-    paths: ['lite/**', '.github/workflows/lite.yml']
+    paths: ['lite/**', '.github/workflows/lite.yml', '.github/workflows/release.yml']
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        description: The tag to build
+        type: string
+        required: true
 permissions:
   contents: read
 jobs:
@@ -14,8 +20,10 @@ jobs:
       matrix:
         include:
           - {os: ubuntu-22.04, platform: linux-x64}
+          - {os: ubuntu-22.04-arm, platform: linux-arm64}
           - {os: windows-latest, platform: windows-x64}
           - {os: macos-15, platform: macos-arm64}
+          - {os: macos-15-intel, platform: macos-x64}
     runs-on: ${{ matrix.os }}
     env:
       RUSTFLAGS: ${{ matrix.os == 'windows-latest' && '-C target-feature=+crt-static' || '' }}
@@ -24,6 +32,8 @@ jobs:
         working-directory: lite
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
       - run: rustup update stable --no-self-update
       - run: rustup component add --toolchain stable rustfmt clippy
       - run: cargo +stable fmt --check
@@ -58,6 +68,25 @@ jobs:
           } else {
             tar -czf plutos-${{ matrix.platform }}.tar.gz -C dist .
           }
+      - name: Install from the package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $served = Join-Path $env:RUNNER_TEMP served
+          New-Item -ItemType Directory -Path $served | Out-Null
+          $file = Get-Item plutos-*.zip, plutos-*.tar.gz -ErrorAction SilentlyContinue | Select-Object -First 1
+          Copy-Item $file $served
+          Set-Content "$served/SHA256SUMS" "$((Get-FileHash $file).Hash.ToLower())  $($file.Name)"
+          $server = Start-Process ($IsWindows ? 'python' : 'python3') "-m http.server 8765 --bind 127.0.0.1 --directory `"$served`"" -PassThru
+          Start-Sleep 3
+          $env:PLUTOS_DOWNLOAD = 'http://127.0.0.1:8765'
+          try {
+            if ($IsWindows) { powershell -NoProfile -ExecutionPolicy Bypass -File ./install.ps1 } else { sh ./install.sh }
+            if ($LASTEXITCODE) { throw 'install failed' }
+          } finally { Stop-Process $server.Id }
+          $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          $app = Join-Path $HOME ".local/share/plutos/v$version/plutos"
+          if ((& $app --version) -ne "plutos $version") { throw 'installed program did not answer' }
       - uses: actions/upload-artifact@v4
         with:
           name: plutos-${{ matrix.platform }}

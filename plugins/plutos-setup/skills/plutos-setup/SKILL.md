@@ -1,0 +1,40 @@
+---
+name: plutos-setup
+description: Install Plutos (one shared local memory for AI coding tools) and connect it to the current project. Use when the person asks to install, set up, update or connect Plutos.
+---
+
+# Set up Plutos
+
+Plutos is one local program with no network use. You install it for this user, create the project's memory and
+connect the AI tools the person uses. Speak the person's language.
+
+# Steps
+
+1. **Check.** Run `plutos --version`, or look in `~/.local/share/plutos/`. If the version is the
+   [latest release](https://github.com/Zeatrex01/plutos-multi-agent-memory/releases/latest), skip to step 3.
+2. **Install.** Tell the person you will download it from GitHub, then run:
+   - Linux, macOS: `curl -fsSL https://github.com/Zeatrex01/plutos-multi-agent-memory/releases/latest/download/install.sh | sh`
+   - Windows PowerShell: `irm https://github.com/Zeatrex01/plutos-multi-agent-memory/releases/latest/download/install.ps1 | iex`
+
+   It verifies the SHA-256 sum and prints the program's full path. Use that path below if `plutos` is not found.
+3. **Create the memory.** In the project folder, run `plutos init`. Existing PLUT_OS records in `docs/handoff/`
+   are read as they are.
+4. **Ask once:** which AI tools should use it, whether they may save decisions themselves, and whether the
+   memory in `.plutos/brain/` should be committed to Git or kept private.
+5. **Connect each tool** with the full paths from step 3 (`mcp-write` if it may save, else `mcp`):
+   - Claude Code: `claude mcp add plutos -- <program> mcp-write <project>`
+   - Codex: a `[mcp_servers.plutos]` table with `command` and `args` in `.codex/config.toml`
+   - Others: the `mcpServers` block that `init` printed, in that tool's MCP settings
+   - No MCP: add the text of `.plutos/brain/GUIDE.txt` to the tool's project instructions
+
+   Show each settings change before you write it, and keep what is already there.
+6. **Verify.** Run `plutos check`. Offer to save one real decision the person already made with
+   `plutos remember "…"`, then find it with `plutos recall`. Ask them to restart the connected tools.
+
+# Rules
+
+- Never store secrets, raw chats or guesses. Save a decision only when the person made or approved it.
+- Never delete existing notes or records. To replace a decision, use `plutos supersede ID "…"`.
+- If the download or checksum fails, stop and say so. Do not install from anywhere else.
+
+Every command is in the [manual](https://github.com/Zeatrex01/plutos-multi-agent-memory/blob/main/lite/README.md).

@@ -1,0 +1,139 @@
+use serde_json::{Value, json};
+use std::{
+    fs,
+    io::Write,
+    path::{Path, PathBuf},
+    process::{Command, Output, Stdio},
+};
+
+fn folder(name: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("plutos-{name}-{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    dir
+}
+fn plutos(cwd: &Path, cache: &Path, args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_plutos"))
+        .current_dir(cwd)
+        .env("PLUTOS_CACHE", cache)
+        .args(args)
+        .output()
+        .unwrap()
+}
+fn ok(out: Output) -> Value {
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    serde_json::from_slice(&out.stdout).unwrap()
+}
+
+#[test]
+fn one_damaged_record_does_not_hide_the_others() {
+    let base = folder("damaged");
+    let root = base.join("project");
+    fs::create_dir_all(&root).unwrap();
+    let run = |args: &[&str]| ok(plutos(&root, &base.join("cache"), args));
+    run(&["init"]);
+    run(&["remember", "Payments use one provider"]);
+    fs::write(root.join(".plutos/brain/conflict.json"), "<<<<<<< HEAD").unwrap();
+    fs::write(root.join(".plutos/brain/empty.json"), "{}").unwrap();
+    let found = run(&["recall", "payments"]);
+    assert_eq!(found["matches"][0]["text"], "Payments use one provider");
+    assert_eq!(found["matches"][1]["kind"], "warning");
+    assert!(found["matches"][1].to_string().contains("conflict.json"));
+    let check = run(&["check"]);
+    assert_eq!(check["records"], 1);
+    assert_eq!(check["unreadable"].as_array().unwrap().len(), 2);
+    fs::remove_dir_all(base).unwrap();
+}
+
+#[test]
+fn memory_works_without_a_usable_cache() {
+    let base = folder("nocache");
+    let root = base.join("project");
+    fs::create_dir_all(&root).unwrap();
+    // A file stands where the cache folder should be, so it can never be created.
+    let blocked = base.join("blocked");
+    fs::write(&blocked, "").unwrap();
+    let run = |args: &[&str]| ok(plutos(&root, &blocked.join("cache"), args));
+    run(&["init"]);
+    run(&["remember", "Saves stay local"]);
+    assert_eq!(
+        run(&["recall", "saves"])["matches"][0]["text"],
+        "Saves stay local"
+    );
+    fs::remove_dir_all(base).unwrap();
+}
+
+#[test]
+fn a_subfolder_shares_the_project_memory() {
+    let base = folder("sub");
+    let root = base.join("project");
+    let sub = root.join("src/deep");
+    fs::create_dir_all(&sub).unwrap();
+    fs::create_dir(root.join(".git")).unwrap();
+    let cache = base.join("cache");
+    // Before init the repository root is the project, afterwards the folder that holds memory.
+    ok(plutos(&sub, &cache, &["remember", "Levels load lazily"]));
+    assert!(root.join(".plutos/brain").is_dir());
+    assert!(!sub.join(".plutos").exists());
+    let found = ok(plutos(&sub, &cache, &["recall", "levels"]));
+    assert_eq!(found["matches"][0]["text"], "Levels load lazily");
+    fs::remove_dir_all(base).unwrap();
+}
+
+#[test]
+fn printed_settings_hold_plain_paths_and_wrong_commands_say_so() {
+    let base = folder("plain");
+    let root = base.join("project");
+    fs::create_dir_all(&root).unwrap();
+    let cache = base.join("cache");
+    let server = ok(plutos(&root, &cache, &["init"]))["mcpServers"]["plutos"].clone();
+    let path = server["args"][1].as_str().unwrap();
+    assert!(!path.starts_with(r"\\?\"), "{path}");
+    assert!(Path::new(path).is_dir());
+    let out = plutos(&root, &cache, &["remmeber", "x"]);
+    assert_eq!(out.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("Unknown command: remmeber"));
+    let version = plutos(&root, &cache, &["--version"]);
+    assert_eq!(
+        String::from_utf8(version.stdout).unwrap().trim(),
+        concat!("plutos ", env!("CARGO_PKG_VERSION"))
+    );
+    fs::remove_dir_all(base).unwrap();
+}
+
+#[test]
+fn an_agent_can_replace_a_decision_over_mcp() {
+    let base = folder("replace");
+    let root = base.join("project");
+    fs::create_dir_all(&root).unwrap();
+    let cache = base.join("cache");
+    let old = ok(plutos(&root, &cache, &["remember", "Ship on Mondays"]));
+    let mut child = Command::new(env!("CARGO_BIN_EXE_plutos"))
+        .arg("mcp-write")
+        .arg(&root)
+        .env("PLUTOS_CACHE", &cache)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let call = json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"plutos_remember","arguments":{"text":"Ship on Tuesdays","supersedes":old["id"]}}});
+    writeln!(child.stdin.take().unwrap(), "{call}").unwrap();
+    let reply: Value = serde_json::from_slice(&child.wait_with_output().unwrap().stdout).unwrap();
+    assert_eq!(reply["result"]["isError"], false, "{reply}");
+    let found = ok(plutos(&root, &cache, &["recall", "ship"]));
+    assert_eq!(found["matches"].as_array().unwrap().len(), 1);
+    assert_eq!(found["matches"][0]["text"], "Ship on Tuesdays");
+    fs::remove_dir_all(base).unwrap();
+}
+
+#[test]
+fn every_place_that_names_the_version_agrees() {
+    let version = env!("CARGO_PKG_VERSION");
+    let sh = include_str!("../install.sh");
+    let ps = include_str!("../install.ps1");
+    assert!(sh.contains(&format!("version={version}")));
+    assert!(ps.contains(&format!("$version = '{version}'")));
+}

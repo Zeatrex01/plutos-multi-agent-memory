@@ -218,7 +218,7 @@ try {
         assert.match(cli(tmp, '--help').stdout, /pack on <id> \[path\]/);
     });
 
-    // A skill added to the pack folder after `pack add` (field report 2026-11-14, amongrooms D3).
+    // A skill added to the pack folder after `pack add` (field report 2026-11-14).
     const growDir = path.join(tmp, 'packs', 'grow-pack');
     write(path.join(growDir, 'module.json'), JSON.stringify({ id: 'grow-pack', name: 'Grow' }));
     write(path.join(growDir, 'skills', 'first', 'SKILL.md'), skillMd('first', 'First.'));

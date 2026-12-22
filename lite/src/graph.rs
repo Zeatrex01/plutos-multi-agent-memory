@@ -19,7 +19,7 @@ pub fn key(s: &str) -> String {
     format!("{:016x}", h.finish())
 }
 pub fn cache() -> Option<PathBuf> {
-    if let Some(p) = env::var_os("PLUTOS_LITE_CACHE") {
+    if let Some(p) = env::var_os("PLUTOS_CACHE").or_else(|| env::var_os("PLUTOS_LITE_CACHE")) {
         return if p == "off" {
             None
         } else {
@@ -73,6 +73,14 @@ pub fn link(meta: &fs::Metadata) -> bool {
     #[cfg(not(windows))]
     {
         meta.is_symlink()
+    }
+}
+/// A Windows path without the `\\\\?\\` prefix `canonicalize` adds, for output and other programs.
+pub fn plain(path: &Path) -> PathBuf {
+    let text = path.to_string_lossy();
+    match text.strip_prefix(r"\\?\") {
+        Some(rest) if rest.as_bytes().get(1) == Some(&b':') => PathBuf::from(rest),
+        _ => path.to_path_buf(),
     }
 }
 fn skip(name: &str) -> bool {
@@ -168,6 +176,13 @@ pub fn source(f: &str) -> bool {
                 | "vue"
                 | "svelte"
                 | "sql"
+                | "php"
+                | "rb"
+                | "dart"
+                | "scala"
+                | "zig"
+                | "sh"
+                | "scss"
         )
 }
 pub fn valid(f: &str) -> bool {

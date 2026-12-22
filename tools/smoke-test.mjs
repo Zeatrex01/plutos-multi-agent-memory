@@ -3558,12 +3558,12 @@ for (let i = 0; i < n; i++) {
     check('the system bar shows the package.json version', uiHtml.includes(`>v${pkgVersion}<`), `v${pkgVersion}`);
     check('no stale hardcoded version left in the UI', !/>v1\.0</.test(uiHtml));
     {
-        const readme = fs.readFileSync(path.join(__dirname, 'README.md'), 'utf8');
-        check('README says the dashboard binds to 127.0.0.1', /127\.0\.0\.1/.test(readme));
-        check('README does not tell you to pick a setup tier', !/choose a setup tier/i.test(readme));
-        check('README does not claim MCP has no protocol tests', !/no automated protocol-level test/i.test(readme));
-        check('README says it is not a hosted website', /not a website/i.test(readme) && /localhost/i.test(readme));
-        check('README presents the portable exe as the normal app', /PLUT_OS\.exe/.test(readme) && /build:app/.test(readme));
+        const readme = fs.readFileSync(path.join(__dirname, 'docs', 'APP.md'), 'utf8');
+        check('APP.md says the dashboard binds to 127.0.0.1', /127\.0\.0\.1/.test(readme));
+        check('APP.md does not tell you to pick a setup tier', !/choose a setup tier/i.test(readme));
+        check('APP.md does not claim MCP has no protocol tests', !/no automated protocol-level test/i.test(readme));
+        check('APP.md says it is not a hosted website', /not a website/i.test(readme) && /localhost/i.test(readme));
+        check('APP.md presents the portable exe as the normal app', /PLUT_OS\.exe/.test(readme) && /build:app/.test(readme));
         const guide = fs.readFileSync(path.join(__dirname, 'docs', 'GUIDE.md'), 'utf8');
         check('GUIDE leads with portable PC app, terminal optional', /local PC app/i.test(guide) && /build:app/.test(guide) && /Terminal \(optional\)/.test(guide));
     }

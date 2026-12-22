@@ -12,6 +12,23 @@ use std::{
     io::{self, Read},
     path::{Path, PathBuf},
 };
+const CODE: [&str; 9] = [
+    "index",
+    "callers",
+    "impact",
+    "lookup",
+    "search",
+    "context",
+    "snippet",
+    "mcp",
+    "mcp-write",
+];
+const HELP: &str = concat!(
+    "plutos ",
+    env!("CARGO_PKG_VERSION"),
+    "\n",
+    include_str!("help.txt")
+);
 fn project(p: &Path) -> Result<PathBuf> {
     let path = fs::canonicalize(p).map_err(|e| e.to_string())?;
     if !path.is_dir()
@@ -36,7 +53,13 @@ fn execute(g: &mut Graph, root: &Path, verb: &str, args: &[String]) -> Result<Va
     if verb == "snippet" {
         return script::snippet(root, args);
     }
-    g.refresh(root)?;
+    // A task brief still carries the memory when the folder is too large for the code graph.
+    if let Err(e) = g.refresh(root) {
+        if verb != "context" {
+            return Err(e);
+        }
+        g.partial = true;
+    }
     match verb {
         "index" | "callers" | "impact" => g.query(args, verb == "impact"),
         "lookup" => context::lookup(g, &args.join(" ")),
@@ -60,11 +83,12 @@ fn run() -> Result<()> {
         }
         return Ok(());
     }
-    if args.is_empty() || matches!(args[0].as_str(), "-h" | "--help" | "--version") {
-        println!(
-            "plutos {}\ninit [ROOT] | check [ROOT] | session-start [ROOT]\nremember|claim|session-end|recall|history [--root ROOT] TEXT\nsupersede [--root ROOT] ID TEXT\nnotes FILE.md|FOLDER QUERY\nindex|callers|impact|lookup|search|context|snippet ROOT [PATHS or QUERY]\nmcp|mcp-write ROOT | hook",
-            env!("CARGO_PKG_VERSION")
-        );
+    if args.first().is_some_and(|a| a == "--version" || a == "-V") {
+        println!("plutos {}", env!("CARGO_PKG_VERSION"));
+        return Ok(());
+    }
+    if args.is_empty() || matches!(args[0].as_str(), "-h" | "--help" | "help") {
+        print!("{HELP}");
         return Ok(());
     }
     let verb = args[0].as_str();
@@ -86,18 +110,21 @@ fn run() -> Result<()> {
             rest = &rest[2..];
             f.as_str()
         } else if matches!(verb, "init" | "check" | "session-start") {
-            rest.first().map_or(".", String::as_str)
+            rest.first().map_or("", String::as_str)
         } else {
-            "."
+            ""
         };
-        let root = project(Path::new(dir))?;
+        let root = match (dir, verb) {
+            ("", "init") => project(Path::new("."))?,
+            ("", _) => memory::home(&project(Path::new("."))?),
+            _ => project(Path::new(dir))?,
+        };
         let data = match verb {
             "check" | "init" => {
                 let mut data = memory::check(&root, verb == "init")?;
                 if verb == "init" {
                     let cmd = env::current_exe().map_err(|e| e.to_string())?;
-                    data["mcpServers"] =
-                        serde_json::json!({"plutos":{"command":cmd,"args":["mcp",root]}});
+                    data["mcpServers"] = serde_json::json!({"plutos":{"command":graph::plain(&cmd),"args":["mcp",graph::plain(&root)]}});
                     data["guide"] = memory::guide(&root)?;
                 }
                 data
@@ -134,6 +161,9 @@ fn run() -> Result<()> {
         };
         println!("{}", notes::search(&path, &args[2..].join(" "))?);
         return Ok(());
+    }
+    if !CODE.contains(&verb) {
+        return Err(format!("Unknown command: {verb}. Run plutos --help."));
     }
     let root = project(Path::new(args.get(1).ok_or("Missing root")?))?;
     if matches!(verb, "mcp" | "mcp-write") {
