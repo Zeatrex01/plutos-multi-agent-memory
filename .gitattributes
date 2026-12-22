@@ -11,6 +11,9 @@
 *.svg text eol=lf
 *.ico binary
 
+# A shell script with CRLF endings does not run.
+*.sh text eol=lf
+
 # Imported skills/packages carry byte hashes; never normalize their source bytes.
 scaffold/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 

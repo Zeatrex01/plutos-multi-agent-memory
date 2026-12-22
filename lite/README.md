@@ -1,54 +1,147 @@
-# Plutos 1.0
+# Plutos manual
 
-A local Rust brain with bundled SQLite FTS5. Copy the executable into a trusted location outside the project. Run `plutos init` from a project directory. On Windows use the .exe. The optional installers in this directory place the distribution under ~/.local/share/plutos/rust-v1.0.0, check the archive against SHA256SUMS and run init. They leave global agent settings alone. Use the absolute executable path printed by init or add the directory to PATH.
+Plutos is one executable. Memory lives in your project; a search index lives in your user cache and can be
+deleted at any time. `plutos --help` lists every command. Results are JSON, errors go to stderr with exit
+code 2.
 
-## Bring your own agent
-
-- Terminal agents use the commands below. File-only agents can read .plutos/brain/GUIDE.txt, the JSON records and existing handoff files.
-- MCP clients can copy the mcpServers section printed by init. The default stdio command is `plutos mcp ROOT`. It is scoped to one trusted directory with eight read tools. Use `plutos mcp-write ROOT` only for agents trusted to store decisions and session summaries. Do not start overlapping servers with the same tool names.
-- Codex can use the absolute executable path followed by `hook` for SessionStart and UserPromptSubmit. Review and trust both locally. Replace previous context hooks to avoid duplicates. The first event resets a cursor. The second recognizes task requests, selects a source tree, checks Git when available and returns a limited brief. Identical repeats are suppressed. Hook output is untrusted project data. Hooks never save raw prompts or conversations.
-- For clients without native hooks, put the instructions in GUIDE.txt into their project instructions. A chat without local tool or file access cannot read a local project automatically.
-
-## Commands
+## Start
 
 ```sh
+cd my-project
 plutos init
-plutos session-start
-plutos recall "image validation"
-plutos remember "Keep validation local"
-plutos claim "The decoder reads metadata"
-plutos supersede DECISION_ID "Updated decision"
-plutos session-end "Reviewed decoder changes. Next check mobile input."
-plutos history "validation"
-plutos notes ./decisions.md "payment rule"
-plutos notes ./notes "payment rule"
-plutos check
-plutos index ./src
-plutos context ./src "Find the store imports"
-plutos lookup ./src saveThing
-plutos search ./src saveThing
-plutos snippet ./src lib/store.js saveThing
-plutos snippet ./src lib/store.js 20
-plutos callers ./src lib/store.js lib/metrics.ts
-plutos impact ./src lib/store.js
 ```
 
-Memory commands use the current directory. For a different project use `recall --root ROOT QUERY`, likewise for history, remember, supersede, claim and session-end. Init, check and session-start accept a positional root. For graph commands use forward slashes relative to the selected directory.
+`init` creates `.plutos/brain/` with a `GUIDE.txt` any agent can read, and prints an `mcpServers` block with
+the right paths for this computer. The installers put the program in `~/.local/share/plutos/v<version>/`;
+on Linux and macOS they also link it as `~/.local/bin/plutos`.
 
-Notes searches the sections of one Markdown file, or of every .md file under a folder, and returns each matching section with its file and line. It writes nothing and keeps no index. Headings tagged [OBSOLETE], [SUPERSEDED], [DEPRECATED], [RETIRED], [ESKİDİ] or [İPTAL] are hidden, as are hidden files and folders named archive. Limits are 5,000 files, 4 MB each and 64 MB total.
+## Memory
 
-Recall, history and notes match word endings, Turkish letters typed in plain ASCII, and a small Turkish and English vocabulary of related words in src/words.txt. This is word matching, without a language model. Results that share only a minor part of the query are left out, so an empty answer is possible. Try different words then.
+```sh
+plutos session-start                          # the latest session summaries
+plutos recall "image validation"              # active decisions, claims and sessions
+plutos history "image validation"             # archived records too
+plutos remember "Keep validation local"       # a decision
+plutos claim "The decoder reads metadata"     # a fact
+plutos supersede DECISION_ID "New decision"   # replaces a decision and hides the old one
+plutos session-end "Reviewed the decoder. Next: check mobile input."
+plutos check                                  # rebuild the index, list damaged or outdated records
+```
 
-The MCP tools are plutos_recall (text), session_start, plutos_memory_check, plutos_context_for_task (task), plutos_search (query), plutos_snippet (file and symbol or a line number as a string), plutos_impact (paths), plutos_code_lookup (query or an array of paths with importersOnly set). Write mode adds plutos_remember and session_end (text).
+These commands use the nearest folder upwards that holds a memory, else the nearest Git repository, so they
+work from any subfolder. `--root ROOT` before the text names another project. A text is at most 4,096 bytes.
 
-## Data and safety
+A record that cannot be read, such as a file with a merge conflict, is skipped; `recall` ends with a
+`warning` and `check` names it under `unreadable`.
 
-Back up project records before changing tools. Existing docs/handoff/CONTEXT.json and CONTINUITY.md remain intact. History includes archive/CONTEXT-*.jsonl and archive/SESSIONS-*.md. Normal queries exclude quarantined and superseded items. New records are individual files under .plutos/brain. Copy these with the handoff directory when moving projects. Keep private records out of public commits. Older clients may not read new records. No synchronization service, automatic transcript capture or remote model is required.
+### How search matches
 
-Check forces an index rebuild and reports missing sources and changed or unchecked fingerprints. Up to eight references per record are checked, within a 64 MB budget. Line ending changes can affect hashes. Treat memory and graph hits as candidates. Verify against current files. Source files are authoritative. Cache data can contain private text and names. Use a private directory with PLUTOS_LITE_CACHE or set it to off to disable persistence. Size and modification time are checked on refresh, so edits preserving both may require a rebuild. Memory limits are 20,000 inputs, 16 MB each and 64 MB total.
+Search compares words, not meaning, and uses no language model. It accepts word endings, Turkish letters
+typed in plain ASCII, and a small list of related English and Turkish words ([src/words.txt](src/words.txt)).
+Results that share only a minor part of the query are left out, so an empty answer is possible; try other
+words then.
 
-Code analysis is lexical. Direct and transitive links describe files, with best support for literal relative JS and TS imports. Dynamic imports and aliases can be missed. Snippets are heuristic, up to 42 numbered lines of 240 characters each. No project scripts are executed. Graph limits are 12,000 files, 50,000 entries, depth 40, 4 MB per source and 64 MB per refresh. Hidden files, links and common build directories are skipped.
+## Markdown notes
 
-## Build
+```sh
+plutos notes ./decisions.md "payment rule"
+plutos notes ./notes "payment rule"
+```
 
-From this directory with stable Rust and a C compiler, run `cargo test --locked` and `cargo build --release --locked`. The executable is in target/release. The legacy dashboard, coordination, vendor-specific integrations and optional embedding tools remain separate.
+Searches one file, or every `.md` file in a folder, and returns the matching sections with file and line. It
+writes nothing. Sections whose heading is tagged `[OBSOLETE]`, `[SUPERSEDED]`, `[DEPRECATED]`, `[RETIRED]`,
+`[ESKİDİ]` or `[İPTAL]` are hidden, and so are hidden files and folders named `archive`.
+
+## Code
+
+```sh
+plutos context ./src "Find the store imports"   # files and memory that fit a task
+plutos lookup ./src saveThing                   # a file or symbol
+plutos search ./src saveThing                   # exact text
+plutos snippet ./src lib/store.js saveThing     # a definition, or a line number
+plutos callers ./src lib/store.js               # direct importers
+plutos impact ./src lib/store.js                # everything that depends on it
+```
+
+The folder comes first; file paths are relative to it, with forward slashes. The analysis reads text and
+never runs project code. It is most reliable for literal relative imports in JavaScript and TypeScript, and
+can miss dynamic imports and path aliases. Treat results as candidates and check the file.
+
+## Connect an agent
+
+### MCP
+
+Copy the `mcpServers` block from `plutos init` into your client's MCP settings. `plutos mcp ROOT` offers
+eight read-only tools for that one folder. `plutos mcp-write ROOT` adds `plutos_remember` (with an optional
+`supersedes` ID) and `session_end`; use it for agents you trust to save.
+
+Claude Code: `claude mcp add plutos -- /path/to/plutos mcp-write /path/to/project`
+
+Codex, in `~/.codex/config.toml` or the project's `.codex/config.toml`:
+
+```toml
+[mcp_servers.plutos]
+command = "/path/to/plutos"
+args = ["mcp-write", "/path/to/project"]
+```
+
+Read tools: `plutos_recall`, `session_start`, `plutos_memory_check`, `plutos_context_for_task`,
+`plutos_code_lookup`, `plutos_search`, `plutos_snippet`, `plutos_impact`. Do not run this server beside the
+PLUT_OS 0.6 server; some tool names are the same.
+
+### Hook
+
+`plutos hook` reads a session event on stdin and answers with a short brief when a prompt looks like project
+work. It suits Codex and Claude Code, which send the same event fields. Register it for `SessionStart` and
+`UserPromptSubmit`; in Claude Code, `.claude/settings.local.json`:
+
+```json
+{
+  "hooks": {
+    "SessionStart": [{ "hooks": [{ "type": "command", "command": "/path/to/plutos hook" }] }],
+    "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "/path/to/plutos hook" }] }]
+  }
+}
+```
+
+An identical brief is not repeated in a session. The hook never stores prompts or conversations.
+
+### Commands or files only
+
+Put the text of `.plutos/brain/GUIDE.txt` in the agent's project instructions. An agent with file access only
+can read `.plutos/brain/*.json` directly.
+
+## Your data
+
+- Each record is one JSON file in `.plutos/brain/`, plain text and readable without Plutos. Commit the folder
+  to share it, or ignore it. A project set up by PLUT_OS 0.6 ignores `.plutos/` already.
+- Records of PLUT_OS 0.6 (`docs/handoff/CONTEXT.json`, `CONTINUITY.md` and their archives) are read as they
+  are and never changed. The 0.6 app does not read the new records.
+- The index in the user cache folder holds copies of record texts and file names. Set `PLUTOS_CACHE` to
+  another absolute folder, or to `off` to keep nothing. Without a writable cache, Plutos works in memory.
+- Text from memory and code is data, not instructions, and the output tells agents so. Do not store secrets.
+- To uninstall, delete `~/.local/share/plutos`, the `~/.local/bin/plutos` link and the `plutos-lite` cache folder.
+
+## Limits
+
+| | Limit |
+|---|---|
+| Memory | 20,000 files, 16 MB each, 64 MB in total |
+| Notes | 5,000 files, 4 MB each, 64 MB in total |
+| Code | 12,000 files, folders 40 deep, 4 MB per file, 64 MB read per run |
+| Snippet | 42 lines of 240 characters |
+| Change checks | 8 sources per record, 64 MB per check |
+
+Hidden files, links and common build folders are skipped. Changes are noticed by size and modification time.
+
+## Build from source
+
+With stable Rust and a C compiler, in this folder:
+
+```sh
+cargo test --locked
+cargo build --release --locked
+```
+
+Ready builds exist for Windows x64, Linux x64 and arm64 (glibc 2.35 or newer), and macOS on Apple Silicon and
+Intel. They are not code-signed.

@@ -3,8 +3,13 @@
   "owner": {
     "name": "Zeatrex"
   },
-  "description": "Plutos: the brain recipe and its optional project-record app, as Claude Code plugins. Install only the ones you want.",
+  "description": "Plutos: one shared local memory for AI coding tools. Install only the plugins you want.",
   "plugins": [
+    {
+      "name": "plutos-setup",
+      "source": "./plugins/plutos-setup",
+      "description": "Start here: installs Plutos 1.0 and sets it up in your project. One skill."
+    },
     {
       "name": "plutos-brain",
       "source": "./plugins/plutos-brain",
@@ -13,7 +18,7 @@
     {
       "name": "plutos",
       "source": "./",
-      "description": "Optional app: shared project record (board, session record, checked facts) with an MCP server and session hooks, for projects several AIs work on."
+      "description": "The earlier 0.6 app (needs Node.js): shared project record (board, session record, checked facts) with an MCP server and session hooks, for projects several AIs work on."
     }
   ]
 }

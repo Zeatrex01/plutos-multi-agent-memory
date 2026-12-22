@@ -1,0 +1,28 @@
+Shared local memory and code context for AI coding agents.
+
+Memory (uses the nearest project above this folder, or --root ROOT)
+  init [ROOT]                 create the memory here and print the MCP settings
+  session-start [ROOT]        show the latest session summaries
+  recall TEXT                 search active decisions, claims and sessions
+  history TEXT                search archived records too
+  remember TEXT               save a decision
+  claim TEXT                  save a fact
+  supersede ID TEXT           replace a decision; the old one stops showing up
+  session-end TEXT            save a short summary for the next session
+  check [ROOT]                rebuild the index and list damaged or outdated records
+
+Notes
+  notes FILE.md|FOLDER TEXT   search Markdown notes by section
+
+Code (ROOT is the source folder)
+  context ROOT TASK           files and memory that fit a task
+  lookup ROOT NAME            find a file or symbol
+  search ROOT TEXT            find exact text
+  snippet ROOT FILE NAME|LINE show a definition
+  callers ROOT FILE...        files that import these files
+  impact ROOT FILE...         everything that depends on them
+
+Agents
+  mcp ROOT                    read-only MCP server over stdio
+  mcp-write ROOT              the same, plus saving decisions and summaries
+  hook                        session hook: reads the event as JSON on stdin

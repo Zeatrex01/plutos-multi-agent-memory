@@ -115,10 +115,10 @@ try {
         assert.deepEqual(spec.env, { PLUTOS_PROJECT_ROOT: '${CLAUDE_PROJECT_DIR}', PLUTOS_PLUGIN: '1' });
         assert.ok(!fs.existsSync(path.join(root, '.mcp.json')), 'no repository .mcp.json: the plugin declares its server inline');
     });
-    check('marketplace.json: plutos-brain (the recipe, no code) and plutos (the app, at the repository root), versioned only in plugin.json', () => {
+    check('marketplace.json: plutos-setup (installs the Rust program), plutos-brain (the recipe, no code) and plutos (the app, at the repository root), versioned only in plugin.json', () => {
         assert.equal(marketplace.name, 'plutos');
         assert.equal(typeof marketplace.owner?.name, 'string');
-        assert.deepEqual(marketplace.plugins.map(p => [p.name, p.source]), [['plutos-brain', './plugins/plutos-brain'], ['plutos', './']]);
+        assert.deepEqual(marketplace.plugins.map(p => [p.name, p.source]), [['plutos-setup', './plugins/plutos-setup'], ['plutos-brain', './plugins/plutos-brain'], ['plutos', './']]);
         for (const p of marketplace.plugins) assert.equal(p.version, undefined, p.name);
     });
     check('plutos-brain: a skill-only plugin whose recipe copy is RECIPE.md word for word', () => {
@@ -132,6 +132,15 @@ try {
         const skill = text(path.join(dir, 'skills', 'plutos-brain', 'SKILL.md'));
         assert.match(skill, /^---\nname: plutos-brain\ndescription: .+\n---\n/);
         assert.equal(text(path.join(dir, 'skills', 'plutos-brain', 'references', 'RECIPE.md')), text(path.join(root, 'RECIPE.md')), 'copy RECIPE.md into plugins/plutos-brain/skills/plutos-brain/references/');
+    });
+    check('plutos-setup: a skill-only plugin versioned like the Rust program', () => {
+        const dir = path.join(root, 'plugins', 'plutos-setup');
+        const setup = readJson(path.join(dir, '.claude-plugin', 'plugin.json'));
+        assert.equal(setup.name, 'plutos-setup');
+        assert.equal(setup.version, fs.readFileSync(path.join(root, 'lite', 'Cargo.toml'), 'utf8').match(/^version = "(.+)"/m)[1]);
+        assert.equal(setup.mcpServers, undefined);
+        assert.equal(setup.hooks, undefined);
+        assert.match(fs.readFileSync(path.join(dir, 'skills', 'plutos-setup', 'SKILL.md'), 'utf8').replace(/\r\n/g, '\n'), /^---\nname: plutos-setup\ndescription: .+\n---\n/);
     });
     check('the plugin\'s hooks are the default-on project hooks, on the same events, matchers and timeouts', () => {
         const ids = [];

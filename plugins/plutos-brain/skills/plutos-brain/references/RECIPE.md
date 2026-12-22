@@ -5,9 +5,9 @@ several AIs share. Your own agent reads this file, then builds its own version f
 your tools and your habits. Nothing here is forced: every part below the "Core" section is optional, and a
 part stays only when use proves it.
 
-The Plutos application (MCP server, dashboard, `plutos` CLI, in https://github.com/Zeatrex01/plutos-multi-agent-memory) is one
-optional reference implementation of the project-record part. You do not need it to follow the recipe; its
-`mini/` folder does the same with one script and no server.
+The Plutos program (one executable, in https://github.com/Zeatrex01/plutos-multi-agent-memory) is an optional
+reference implementation of the project-record part: decisions, session summaries and search. You do not need
+it to follow the recipe.
 
 # Core idea
 
@@ -107,9 +107,9 @@ Each part is off until the person turns it on, and stays only if use proves it.
 
 ## Project record
 
-For a project several AIs work on: a board, a session record and checked facts inside the project's own
-repository (`docs/handoff/`). Use the application's `mini/` folder (one script, no server) or the full
-application.
+For a project several AIs work on: decisions, facts and session summaries inside the project's own folder
+(`.plutos/brain/`), saved and searched by the Plutos program. `plutos notes` also searches this brain's
+Markdown files by section.
 
 ## Session-history search
 
@@ -119,8 +119,8 @@ Opt in per tool and folder. Use it to answer "where did we talk about X", never 
 
 ## Meaning search
 
-Part of the application: `plutos memory embed --model <name>` ranks memory lookups with a local Ollama embedding model. Without it,
-search is plain keyword search.
+Only in the earlier 0.6 app: `plutos memory embed --model <name>` ranks its memory lookups with a local Ollama
+embedding model. The Plutos program compares words, word endings and a small list of related words.
 
 # What Plutos is not
 

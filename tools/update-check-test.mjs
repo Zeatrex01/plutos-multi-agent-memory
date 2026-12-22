@@ -68,7 +68,7 @@ try {
     await check('latestRelease: a newer release is available, with its page', async () => {
         let asked = '';
         const r = await latestRelease({ pkg: PKG, fetchImpl: async (url, init) => { asked = url; assert.ok(init.signal); return reply(200, [release('v0.5.0')])(); } });
-        assert.equal(asked, 'https://api.github.com/repos/owner/repo/releases?per_page=5');
+        assert.equal(asked, 'https://api.github.com/repos/owner/repo/releases?per_page=30');
         assert.deepEqual([r.state, r.current, r.latest, r.url], ['available', '0.5.0-beta', '0.5.0', 'https://github.com/owner/repo/releases/tag/v0.5.0']);
     });
     await check('latestRelease: the highest tag wins, a draft never counts, a pre-release does', async () => {
@@ -79,6 +79,10 @@ try {
     await check('latestRelease: the same or an older release is current', async () => {
         assert.equal((await latestRelease({ pkg: PKG, fetchImpl: reply(200, [release('v0.5.0-beta')]) })).state, 'current');
         assert.equal((await latestRelease({ pkg: PKG, fetchImpl: reply(200, [release('0.4.2')]) })).state, 'current');
+    });
+    await check('latestRelease: 1.0 and later are another program, never offered to this app', async () => {
+        const r = await latestRelease({ pkg: { ...PKG, version: '0.6.0' }, fetchImpl: reply(200, [release('v1.0.0'), release('v0.6.0')]) });
+        assert.deepEqual([r.state, r.latest], ['current', '0.6.0']);
     });
     await check('latestRelease: 404 or an empty list is "none"', async () => {
         const r = await latestRelease({ pkg: PKG, fetchImpl: reply(404, { message: 'Not Found' }) });

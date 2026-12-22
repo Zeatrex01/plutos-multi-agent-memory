@@ -37,7 +37,11 @@ fn tools(write: bool) -> Value {
         } else {
             vec!["text"]
         };
-        list.push(json!({"name":name,"description":desc,"inputSchema":{"type":"object","properties":{"text":{"type":"string","maxLength":4096}},"required":required}}))
+        let mut properties = json!({"text":{"type":"string","maxLength":4096}});
+        if name == "plutos_remember" {
+            properties["supersedes"] = json!({"type":"string","description":"ID of the active decision this one replaces"});
+        }
+        list.push(json!({"name":name,"description":desc,"inputSchema":{"type":"object","properties":properties,"required":required}}))
     }
     list.push(json!({"name":"plutos_snippet","description":"Read up to 42 numbered lines by symbol or line, without execution","inputSchema":{"type":"object","properties":{"file":{"type":"string"},"symbol":{"type":"string"}},"required":["file","symbol"]}}));
     result
@@ -64,7 +68,9 @@ fn call(g: &mut Graph, root: &Path, write: bool, p: &Value) -> Result<String> {
                     "decision"
                 },
                 text,
-                None,
+                a["supersedes"]
+                    .as_str()
+                    .filter(|_| name == "plutos_remember"),
             )?
             .to_string());
         }
