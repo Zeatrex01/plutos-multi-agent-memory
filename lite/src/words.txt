@@ -1,0 +1,47 @@
+# Search vocabulary. Plain lowercase ASCII (Turkish letters are folded before matching).
+# "stop" words are ignored in queries. Every other line is one group of word beginnings with a shared meaning.
+stop the and for with what where when which who how why does did are was is be to of in on it or a an do we our should ile bir ve bu su o da de mi mu icin gibi daha cok ne neden nasil nerede nereye hangi kim kac var yok olan olacak olsun olabilir ediyor eder gerek gerekli gerekiyor sart az oluyor oldu olur sonra once kadar
+odeme fiyat ucret para maliyet price pricing payment cost paid billing
+ucretsiz bedava free
+plan paket abonelik subscription package
+ses muzik sound audio music
+gorsel resim image picture art
+video film fragman teaser trailer
+sil kaldir cikar remove delete drop
+ekle add insert
+duzelt onar fix repair
+hata sorun bug error issue
+klasor dizin folder directory
+depo repo repository github
+surum version release
+yayin publish release launch ship
+magaza store
+mobil telefon android ios iphone mobile phone
+giris oturum kayit uyelik hesap login account session signin membership
+sunucu backend server
+dil ceviri language translation locale
+turkce turkish
+ingilizce english
+isim adi ad name naming rename
+kural politika rule policy
+karar decision
+onay izin approve approval permission
+test deneme kontrol dogrula check verify trial
+hiz performans fps speed performance fast
+arayuz ekran panel ui interface screen dashboard
+ayar secenek setting option config
+oyun game
+oyuncu player
+karakter character
+animasyon hareket animation motion
+model mesh
+analiz olcum veri analytics metric data
+yapay ai
+cevrimdisi internetsiz offline
+cevrimici online
+guvenlik security
+yedek backup
+arama bul search find
+hafiza bellek memory
+yarim devam kaldi resume continue
+iptal vazgec cancel

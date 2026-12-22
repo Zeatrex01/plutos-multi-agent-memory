@@ -1,7 +1,9 @@
 mod context;
 mod graph;
 mod memory;
+mod notes;
 mod protocol;
+mod rank;
 mod script;
 use graph::{Graph, Result};
 use serde_json::Value;
@@ -60,7 +62,7 @@ fn run() -> Result<()> {
     }
     if args.is_empty() || matches!(args[0].as_str(), "-h" | "--help" | "--version") {
         println!(
-            "plutos {}\ninit [ROOT] | check [ROOT] | session-start [ROOT]\nremember|claim|session-end|recall|history [--root ROOT] TEXT\nsupersede [--root ROOT] ID TEXT\nindex|callers|impact|lookup|search|context|snippet ROOT [PATHS or QUERY]\nmcp|mcp-write ROOT | hook",
+            "plutos {}\ninit [ROOT] | check [ROOT] | session-start [ROOT]\nremember|claim|session-end|recall|history [--root ROOT] TEXT\nsupersede [--root ROOT] ID TEXT\nnotes FILE.md|FOLDER QUERY\nindex|callers|impact|lookup|search|context|snippet ROOT [PATHS or QUERY]\nmcp|mcp-write ROOT | hook",
             env!("CARGO_PKG_VERSION")
         );
         return Ok(());
@@ -121,6 +123,16 @@ fn run() -> Result<()> {
             )?,
         };
         println!("{data}");
+        return Ok(());
+    }
+    if verb == "notes" {
+        let path = Path::new(args.get(1).ok_or("Missing Markdown file or folder")?);
+        let path = if path.is_file() {
+            path.to_path_buf()
+        } else {
+            project(path)?
+        };
+        println!("{}", notes::search(&path, &args[2..].join(" "))?);
         return Ok(());
     }
     let root = project(Path::new(args.get(1).ok_or("Missing root")?))?;

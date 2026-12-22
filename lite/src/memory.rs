@@ -1,4 +1,5 @@
 use crate::graph::{self, Result};
+use crate::rank::{Query, fold};
 use rusqlite::{Connection, params};
 use serde_json::{Value, json};
 use std::{
@@ -77,9 +78,6 @@ fn sources(root: &Path, archive: bool) -> Result<Vec<PathBuf>> {
     paths.sort_by_key(|p| (p.starts_with(root.join(".plutos")), p.clone()));
     Ok(paths)
 }
-fn fold(s: &str) -> String {
-    s.replace(['İ', 'ı'], "i").to_lowercase()
-}
 fn parse(path: &Path, rows: &mut Vec<Value>) -> Result<()> {
     let s = graph::read_small(path, 16_000_000)
         .ok_or("Unreadable, linked or oversized memory source")?;
@@ -139,7 +137,7 @@ fn parse(path: &Path, rows: &mut Vec<Value>) -> Result<()> {
 
 fn index(root: &Path, archive: bool, force: bool) -> Result<Connection> {
     let paths = sources(root, archive)?;
-    let mut stamp = format!("v2:{}:{archive}", root.display());
+    let mut stamp = format!("v3:{}:{archive}", root.display());
     let mut size = 0;
     for path in &paths {
         let m = path.symlink_metadata().map_err(err)?;
@@ -245,7 +243,7 @@ fn index(root: &Path, archive: bool, force: bool) -> Result<Connection> {
             .filter_map(|s| Some((s["path"].as_str()?, s["sha256"].as_str()?)))
             .take(8)
             .collect();
-        let item = json!({"id":id,"kind":kind,"text":text.chars().take(500).collect::<String>(),"file":file,"sources":refs,"expected":expected,"revision":r["capturedHead"],"archived":cold});
+        let item = json!({"id":id,"kind":kind,"text":text.chars().take(1200).collect::<String>(),"file":file,"sources":refs,"expected":expected,"revision":r["capturedHead"],"archived":cold});
         tx.execute(
             "INSERT INTO items VALUES(?1,?2,?3)",
             params![
@@ -266,32 +264,47 @@ pub fn recall(root: &Path, q: &str, archive: bool, limit: usize) -> Result<Vec<V
         return Ok(vec![]);
     }
     let db = index(root, archive, false)?;
-    let query = fold(q)
-        .split(|c: char| !c.is_alphanumeric())
-        .filter(|w| {
-            !w.is_empty()
-                && !matches!(
-                    *w,
-                    "the" | "and" | "for" | "ile" | "bir" | "ve" | "bu" | "için"
-                )
-        })
-        .take(16)
-        .map(|w| format!("\"{w}\"*"))
-        .collect::<Vec<_>>()
-        .join(" OR ");
+    if q.trim().is_empty() {
+        let mut stmt = db
+            .prepare("SELECT data FROM items WHERE kind='session' ORDER BY rowid DESC LIMIT ?1")
+            .map_err(err)?;
+        let rows = stmt
+            .query_map([limit], |r| r.get::<_, String>(0))
+            .map_err(err)?;
+        return rows
+            .map(|r| serde_json::from_str(&r.map_err(err)?).map_err(err))
+            .collect();
+    }
+    let query = Query::new(q);
+    if query.is_empty() {
+        return Ok(vec![]);
+    }
+    let total: usize = db
+        .query_row("SELECT count(*) FROM items", [], |r| r.get(0))
+        .map_err(err)?;
     let mut stmt = db
-        .prepare(if q.trim().is_empty() {
-            "SELECT data FROM items WHERE kind='session' ORDER BY rowid DESC LIMIT ?2"
-        } else if query.is_empty() {
-            return Ok(vec![]);
-        } else {
-            "SELECT data FROM items WHERE items MATCH ?1 ORDER BY rank, rowid DESC LIMIT ?2"
+        .prepare("SELECT body, data FROM items WHERE items MATCH ?1 ORDER BY rowid")
+        .map_err(err)?;
+    let mut bodies = vec![];
+    let mut data = vec![];
+    for row in stmt
+        .query_map([query.candidates()], |r| {
+            Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
         })
-        .map_err(err)?;
-    let rows = stmt
-        .query_map(params![query, limit], |r| r.get::<_, String>(0))
-        .map_err(err)?;
-    rows.map(|r| serde_json::from_str(&r.map_err(err)?).map_err(err))
+        .map_err(err)?
+    {
+        let (body, item) = row.map_err(err)?;
+        // A record's first line acts as its title when more text follows.
+        bodies.push(match body.split_once('\n') {
+            Some((title, rest)) => (title.to_string(), rest.to_string()),
+            None => (String::new(), body),
+        });
+        data.push(item);
+    }
+    query
+        .best(&bodies, total, limit)
+        .into_iter()
+        .map(|i| serde_json::from_str(&data[i]).map_err(err))
         .collect()
 }
 pub fn check(root: &Path, init: bool) -> Result<Value> {

@@ -20,6 +20,8 @@ plutos claim "The decoder reads metadata"
 plutos supersede DECISION_ID "Updated decision"
 plutos session-end "Reviewed decoder changes. Next check mobile input."
 plutos history "validation"
+plutos notes ./decisions.md "payment rule"
+plutos notes ./notes "payment rule"
 plutos check
 plutos index ./src
 plutos context ./src "Find the store imports"
@@ -32,6 +34,10 @@ plutos impact ./src lib/store.js
 ```
 
 Memory commands use the current directory. For a different project use `recall --root ROOT QUERY`, likewise for history, remember, supersede, claim and session-end. Init, check and session-start accept a positional root. For graph commands use forward slashes relative to the selected directory.
+
+Notes searches the sections of one Markdown file, or of every .md file under a folder, and returns each matching section with its file and line. It writes nothing and keeps no index. Headings tagged [OBSOLETE], [SUPERSEDED], [DEPRECATED], [RETIRED], [ESKİDİ] or [İPTAL] are hidden, as are hidden files and folders named archive. Limits are 5,000 files, 4 MB each and 64 MB total.
+
+Recall, history and notes match word endings, Turkish letters typed in plain ASCII, and a small Turkish and English vocabulary of related words in src/words.txt. This is word matching, without a language model. Results that share only a minor part of the query are left out, so an empty answer is possible. Try different words then.
 
 The MCP tools are plutos_recall (text), session_start, plutos_memory_check, plutos_context_for_task (task), plutos_search (query), plutos_snippet (file and symbol or a line number as a string), plutos_impact (paths), plutos_code_lookup (query or an array of paths with importersOnly set). Write mode adds plutos_remember and session_end (text).
 
