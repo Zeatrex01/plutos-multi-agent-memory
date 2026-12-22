@@ -98,13 +98,17 @@ work. It suits Codex and Claude Code, which send the same event fields. Register
 ```json
 {
   "hooks": {
-    "SessionStart": [{ "hooks": [{ "type": "command", "command": "/path/to/plutos hook" }] }],
-    "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "/path/to/plutos hook" }] }]
+    "SessionStart": [{ "hooks": [{ "type": "command", "command": "/path/to/plutos hook", "statusMessage": "Plutos: checking project decisions" }] }],
+    "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "/path/to/plutos hook", "statusMessage": "Plutos: checking project decisions" }] }]
   }
 }
 ```
 
-An identical brief is not repeated in a session. The hook never stores prompts or conversations.
+`statusMessage` is optional: it is shown while the hook runs, and Codex uses it as the hook's name.
+
+At a normal start the hook stays silent. After the conversation is compacted, it returns the last session
+summary and the newest active decisions, in 1,500 characters at most. An identical brief is not repeated in a
+session. The hook never stores prompts or conversations.
 
 ### Commands or files only
 

@@ -57,6 +57,8 @@ installs for your user only and changes no agent settings. You can read it first
 - Code links are best for JavaScript and TypeScript; other languages get file, symbol and text search.
 - Records are plain text in `.plutos/brain/`. Do not store secrets there. Commit the folder to share the
   memory with your team, or ignore it to keep it private.
+- Plutos searches saved decisions, notes and code, not past chats. To search earlier AI chat sessions too, you
+  can use [deja-vu](https://github.com/vshulcz/deja-vu) alongside it.
 - Nothing is sent anywhere: the program makes no network requests.
 
 ## More
