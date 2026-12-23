@@ -8,7 +8,7 @@
     {
       "name": "plutos-setup",
       "source": "./plugins/plutos-setup",
-      "description": "Start here: installs Plutos 1.0 and sets it up in your project. One skill."
+      "description": "Start here: installs Plutos and sets it up in your project. One skill."
     },
     {
       "name": "plutos-brain",

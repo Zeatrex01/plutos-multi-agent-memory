@@ -6,8 +6,7 @@ map and Costs again since 2026-11-17 (owner: the 2026-11-14 cut took features he
 button among them). One row
 per page in the sidebar, in its order. **Calls** are the dashboard routes the page's modules fetch
 (`ui/modules/<module>.js`); every page also polls `/api/approvals` (the count on the Home nav item),
-`/api/activity` and `/api/mcp/status` (the system bar). The full module and route table is in
-[architecture/06-frontend.md](architecture/06-frontend.md).
+`/api/activity` and `/api/mcp/status` (the system bar).
 
 | Page (`#id`, module) | What it is for | What it shows | Calls |
 |---|---|---|---|
@@ -31,7 +30,7 @@ per page in the sidebar, in its order. **Calls** are the dashboard routes the pa
 - Restored on 2026-11-17: AI costs as **Costs** (always in the menu now; before the cut it was off
   until switched on in Settings) and Code map with the Dependency graph on one page, **Code map**.
   The token ledger moved to `/api/token-usage`, because `/api/usage` is now the usage log Activity reads.
-- Removed on 2026-11-04 after the page check ([results/page-check-2026-11-04.md](handoff/results/page-check-2026-11-04.md)):
+- Removed on 2026-11-04 after the page check:
   the Activity, Plugins and AI tools (MCP) pages.
 - Pages that are empty in a new project say why and what to do (`emptyState` in `ui/modules/page.js`).
 - To look again: start `npm run dev` and open each page; every page is reachable at

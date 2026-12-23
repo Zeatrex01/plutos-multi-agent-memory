@@ -1,7 +1,7 @@
 # PLUT_OS 0.6, the earlier Node.js app
 
 > This is the app Plutos started as. It still works and stays at 0.6. New work goes into
-> [Plutos 1.0](../README.md), a single program that needs no Node.js and reads this app's records.
+> [Plutos](../README.md), a single program that needs no Node.js and reads this app's records.
 > Choose the app only if you want its shared task board, approval queue or browser dashboard.
 
 PLUT_OS is the memory and hand-off layer between one owner and several AIs: a board, a session record, checks against a false "done", a working agreement in every brief, and an optional dashboard over the same files.
