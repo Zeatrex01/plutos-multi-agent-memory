@@ -211,9 +211,9 @@ can read `.plutos/brain/*.json` directly.
 
 Hidden files, links and common build folders are skipped. Changes are noticed by size and modification time.
 
-Measured on a small Linux cloud machine with 19,000 records: a search takes about 0.05 s, the first search
-after a new record 0.07 s, the hook 0.05 s per message. Only new record files are read; a changed or
-removed file rebuilds the index once.
+Measured on a small Linux cloud machine with 19,000 records: a search takes about 0.06 s, the first search
+after a new record 0.06 s, the hook 0.04 to 0.07 s per message. Only new record files are read; a changed or
+removed file rebuilds the index once (0.5 s). How this was measured: [docs/EVIDENCE.md](../docs/EVIDENCE.md).
 
 ## Build from source
 
