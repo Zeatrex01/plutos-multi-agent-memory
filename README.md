@@ -38,7 +38,9 @@ irm https://github.com/Zeatrex01/plutos-multi-agent-memory/releases/latest/downl
 ```
 
 Then run `plutos init` in your project folder. The installer checks the download against its SHA-256 sum,
-installs for your user only and changes no agent settings. You can read it first:
+installs for your user only and changes no agent settings. Run the same command again to update: the program
+stays at one path, so PATH, MCP settings and hooks keep working
+([details](lite/README.md#install-and-update)). You can read it first:
 [install.sh](lite/install.sh), [install.ps1](lite/install.ps1).
 
 ## What it does

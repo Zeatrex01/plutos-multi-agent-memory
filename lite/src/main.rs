@@ -69,6 +69,11 @@ fn execute(g: &mut Graph, root: &Path, verb: &str, args: &[String]) -> Result<Va
     }
 }
 fn run() -> Result<()> {
+    // The Windows installer sets a running program aside as plutos.old; the next start removes it.
+    #[cfg(windows)]
+    if let Ok(exe) = env::current_exe() {
+        let _ = fs::remove_file(exe.with_file_name("plutos.old"));
+    }
     let args: Vec<_> = env::args().skip(1).collect();
     if args.first().is_some_and(|a| a == "hook") {
         let mut s = String::new();
