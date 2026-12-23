@@ -232,9 +232,11 @@ impl Query {
             hits.push((strongest, amount, length));
         }
         let average = hits.iter().map(|h| h.2).sum::<f64>() / hits.len().max(1) as f64;
+        // A word no row holds counts like a word one row holds. Otherwise the words around a question
+        // ("reply with only the number") outweigh the ones that matter, most of all in a small memory.
         let rarity: Vec<f64> = found
             .iter()
-            .map(|n| (1.0 + (total as f64 + 0.5) / (*n as f64 + 0.5)).ln())
+            .map(|n| (1.0 + (total as f64 + 0.5) / ((*n).max(1) as f64 + 0.5)).ln())
             .collect();
         let whole: f64 = rarity.iter().sum();
         // Long prompts mention many things; two well matched words are enough there.
