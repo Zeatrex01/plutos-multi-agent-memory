@@ -63,12 +63,7 @@ fn heading(line: &str) -> Option<(usize, &str)> {
 fn retired(title: &str) -> bool {
     let folded = rank::fold(title);
     let tag = folded.strip_prefix('[').and_then(|t| t.split_once(']'));
-    tag.is_some_and(|(tag, _)| {
-        matches!(
-            tag.trim(),
-            "eskidi" | "iptal" | "obsolete" | "superseded" | "deprecated" | "retired"
-        )
-    })
+    tag.is_some_and(|(tag, _)| rank::words().retired.contains(&tag.trim()))
 }
 /// One note per heading. A retired heading hides the headings nested under it as well.
 fn split(file: &str, text: &str, notes: &mut Vec<Note>) -> usize {

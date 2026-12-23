@@ -24,23 +24,86 @@ fn tokens(folded: &str) -> impl Iterator<Item = &str> {
         .filter(|w| !w.is_empty())
 }
 
-struct Words {
+pub struct Words {
     stop: HashSet<&'static str>,
     groups: Vec<Vec<&'static str>>,
+    /// Prompt words that mark project work; `_` stands for a space.
+    pub task: Vec<String>,
+    /// Heading tags that hide a note.
+    pub retired: Vec<&'static str>,
+    /// Words that ask for the last handoff.
+    pub resume: Vec<String>,
+    /// A prompt word that starts with the first entry also searches code for the others.
+    pub code: Vec<Vec<&'static str>>,
 }
-fn words() -> &'static Words {
+/// Word files for other languages: `PLUTOS_WORDS` (a path list), else `words-*.txt` beside the
+/// program or one folder up, where the installer puts them so that an update keeps them.
+fn extra() -> String {
+    let mut files: Vec<std::path::PathBuf> = match std::env::var_os("PLUTOS_WORDS") {
+        Some(list) => std::env::split_paths(&list).collect(),
+        None => std::env::current_exe()
+            .and_then(|exe| exe.canonicalize())
+            .ok()
+            .into_iter()
+            .flat_map(|exe| {
+                exe.ancestors()
+                    .skip(1)
+                    .take(2)
+                    .map(std::path::Path::to_path_buf)
+                    .collect::<Vec<_>>()
+            })
+            .filter_map(|folder| std::fs::read_dir(folder).ok())
+            .flatten()
+            .filter_map(|entry| Some(entry.ok()?.path()))
+            .filter(|path| {
+                let name = path.file_name().unwrap_or_default().to_string_lossy();
+                name.starts_with("words-") && name.ends_with(".txt")
+            })
+            .collect(),
+    };
+    files.sort();
+    files
+        .iter()
+        .take(8)
+        .filter_map(|file| crate::graph::read_small(file, 200_000))
+        .map(|text| fold(&text))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+pub fn words() -> &'static Words {
     static WORDS: OnceLock<Words> = OnceLock::new();
     WORDS.get_or_init(|| {
-        let mut stop = HashSet::new();
-        let mut groups = vec![];
-        for line in include_str!("words.txt").lines() {
+        let more: &'static str = Box::leak(extra().into_boxed_str());
+        let mut words = Words {
+            stop: HashSet::new(),
+            groups: vec![],
+            task: vec![],
+            retired: vec![],
+            resume: vec![],
+            code: vec![],
+        };
+        let spaced = |rest: &str| -> Vec<String> {
+            rest.split_whitespace()
+                .map(|w| w.replace('_', " "))
+                .collect()
+        };
+        for line in include_str!("words.txt").lines().chain(more.lines()) {
+            let line = line.trim();
             if let Some(rest) = line.strip_prefix("stop ") {
-                stop.extend(rest.split_whitespace());
+                words.stop.extend(rest.split_whitespace());
+            } else if let Some(rest) = line.strip_prefix("task ") {
+                words.task.extend(spaced(rest));
+            } else if let Some(rest) = line.strip_prefix("retired ") {
+                words.retired.extend(rest.split_whitespace());
+            } else if let Some(rest) = line.strip_prefix("resume ") {
+                words.resume.extend(spaced(rest));
+            } else if let Some(rest) = line.strip_prefix("code ") {
+                words.code.push(rest.split_whitespace().collect());
             } else if !line.starts_with('#') && !line.is_empty() {
-                groups.push(line.split_whitespace().collect());
+                words.groups.push(line.split_whitespace().collect());
             }
         }
-        Words { stop, groups }
+        words
     })
 }
 
@@ -80,6 +143,28 @@ impl Term {
         }
         0.0
     }
+}
+/// Whether one text holds nearly every word of the other: a copy, or a copy with something
+/// added. Two decisions that differ in one word ("staging" and "production", "Team A" and
+/// "Team B") are not copies, and neither is anything shorter than three words.
+pub fn copy(a: &str, b: &str) -> bool {
+    let set = |text: &str| -> HashSet<String> {
+        let folded = fold(text);
+        tokens(&folded).map(str::to_string).collect()
+    };
+    let (mut small, mut large) = (set(a), set(b));
+    if small.len() > large.len() {
+        std::mem::swap(&mut small, &mut large)
+    }
+    // The same word with another ending counts as the same word.
+    let same = |word: &String| {
+        let term = Term {
+            word: word.clone(),
+            related: vec![],
+        };
+        large.iter().any(|other| term.weight(other) >= 0.75)
+    };
+    small.len() >= 3 && small.iter().filter(|w| same(w)).count() * 10 >= small.len() * 9
 }
 pub struct Query(Vec<Term>);
 impl Query {

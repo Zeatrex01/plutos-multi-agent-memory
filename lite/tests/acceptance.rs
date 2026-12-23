@@ -157,7 +157,7 @@ fn mcp_is_bound_to_one_root_and_recovers_from_bad_input() {
         .collect();
     assert_eq!(results[0]["error"]["code"], -32700);
     assert_eq!(results[1]["result"]["protocolVersion"], "2025-06-18");
-    assert_eq!(results[2]["result"]["tools"].as_array().unwrap().len(), 8);
+    assert_eq!(results[2]["result"]["tools"].as_array().unwrap().len(), 9);
     assert_eq!(results[3]["result"]["isError"], true);
     assert!(results[4].to_string().contains("file.ts"));
     fs::remove_dir_all(root).unwrap();

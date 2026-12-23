@@ -1,6 +1,7 @@
 # Publishing a release (tag v1.0.0 or later) builds Plutos from that tag on every platform, runs its
-# tests there, and attaches the packages, SHA256SUMS and the installers. The installers sit beside the
-# files they download, so releases/latest/download/install.sh always installs the newest release.
+# tests there, and attaches the packages, SHA256SUMS, the installers and the Turkish word file. The
+# installers sit beside the files they download, so releases/latest/download/install.sh always installs
+# the newest release.
 #
 # The 0.6 app's packages are carried along from v0.6.0: older pages link to them as "latest".
 # Run by hand (Actions, Release, Run workflow) to rebuild an existing release.
@@ -52,6 +53,7 @@ jobs:
       - name: Attach to the release
         run: |
           cp lite/install.sh lite/install.ps1 packages/
-          (cd packages && sha256sum plutos-* > SHA256SUMS && cat SHA256SUMS)
+          cp lite/words/tr.txt packages/words-tr.txt
+          (cd packages && sha256sum plutos-* words-* > SHA256SUMS && cat SHA256SUMS)
           gh release download v0.6.0 --repo "$GITHUB_REPOSITORY" --pattern 'PLUT_OS-*.zip' --dir packages
           gh release upload "$TAG" packages/* --clobber --repo "$GITHUB_REPOSITORY"

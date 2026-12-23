@@ -1,47 +1,41 @@
-# Search vocabulary. Plain lowercase ASCII (Turkish letters are folded before matching).
-# "stop" words are ignored in queries. Every other line is one group of word beginnings with a shared meaning.
-stop the and for with what where when which who how why does did are was is be to of in on it or a an do we our should ile bir ve bu su o da de mi mu icin gibi daha cok ne neden nasil nerede nereye hangi kim kac var yok olan olacak olsun olabilir ediyor eder gerek gerekli gerekiyor sart az oluyor oldu olur sonra once kadar
-odeme fiyat ucret para maliyet price pricing payment cost paid billing
-ucretsiz bedava free
-plan paket abonelik subscription package
-ses muzik sound audio music
-gorsel resim image picture art
-video film fragman teaser trailer
-sil kaldir cikar remove delete drop
-ekle add insert
-duzelt onar fix repair
-hata sorun bug error issue
-klasor dizin folder directory
-depo repo repository github
-surum version release
-yayin publish release launch ship
-magaza store
-mobil telefon android ios iphone mobile phone
-giris oturum kayit uyelik hesap login account session signin membership
-sunucu backend server
-dil ceviri language translation locale
-turkce turkish
-ingilizce english
-isim adi ad name naming rename
-kural politika rule policy
-karar decision
-onay izin approve approval permission
-test deneme kontrol dogrula check verify trial
-hiz performans fps speed performance fast
-arayuz ekran panel ui interface screen dashboard
-ayar secenek setting option config
-oyun game
-oyuncu player
-karakter character
-animasyon hareket animation motion
+# Search vocabulary, English. Plain lowercase ASCII (letters with marks are folded before matching).
+# stop: ignored in queries. task: prompt words that mark project work (_ is a space). retired: heading tags that
+# hide a note. resume: words that ask for the last handoff. code PREFIX WORDS: prompt words that start with
+# PREFIX also search code for WORDS. Every other line is one group of word beginnings with a shared meaning.
+# More languages: put a file named words-<lang>.txt beside the program (see lite/words/), or set PLUTOS_WORDS.
+stop the and for with what where when which who how why does did are was is be to of in on it or a an do we our should ve ll re
+task project repo test logo script sdk git_ commit branch review source find inspect investigate implement build impact import callers dependency graph index debug recall snippet memory refactor file_ function module fix_ bug error broken crash code_ change_ add_ update apply connect search create_ game record panel deploy continue .js .rs .ts .py decision remember resume
+retired obsolete superseded deprecated retired eskidi iptal
+resume resume last_session
+code gameplay runs replay
+code manage admin
+code measure size dimension
+price pricing payment cost paid billing
+plan subscription package
+sound audio music
+image picture art
+video teaser trailer
+remove delete drop
+add insert
+fix repair
+bug error issue
+folder directory
+repo repository github
+version release
+publish release launch ship
+android ios iphone mobile phone
+login account session signin membership
+backend server
+language translation locale
+name naming rename
+rule policy
+approve approval permission
+test check verify trial
+fps speed performance fast
+panel ui interface screen dashboard
+setting option config
+animation motion
 model mesh
-analiz olcum veri analytics metric data
-yapay ai
-cevrimdisi internetsiz offline
-cevrimici online
-guvenlik security
-yedek backup
-arama bul search find
-hafiza bellek memory
-yarim devam kaldi resume continue
-iptal vazgec cancel
+analytics metric data
+search find
+continue resume
