@@ -68,7 +68,7 @@ jobs:
           } else {
             tar -czf plutos-${{ matrix.platform }}.tar.gz -C dist .
           }
-      - name: Install from the package
+      - name: Install, update and move from a 1.0.x folder
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -80,13 +80,56 @@ jobs:
           $server = Start-Process ($IsWindows ? 'python' : 'python3') "-m http.server 8765 --bind 127.0.0.1 --directory `"$served`"" -PassThru
           Start-Sleep 3
           $env:PLUTOS_DOWNLOAD = 'http://127.0.0.1:8765'
-          try {
-            if ($IsWindows) { powershell -NoProfile -ExecutionPolicy Bypass -File ./install.ps1 } else { sh ./install.sh }
-            if ($LASTEXITCODE) { throw 'install failed' }
-          } finally { Stop-Process $server.Id }
           $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
-          $app = Join-Path $HOME ".local/share/plutos/v$version/plutos"
-          if ((& $app --version) -ne "plutos $version") { throw 'installed program did not answer' }
+          $name = $IsWindows ? 'plutos.exe' : 'plutos'
+          $base = Join-Path $HOME .local share plutos
+          $app = Join-Path $base bin $name
+          function Install([switch]$Piped) {
+            $out = if (!$IsWindows) { sh ./install.sh }
+              elseif ($Piped) { powershell -NoProfile -ExecutionPolicy Bypass -Command 'Get-Content -Raw ./install.ps1 | Invoke-Expression' }
+              else { powershell -NoProfile -ExecutionPolicy Bypass -File ./install.ps1 }
+            $out | Write-Host
+            if ($LASTEXITCODE) { throw 'install failed' }
+            if ((& $app --version) -ne "plutos $version") { throw 'installed program did not answer' }
+            if ((Get-FileHash $app).Hash -ne (Get-FileHash "dist/$name").Hash) { throw 'installed program is not the packaged one' }
+            $out -join "`n"
+          }
+          try {
+            # A 1.0.x folder that a settings file of this folder still names is kept.
+            $old = Join-Path $base 'v1.0.0'
+            New-Item -ItemType Directory -Force -Path $old | Out-Null
+            Copy-Item "dist/$name" $old
+            @{mcpServers = @{plutos = @{command = (Join-Path $old $name)}}} | ConvertTo-Json -Depth 5 | Set-Content .mcp.json
+            if ((Install) -notmatch 'Kept the old version folder' -or !(Test-Path $old)) { throw 'a folder still in use was not kept' }
+            Remove-Item .mcp.json
+
+            # An update replaces another build, on Windows while that build is running.
+            Add-Content -LiteralPath $app -Value 'x' -NoNewline
+            if ($IsWindows) {
+              $start = [Diagnostics.ProcessStartInfo]::new($app, "mcp `"$(Join-Path $env:RUNNER_TEMP brain-check)`"")
+              $start.UseShellExecute = $false
+              $start.RedirectStandardInput = $true
+              $start.RedirectStandardOutput = $true
+              $running = [Diagnostics.Process]::Start($start)
+              Start-Sleep 1
+              if ($running.HasExited) { throw 'the stand-in program did not keep running' }
+              $env:PLUTOS_PATH = '1'
+            }
+            $out = Install -Piped
+            # macOS refuses to start a program changed after it was signed, so its old version is unknown there.
+            if ($out -notmatch ($IsMacOS ? 'Updated: |Installed: ' : 'Updated: ')) { throw 'the update was not reported' }
+            if ($out -notmatch 'Removed the old version folder' -or (Test-Path $old)) { throw 'the unused old folder was not removed' }
+            if ($IsWindows) {
+              $path = (Get-Item HKCU:\Environment).GetValue('Path', '', 'DoNotExpandEnvironmentNames')
+              if (($path -split ';') -notcontains (Split-Path $app)) { throw 'PATH was not extended' }
+              $running.StandardInput.Close()
+              if (!$running.WaitForExit(10000)) { throw 'the stand-in program did not stop' }
+              & $app --version | Out-Null
+              if (Get-ChildItem (Split-Path $app) -Filter *.old -Force) { throw 'the program set aside was not removed' }
+            }
+            if ((Install) -notmatch 'Already installed') { throw 'a second run changed something' }
+            if (Get-ChildItem $base -Directory | Where-Object Name -ne bin) { throw 'more than the current version is on disk' }
+          } finally { Stop-Process $server.Id }
       - uses: actions/upload-artifact@v4
         with:
           name: plutos-${{ matrix.platform }}

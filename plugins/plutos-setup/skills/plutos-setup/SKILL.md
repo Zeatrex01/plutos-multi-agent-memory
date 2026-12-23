@@ -10,13 +10,19 @@ connect the AI tools the person uses. Speak the person's language.
 
 # Steps
 
-1. **Check.** Run `plutos --version`, or look in `~/.local/share/plutos/`. If the version is the
+1. **Check.** Run `plutos --version`, or `~/.local/share/plutos/bin/plutos --version`. If the version is the
    [latest release](https://github.com/Zeatrex01/plutos-multi-agent-memory/releases/latest), skip to step 3.
+   A folder named `~/.local/share/plutos/v1.0.x/` means an older install: go on with step 2.
 2. **Install.** Tell the person you will download it from GitHub, then run:
    - Linux, macOS: `curl -fsSL https://github.com/Zeatrex01/plutos-multi-agent-memory/releases/latest/download/install.sh | sh`
    - Windows PowerShell: `irm https://github.com/Zeatrex01/plutos-multi-agent-memory/releases/latest/download/install.ps1 | iex`
 
-   It verifies the SHA-256 sum and prints the program's full path. Use that path below if `plutos` is not found.
+   It verifies the SHA-256 sum and prints the program's full path, which stays the same after every update.
+   Use that path below if `plutos` is not found. On Windows, ask whether to add it to PATH; if yes, set
+   `$env:PLUTOS_PATH = '1'` for that command.
+   **Updating** is the same command. If it says it kept an old version folder, it lists the settings files
+   that still name that folder: show the person each change, put the new path there, and run it again. A
+   Codex hook whose path changed must be approved once more by the person in Codex (`/hooks`).
    If the person's notes or decisions are in Turkish, set `PLUTOS_LANG=tr` for that command (`$env:PLUTOS_LANG = 'tr'`
    in PowerShell): it adds the Turkish related words to search.
 3. **Create the memory.** In the project folder, run `plutos init`. Existing PLUT_OS records in `docs/handoff/`

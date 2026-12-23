@@ -12,8 +12,34 @@ plutos init
 ```
 
 `init` creates `.plutos/brain/` with a `GUIDE.txt` any agent can read, and prints an `mcpServers` block with
-the right paths for this computer. The installers put the program in `~/.local/share/plutos/v<version>/`;
-on Linux and macOS they also link it as `~/.local/bin/plutos`.
+the right paths for this computer.
+
+## Install and update
+
+The installers put the program at one path that never changes: `~/.local/share/plutos/bin/plutos`
+(`plutos.exe` on Windows). On Linux and macOS they also link it as `~/.local/bin/plutos`. On Windows, set
+`$env:PLUTOS_PATH = '1'` before you run the installer and it adds that folder to your user PATH; without it
+PATH is left alone.
+
+**To update, run the installer again.** It replaces the program in place, so PATH, MCP settings and hooks keep
+working, and only the current version stays on disk. A session that is running Plutos keeps the old program
+until it ends. To go back, name the release: `PLUTOS_VERSION=1.0.1` (`$env:PLUTOS_VERSION = '1.0.1'`) before
+the same command.
+
+**Coming from 1.0.x.** Those releases lived in a folder per version (`~/.local/share/plutos/v1.0.1/`), so
+settings that named that folder broke at every update. The installer looks for the old folder's name in PATH,
+in this user's agent settings (`~/.claude.json`, `~/.claude/settings*.json`, `~/.codex/config.toml`,
+`~/.codex/hooks.json`, `~/.cursor/mcp.json`, `~/.gemini/settings.json`) and in the same files of the folder
+you run it in. It only reads them. If one still names the old folder, the folder is kept and the file is
+listed: put the new path there and run the installer again. If none does, the old folder is removed and the
+installer says so. It cannot see the settings of your other projects: if one of them reports that the
+program is missing, put the new path there.
+
+**Hook approval in Codex.** Codex asks you to approve a hook once and records that approval against the
+hook's definition, which holds the command line ([Codex hooks](https://developers.openai.com/codex/hooks)).
+Moving a hook from a 1.0.x folder to the new path changes that line, so Codex asks once more: open `/hooks`
+(in the app, Settings, Hooks) and approve it. Later updates leave the line as it is. The Codex documentation
+says approval follows the definition; an update under a running Codex has not been tested by us yet.
 
 ## Memory
 
@@ -80,7 +106,7 @@ words then.
 
 Another language is one text file in the same format, named `words-<lang>.txt`. Turkish is ready:
 [words/tr.txt](words/tr.txt), attached to each release as `words-tr.txt`. Set `PLUTOS_LANG=tr` when you run
-the installer and it is put in `~/.local/share/plutos/`, where every later version finds it; or copy a file
+the installer and it is put in `~/.local/share/plutos/`, where an update leaves it; or copy a file
 there yourself, or set `PLUTOS_WORDS` to its path. Before 1.1 the Turkish related words were built in.
 
 ## Markdown notes
