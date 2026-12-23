@@ -101,7 +101,7 @@ jobs:
             Copy-Item "dist/$name" $old
             @{mcpServers = @{plutos = @{command = (Join-Path $old $name)}}} | ConvertTo-Json -Depth 5 | Set-Content .mcp.json
             if ((Install) -notmatch 'Kept the old version folder' -or !(Test-Path $old)) { throw 'a folder still in use was not kept' }
-            Remove-Item .mcp.json
+            Remove-Item .mcp.json -Force
 
             # An update replaces another build, on Windows while that build is running.
             Add-Content -LiteralPath $app -Value 'x' -NoNewline
