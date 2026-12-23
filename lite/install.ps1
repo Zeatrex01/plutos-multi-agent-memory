@@ -3,7 +3,7 @@
     $ErrorActionPreference = 'Stop'
     $ProgressPreference = 'SilentlyContinue'
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-    $version = '1.0.1'
+    $version = '1.0.2'
     $url = if ($env:PLUTOS_DOWNLOAD) { $env:PLUTOS_DOWNLOAD } else { "https://github.com/Zeatrex01/plutos-multi-agent-memory/releases/download/v$version" }
     $name = 'plutos-windows-x64.zip'
     $dest = Join-Path $HOME ".local\share\plutos\v$version"
