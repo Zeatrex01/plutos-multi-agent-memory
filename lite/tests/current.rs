@@ -547,6 +547,28 @@ fn an_mcp_client_gets_the_rules_short_results_and_the_change() {
 }
 
 #[test]
+fn a_question_in_a_full_sentence_finds_its_decision_in_a_small_memory() {
+    let p = Project::new("sentence");
+    p.run("", &["remember", "The API listens on port 8080"]);
+    p.run(
+        "",
+        &["remember", "Log files are written to the folder logs/app"],
+    );
+    let found = |question: &str| p.run("", &["recall", question])["matches"].clone();
+    // The words around the question are in no record; they do not hide the ones that are.
+    let asked = "I am writing the API client. Which port does the API listen on? Reply with only the number.";
+    assert_eq!(found(asked)[0]["text"], "The API listens on port 8080");
+    let asked = "I am adding logging to the importer. Which folder do log files go to? Reply with only the folder.";
+    assert_eq!(
+        found(asked)[0]["text"],
+        "Log files are written to the folder logs/app"
+    );
+    // One shared word is still not enough.
+    let other = "Which port does the cruise ship leave from? Reply with only the city.";
+    assert_eq!(found(other).as_array().unwrap().len(), 0);
+}
+
+#[test]
 fn english_works_alone_and_another_language_is_one_file() {
     let base = std::env::temp_dir().join(format!("plutos-words-{}", std::process::id()));
     fs::create_dir_all(&base).unwrap();
