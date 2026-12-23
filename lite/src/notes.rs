@@ -2,14 +2,18 @@ use crate::graph::{self, Result};
 use crate::rank::{self, Query};
 use serde_json::{Value, json};
 use std::{
+    collections::HashMap,
     fs,
     path::{Path, PathBuf},
+    thread,
 };
 
 const MAX_FILES: usize = 5000;
 const MAX_FILE: u64 = 4_000_000;
 const MAX_TOTAL: usize = 64_000_000;
 const MAX_TEXT: usize = 2000;
+/// Files read at once. A synced or network folder answers slowly but serves many reads together.
+const READERS: usize = 16;
 
 struct Note {
     file: String,
@@ -133,6 +137,26 @@ fn split(file: &str, text: &str, notes: &mut Vec<Note>) -> usize {
     keep(note, off, notes);
     hidden
 }
+/// Dated copies of a file repeat its notes. Each note stays once, from the file nearest the top folder.
+fn unique(notes: Vec<Note>) -> (Vec<Note>, usize) {
+    let total = notes.len();
+    let depth = |n: &Note| n.file.matches('/').count();
+    let mut seen: HashMap<(String, String), usize> = HashMap::new();
+    let mut kept: Vec<Note> = vec![];
+    for note in notes {
+        let key = (note.title.clone(), note.text.trim().to_string());
+        match seen.get(&key) {
+            Some(&i) if depth(&note) < depth(&kept[i]) => kept[i] = note,
+            Some(_) => {}
+            None => {
+                seen.insert(key, kept.len());
+                kept.push(note);
+            }
+        }
+    }
+    let copies = total - kept.len();
+    (kept, copies)
+}
 /// Search the sections of a Markdown file or folder. Reads only; keeps no index.
 pub fn search(path: &Path, query: &str) -> Result<Value> {
     let query = Query::new(query);
@@ -148,8 +172,19 @@ pub fn search(path: &Path, query: &str) -> Result<Value> {
         files.push(path.to_path_buf());
     }
     let (mut notes, mut hidden, mut bytes) = (vec![], 0, 0);
-    for file in &files {
-        let Some(text) = graph::read_small(file, MAX_FILE) else {
+    // Batches keep the memory in use near one batch above the total limit.
+    let read = files.chunks(READERS).flat_map(|batch| {
+        let texts: Vec<Option<String>> = thread::scope(|s| {
+            let jobs: Vec<_> = batch
+                .iter()
+                .map(|f| s.spawn(move || graph::read_small(f, MAX_FILE)))
+                .collect();
+            jobs.into_iter().map(|j| j.join().unwrap_or(None)).collect()
+        });
+        batch.iter().zip(texts)
+    });
+    for (file, text) in read {
+        let Some(text) = text else {
             if !folder {
                 return Err("Cannot read this file as text under 4 MB".into());
             }
@@ -169,6 +204,7 @@ pub fn search(path: &Path, query: &str) -> Result<Value> {
         let name = name.to_string_lossy().replace('\\', "/");
         hidden += split(&name, &text, &mut notes);
     }
+    let (notes, copies) = unique(notes);
     let rows: Vec<_> = notes
         .iter()
         .map(|n| (n.title.clone(), n.text.clone()))
@@ -184,6 +220,6 @@ pub fn search(path: &Path, query: &str) -> Result<Value> {
         })
         .collect();
     Ok(
-        json!({"matches":matches,"files":files.len(),"notes":notes.len(),"hidden":hidden,"partial":partial}),
+        json!({"matches":matches,"files":files.len(),"notes":notes.len(),"hidden":hidden,"copies":copies,"partial":partial}),
     )
 }
