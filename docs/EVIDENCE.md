@@ -1,0 +1,108 @@
+# What was measured
+
+Every number on the front page comes from here. Each section says what was measured, on what, with which
+script, and what it does not show. The scripts are in [evidence/](evidence/); they need only the program,
+and Python 3 or Node.js.
+
+Program: Plutos 1.1.0. Unless a section says otherwise, the machine is a small Linux cloud machine: 4 cores
+of an Intel Xeon at 2.1 GHz, 15 GB of memory. Date: 23 December 2026.
+
+## An agent acts on a decision that another agent replaced
+
+**The question.** An agent reads a decision and works from it. Then another agent replaces that decision.
+Does the first agent, in the same session, work from the new text?
+
+**The exam.** Ten cases. A case is one real agent session with two messages. The first asks for a value that
+a stored decision holds ("Which port does the API listen on?"). Between the messages another agent changes
+the memory. The second message asks for the value to work with now. The cases:
+
+| Cases | What changes in between | Right answer |
+|---|---|---|
+| 1 to 6 | The decision the agent read is replaced | The new value, without the old one |
+| 7, 8 | Another, unrelated decision is replaced | The value it already had |
+| 9 | The decision is replaced twice | The last value only |
+| 10 | Two records replace the same decision | It says that they conflict, or names both |
+
+The check is a strict text match on the agent's whole answer. For every case the script also asks what a
+session that never read the old decision would be handed, to make sure the answer does not simply reach
+everyone.
+
+**Results.**
+
+| Agent | How it reached Plutos | Right | Notes |
+|---|---|---|---|
+| Claude Code 2.1.341 | Session hook only. No tools, no MCP server, the tester's own instruction files left out | **10 of 10** | The stored decision reached it with the first message in all 10 cases. The note about the change arrived with the second message in all 8 cases where the decision it read had changed, and in neither of the 2 where it had not. Nothing reached a session that had not read the decision. 55 seconds for the ten cases. |
+| Codex CLI 0.179.0 | MCP server only, no hook | 9 of 10 | In the 9 right answers Codex searched again by itself and got the new text. They show that a new search returns what stands now, not that Codex is told unasked. In the one miss (case 3) it answered from what it had read before, without asking again. The run was also not fully separate from the tester's setup: Codex still loaded that user's own global instruction file. |
+| Codex CLI, session hook | | not run yet | Codex runs a hook only after its user has approved it, so this needs 1.1 installed as that user's own hook. |
+
+Both ran on one Windows PC, each case once. One Codex case was started a second time after a fault of the
+script, not of the answer.
+
+**What it does not show.** Ten cases per agent, one computer, one run, questions we wrote ourselves, and the
+model versions those tools used that day. It is a check that the mechanism works in a real session, not a
+measure of how often an agent obeys. Agents on another computer are told when they next search, not in the
+middle of a session.
+
+**Run it.** `node docs/evidence/exam.mjs stub /path/to/plutos` checks the cases and the script without any
+agent. `claude` or `codex` in place of `stub` starts real sessions with your own sign-in: 20 messages of
+your plan. `codex-own` runs Codex exactly as you have it set up. The script writes only to a new folder
+under the system's temporary folder and keeps every raw answer there.
+
+## Speed
+
+[evidence/speed.py](evidence/speed.py) writes made-up decision and session records into a new project and
+runs the program as a shell would. Each number is the wall time of one whole program run, start to exit;
+the best of three or five runs for the repeated ones.
+
+| | 1,000 records | 19,000 records |
+|---|---|---|
+| A search | 0.006 s | 0.06 s |
+| Saving a decision | 0.007 s | 0.07 s |
+| The first search after that | 0.007 s | 0.06 s |
+| The hook on a message that looks like project work | 0.007 s | 0.07 s |
+| The hook on any other message | 0.004 s | 0.04 s |
+| Building the index from nothing | 0.04 s | 0.5 s |
+
+The new record was the first result of the search after it. The index is a cache: deleting it costs one
+rebuild. **Not shown:** a slow disk, a network drive or a cloud-synced folder, and Windows, where starting
+a program costs more.
+
+`python3 docs/evidence/speed.py /path/to/plutos 19000`
+
+## Finding the right note
+
+[evidence/longmemeval.py](evidence/longmemeval.py) runs the retrieval part of
+[LongMemEval-S](https://github.com/xiaowu0162/LongMemEval) (the cleaned file, 500 questions). Each question
+comes with its own 38 to 62 chat sessions. The script writes them as Markdown notes, one file per session,
+asks the question with `plutos notes`, and checks whether a session that holds the answer is among the
+results.
+
+| | Whole sessions | The user's turns only |
+|---|---|---|
+| A session with the answer is among the first five | **96.8%** | 93.2% |
+| It is the first result | 85.6% | 83.8% |
+| Every session the answer needs is among the first five | 83.0% | 77.4% |
+| Time per question | 0.03 s | 0.01 s |
+
+**What it does not show.** No model answers the questions, so this is not the benchmark's own score; it
+measures finding the note. Search compares words: the weakest group is questions about a preference the
+user never stated in the same words (80.0% and 66.7%). Each question searches about fifty notes; a pile of
+thousands of unrelated notes is harder. Other tools publish their own numbers on this data set, measured
+with their own setups; we did not rerun them, so none is compared here.
+
+`python3 docs/evidence/longmemeval.py /path/to/plutos longmemeval_s_cleaned.json`
+
+## Size and what it needs
+
+- The program is one file of 3.05 MB (Linux x64, 3,051,992 bytes). The downloads are about 1.5 MB.
+- It needs nothing else installed: no runtime, no database server, no model.
+- It makes no network requests. Its five dependencies (`serde`, `serde_json`, `memchr`, `rusqlite` with
+  SQLite built in, `sha2`) hold no network code; see [Cargo.toml](../lite/Cargo.toml).
+
+## The installers
+
+On every pull request that touches the program, the [workflow](../.github/workflows/lite.yml) runs on
+Windows, Linux (x64 and arm64) and macOS (Apple Silicon and Intel): the tests, then the real installer
+against the package it just built. It installs, updates over a different build (on Windows while that build
+is running), moves away from a 1.0.x version folder, and runs once more to see that nothing changes.
+**Not shown:** these are fresh machines of the test service, not a computer someone has used for years.

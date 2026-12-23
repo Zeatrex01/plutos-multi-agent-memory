@@ -1,18 +1,42 @@
 # Plutos
 
 Plutos gives your AI coding tools one shared memory. Claude Code, Codex, Cursor and others start every
-session knowing what was decided, where the last one stopped and which files matter, instead of asking you
-again. It is one small program that runs on your computer: no account, no server, no API key, no AI model.
+session knowing what was decided and where the last one stopped. When a decision changes, each agent that
+read the old one is told the new one. It is one 3 MB program on your computer: no account, no server, no
+API key, no AI model.
 
 **For** people who use AI coding tools on real projects, especially more than one tool on the same project.
 
-```console
-$ plutos remember "Merge concurrent edits per field, because last-writer-wins lost a note"
-$ plutos session-end "Sync conflicts now merge per field. Next: test clock skew."
+## Measured
 
-# next day, another AI tool
-$ plutos recall "conflicting edits"
-{"matches":[{"kind":"decision","text":"Merge concurrent edits per field, because last-writer-wins lost a note", …
+| What | Result |
+|---|---|
+| An agent works from a decision, then another agent replaces it | Claude Code went on with the new text in **10 of 10** real sessions |
+| Search in a memory of 19,000 records | **0.06 s**; the session hook adds 0.04 to 0.07 s to a message |
+| Finding the note that holds the answer (LongMemEval-S, 500 questions) | In the first five results for **96.8%** |
+| Size | One file of **3 MB**, nothing else to install, no network requests |
+
+How each was measured, what it does not show, and the scripts to run it yourself: [docs/EVIDENCE.md](docs/EVIDENCE.md).
+Ten cases on one computer are a check that it works, not a statistic; Codex with the hook has not been run yet.
+
+## What it looks like
+
+```console
+$ plutos remember "The API listens on port 8080"
+```
+
+Another agent, in another tool, asks which port to use and gets that decision. Later the first one changes it:
+
+```console
+$ plutos supersede r-1798…9675 "The API listens on port 9443, because the proxy took the earlier port"
+```
+
+The second agent is still in its session. Its next message arrives with this, once:
+
+```text
+Plutos: a decision this session read was replaced. Work from the new text and recheck what you based on the old one.
+Old "r-1798…9675": The API listens on port 8080
+Now "r-1798…2ad9": The API listens on port 9443, because the proxy took the earlier port
 ```
 
 ## Install
@@ -70,6 +94,7 @@ stays at one path, so PATH, MCP settings and hooks keep working
 ## More
 
 - [Manual](lite/README.md): every command, MCP, hooks, limits, building from source
+- [What was measured](docs/EVIDENCE.md): the numbers above, their limits and the scripts behind them
 - [Brain recipe](RECIPE.md): build a personal Markdown brain shared by your AIs, with no program at all
 - [PLUT_OS 0.6](docs/APP.md): the earlier Node.js app with a task board, approvals and a dashboard
 - [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Releases](https://github.com/Zeatrex01/plutos-multi-agent-memory/releases)
