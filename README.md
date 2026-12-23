@@ -45,9 +45,13 @@ installs for your user only and changes no agent settings. You can read it first
 
 - **Remembers decisions.** A decision is one small JSON file in your project. Replacing one takes the old
   version out of searches, so an agent does not act on it by mistake.
+- **Keeps every agent current.** When a decision is replaced, each session that read the old one is told
+  once, with the new text, whichever tool it runs in.
+- **Stays small.** A close copy of an active record is not saved; the agent is told what already exists.
 - **Hands work over.** The last session's summary is waiting for the next one, whichever tool opens it.
-- **Finds the right note.** Search matches word endings and related words in English and Turkish, and
-  leaves out loosely related results. It also searches your Markdown notes by section.
+- **Finds the right note.** Search matches word endings and related words, and leaves out loosely related
+  results. English is built in; another language is one text file, and Turkish is ready. It also searches
+  your Markdown notes by section.
 - **Knows the code.** It lists the files a task touches, who imports a file and what a change would affect.
 - **Works with any agent.** Use the commands, the MCP server or a session hook.
 

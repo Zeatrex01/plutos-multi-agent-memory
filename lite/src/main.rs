@@ -100,6 +100,7 @@ fn run() -> Result<()> {
             | "recall"
             | "history"
             | "supersede"
+            | "show"
             | "session-start"
             | "init"
             | "check"
@@ -119,7 +120,21 @@ fn run() -> Result<()> {
             ("", _) => memory::home(&project(Path::new("."))?),
             _ => project(Path::new(dir))?,
         };
+        let reader = memory::session("");
+        let fresh =
+            matches!(verb, "remember" | "claim") && rest.first().is_some_and(|s| s == "--new");
+        if fresh {
+            rest = &rest[1..]
+        }
         let data = match verb {
+            "show" => {
+                let found = memory::show(&root, rest.first().ok_or("Expected id")?)?
+                    .ok_or("No record with that ID")?;
+                if let Some(reader) = &reader {
+                    memory::mark(&root, reader, std::slice::from_ref(&found))?;
+                }
+                found
+            }
             "check" | "init" => {
                 let mut data = memory::check(&root, verb == "init")?;
                 if verb == "init" {
@@ -130,13 +145,28 @@ fn run() -> Result<()> {
                 data
             }
             "recall" | "history" | "session-start" => {
-                serde_json::json!({"matches":memory::recall(&root,if verb=="session-start"{String::new()}else{rest.join(" ")}.as_str(),verb=="history",8)?})
+                let query = if verb == "session-start" {
+                    String::new()
+                } else {
+                    rest.join(" ")
+                };
+                let found = memory::recall(&root, &query, verb == "history", 8)?;
+                let mut data = serde_json::json!({"matches":found});
+                if let Some(reader) = &reader {
+                    memory::mark(&root, reader, data["matches"].as_array().unwrap())?;
+                    if let Some(note) = memory::notice(&root, reader) {
+                        data["changed"] = note.into()
+                    }
+                }
+                data
             }
             "supersede" => memory::write(
                 &root,
                 "decision",
                 &rest.get(1..).unwrap_or_default().join(" "),
                 Some(rest.first().ok_or("Expected id")?),
+                true,
+                reader.as_deref(),
             )?,
             _ => memory::write(
                 &root,
@@ -147,6 +177,8 @@ fn run() -> Result<()> {
                 },
                 &rest.join(" "),
                 None,
+                fresh,
+                reader.as_deref(),
             )?,
         };
         println!("{data}");
@@ -171,6 +203,9 @@ fn run() -> Result<()> {
     }
     let mut g = Graph::default();
     let value = execute(&mut g, &root, &args[0], &args[2..])?;
+    if let (true, Some(reader)) = (verb == "context", memory::session("")) {
+        context::read(&root, &reader, &value)
+    }
     println!("{value}");
     Ok(())
 }

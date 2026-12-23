@@ -5,9 +5,10 @@ Memory (uses the nearest project above this folder, or --root ROOT)
   session-start [ROOT]        show the latest session summaries
   recall TEXT                 search active decisions, claims and sessions
   history TEXT                search archived records too
-  remember TEXT               save a decision
-  claim TEXT                  save a fact
-  supersede ID TEXT           replace a decision; the old one stops showing up
+  remember [--new] TEXT       save a decision; a close copy of an active one is not saved
+  claim [--new] TEXT          save a fact
+  show ID                     one record in full
+  supersede ID TEXT           replace a decision or fact; the old one stops showing up
   session-end TEXT            save a short summary for the next session
   check [ROOT]                rebuild the index and list damaged or outdated records
 

@@ -49,6 +49,40 @@ fn one_damaged_record_does_not_hide_the_others() {
 }
 
 #[test]
+fn a_record_changed_or_removed_by_hand_is_seen_at_the_next_search() {
+    let base = folder("by-hand");
+    let root = base.join("project");
+    fs::create_dir_all(&root).unwrap();
+    let run = |args: &[&str]| ok(plutos(&root, &base.join("cache"), args));
+    run(&["init"]);
+    let id = run(&["remember", "Invoices are numbered per year"])["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    run(&["remember", "Refunds need a second approval"]);
+    assert_eq!(
+        run(&["recall", "invoices numbered"])["matches"][0]["id"],
+        id
+    );
+    // A sync tool or a person rewrites one record file and deletes another.
+    let file = root.join(format!(".plutos/brain/{id}.json"));
+    let text = fs::read_to_string(&file).unwrap();
+    fs::write(&file, text.replace("per year", "per customer and per year")).unwrap();
+    let found = run(&["recall", "invoices numbered"]);
+    assert_eq!(
+        found["matches"][0]["text"],
+        "Invoices are numbered per customer and per year"
+    );
+    fs::remove_file(&file).unwrap();
+    assert_eq!(run(&["recall", "invoices numbered"])["matches"], json!([]));
+    assert_eq!(
+        run(&["recall", "refunds approval"])["matches"][0]["text"],
+        "Refunds need a second approval"
+    );
+    fs::remove_dir_all(base).unwrap();
+}
+
+#[test]
 fn memory_works_without_a_usable_cache() {
     let base = folder("nocache");
     let root = base.join("project");

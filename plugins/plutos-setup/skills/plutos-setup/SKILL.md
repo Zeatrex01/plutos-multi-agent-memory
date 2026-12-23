@@ -17,6 +17,8 @@ connect the AI tools the person uses. Speak the person's language.
    - Windows PowerShell: `irm https://github.com/Zeatrex01/plutos-multi-agent-memory/releases/latest/download/install.ps1 | iex`
 
    It verifies the SHA-256 sum and prints the program's full path. Use that path below if `plutos` is not found.
+   If the person's notes or decisions are in Turkish, set `PLUTOS_LANG=tr` for that command (`$env:PLUTOS_LANG = 'tr'`
+   in PowerShell): it adds the Turkish related words to search.
 3. **Create the memory.** In the project folder, run `plutos init`. Existing PLUT_OS records in `docs/handoff/`
    are read as they are.
 4. **Ask once:** which AI tools should use it, whether they may save decisions themselves, and whether the

@@ -13,6 +13,11 @@ fn folder(name: &str) -> PathBuf {
 fn plutos(args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_plutos"))
         .env("PLUTOS_LITE_CACHE", "off")
+        // These notes are Turkish: their related words come from the Turkish word file.
+        .env(
+            "PLUTOS_WORDS",
+            concat!(env!("CARGO_MANIFEST_DIR"), "/words/tr.txt"),
+        )
         .args(args)
         .output()
         .unwrap()
