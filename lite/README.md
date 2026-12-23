@@ -51,6 +51,7 @@ plutos notes ./notes "payment rule"
 Searches one file, or every `.md` file in a folder, and returns the matching sections with file and line. It
 writes nothing. Sections whose heading is tagged `[OBSOLETE]`, `[SUPERSEDED]`, `[DEPRECATED]`, `[RETIRED]`,
 `[ESKİDİ]` or `[İPTAL]` are hidden, and so are hidden files and folders named `archive`.
+A note repeated in dated copies is shown once, from the file nearest the top folder.
 
 ## Code
 

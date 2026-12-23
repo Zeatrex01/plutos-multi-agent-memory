@@ -151,3 +151,26 @@ fn recall_uses_the_same_matching() {
     assert!(recall("ne nasıl").is_empty());
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn copies_of_a_note_are_shown_once_from_the_nearest_file() {
+    let dir = folder("plutos-notes-copies");
+    fs::create_dir_all(dir.join("room/backup")).unwrap();
+    let old = "## Harbor\nUse the harbor.\n";
+    // More files than one read batch, so the order across batches is covered too.
+    for i in 0..40 {
+        fs::write(dir.join(format!("room/backup/{i:02}.md")), old).unwrap();
+    }
+    let new = format!("{old}\n## Harbor lights\nThe harbor lights stay on.\n");
+    fs::write(dir.join("room/today.md"), new).unwrap();
+    let found = notes(&dir, "harbor");
+    assert_eq!(found["files"], 41);
+    assert_eq!(found["copies"], 40);
+    let mut names = titles(&found);
+    names.sort();
+    assert_eq!(names, ["Harbor", "Harbor lights"]);
+    for hit in found["matches"].as_array().unwrap() {
+        assert_eq!(hit["file"], "room/today.md");
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
