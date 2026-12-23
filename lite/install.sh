@@ -1,7 +1,7 @@
 #!/bin/sh
 # Installs Plutos for this user. No administrator rights; no change to your shell or agent settings.
 set -eu
-version=1.0.1
+version=1.0.2
 case "$(uname -s)-$(uname -m)" in
   Linux-x86_64) platform=linux-x64 ;;
   Linux-aarch64 | Linux-arm64) platform=linux-arm64 ;;
