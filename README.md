@@ -96,7 +96,7 @@ stays at one path, so PATH, MCP settings and hooks keep working
 - [Manual](lite/README.md): every command, MCP, hooks, limits, building from source
 - [What was measured](docs/EVIDENCE.md): the numbers above, their limits and the scripts behind them
 - [Brain recipe](RECIPE.md): build a personal Markdown brain shared by your AIs, with no program at all
-- [PLUT_OS 0.6](docs/APP.md): the earlier Node.js app with a task board, approvals and a dashboard
+- [PLUT_OS 0.6](https://github.com/Zeatrex01/plutos-multi-agent-memory/blob/plut-os-0.6/docs/APP.md): the earlier Node.js app with a task board, approvals and a dashboard, kept on its own branch
 - [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Releases](https://github.com/Zeatrex01/plutos-multi-agent-memory/releases)
 
 Apache License 2.0 ([LICENSE](LICENSE), [NOTICE](NOTICE)).

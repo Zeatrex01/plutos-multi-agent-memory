@@ -17,7 +17,7 @@
     },
     {
       "name": "plutos",
-      "source": "./",
+      "source": { "source": "github", "repo": "Zeatrex01/plutos-multi-agent-memory", "ref": "plut-os-0.6" },
       "description": "The earlier 0.6 app (needs Node.js): shared project record (board, session record, checked facts) with an MCP server and session hooks, for projects several AIs work on."
     }
   ]

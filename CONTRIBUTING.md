@@ -9,7 +9,8 @@ on with AI tools, not one field's needs.
   new dependency without a reason in the issue.
 - **The program** (`lite/`): `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and
   `cargo test --locked` must pass there.
-- **The 0.6 app** (everything else, needs Node.js 22): bug fixes only. `npm install`, then `npm test`.
+- **The 0.6 app** (branch `plut-os-0.6`, needs Node.js 22): bug fixes only, as a pull request into that branch.
+  `npm install`, then `npm test`.
 - **Licence:** contributions are accepted under the Apache License 2.0 (section 5 of `LICENSE`).
 
 # Releasing
