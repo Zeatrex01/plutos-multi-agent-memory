@@ -178,6 +178,9 @@ work. It suits Codex and Claude Code, which send the same event fields. Register
 
 `statusMessage` is optional: it is shown while the hook runs, and Codex uses it as the hook's name.
 
+In Codex the same `hooks` object goes in `~/.codex/hooks.json`, or in `.codex/hooks.json` of a project you
+trust. Codex skips a new hook until you approve it: open `/hooks` (in the app, Settings, Hooks).
+
 At a normal start the hook stays silent. On any message it passes on a replaced decision this session read
 (see "Every agent stays current"). After the conversation is compacted, it returns the last session
 summary and the newest active decisions, in 1,500 characters at most. An identical brief is not repeated in a

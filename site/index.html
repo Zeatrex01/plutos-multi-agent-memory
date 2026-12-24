@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Plutos: one shared memory for your AI coding tools</title>
-<meta name="description" content="Claude Code, Codex, Cursor and others start every session knowing what was decided and where the last one stopped. One small local program. No account, no server, no AI model.">
+<meta name="description" content="Claude Code, Codex, Cursor and others start every session knowing what was decided and where the last one stopped. When a decision changes, each agent that read the old one is told. One small local program. No account, no server, no AI model.">
 <meta property="og:title" content="Plutos: one shared memory for your AI coding tools">
-<meta property="og:description" content="Decisions, handoffs and code context, shared by every AI tool on your project. One small local program.">
+<meta property="og:description" content="Decisions, handoffs and code context, shared by every AI tool on your project. When a decision changes, every agent that read it is told. One small local program.">
 <meta property="og:url" content="https://agents.malik3d.page/">
 <link rel="canonical" href="https://agents.malik3d.page/">
 <meta name="theme-color" content="#0a0a0b">
@@ -68,16 +68,21 @@ dt, dd { padding: 18px 0; border-top: 1px solid var(--border); margin: 0; } dt {
 .copy button { position: absolute; top: 12px; right: 12px; font: 600 12px/1 var(--ui); color: var(--title); background: var(--raised); border: 1px solid var(--border-2); border-radius: 7px; padding: 9px 12px; cursor: pointer; }
 .copy button:focus-visible, a:focus-visible { outline: 2px solid var(--core); outline-offset: 2px; }
 .plain { padding-left: 20px; max-width: 720px; } .plain li { margin: 8px 0; }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 0; margin: 28px 0 22px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.stats div { padding: 22px 22px 22px 0; } .stats div + div { padding-left: 22px; border-left: 1px solid var(--border); }
+.stats b { display: block; color: var(--title); font: 600 clamp(28px, 3.4vw, 40px)/1.1 var(--ui); letter-spacing: -.02em; margin-bottom: 10px; white-space: nowrap; }
+.stats span { font-size: 15px; }
+.note { max-width: 720px; font-size: 15px; }
 footer { border-top: 1px solid var(--border); padding: 30px 0; font-size: 14px; color: var(--muted); }
 footer .wrap { display: flex; flex-wrap: wrap; gap: 10px 26px; }
-@media (max-width: 820px) { .hero .wrap, .split { grid-template-columns: minmax(0,1fr); gap: 30px; } main section.hero { padding-top: 110px; } dl { grid-template-columns: 1fr; } dd { border: 0; padding-top: 0; } dt { padding-bottom: 6px; } nav a:not(.btn) { display: none; } }
+@media (max-width: 820px) { .stats { grid-template-columns: repeat(2, minmax(0,1fr)); } .stats div:nth-child(3) { padding-left: 0; border-left: 0; } .stats div:nth-child(n+3) { border-top: 1px solid var(--border); } .hero .wrap, .split { grid-template-columns: minmax(0,1fr); gap: 30px; } main section.hero { padding-top: 110px; } dl { grid-template-columns: 1fr; } dd { border: 0; padding-top: 0; } dt { padding-bottom: 6px; } nav a:not(.btn) { display: none; } }
 </style>
 </head>
 <body>
 <header class="top solid">
   <div class="wrap">
     <a class="brand" href="#"><img src="mark.svg" alt="">PLUTOS</a>
-    <nav aria-label="Main"><a href="#what">What it does</a><a href="#limits">Limits</a><a href="https://github.com/Zeatrex01/plutos-multi-agent-memory">GitHub</a><a class="btn core" href="#install">Install</a></nav>
+    <nav aria-label="Main"><a href="#measured">Measured</a><a href="#what">What it does</a><a href="#limits">Limits</a><a href="https://github.com/Zeatrex01/plutos-multi-agent-memory">GitHub</a><a class="btn core" href="#install">Install</a></nav>
   </div>
 </header>
 <main>
@@ -85,23 +90,39 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 10px 26px; }
     <div class="wrap">
       <div>
         <h1>One memory for every AI on your project.</h1>
-        <p class="lead">Claude Code, Codex, Cursor and others start each session knowing what was decided and where the last one stopped. You stop explaining the project again.</p>
+        <p class="lead">Claude Code, Codex, Cursor and others start each session knowing what was decided and where the last one stopped. When a decision changes, each agent that read the old one is told the new one.</p>
         <div class="actions"><a class="btn core" href="#install">Install Plutos</a><a class="btn" href="https://github.com/Zeatrex01/plutos-multi-agent-memory/blob/main/lite/README.md">Read the manual</a></div>
         <ul class="facts"><li>One local program</li><li>No account or API key</li><li>Free, Apache 2.0</li></ul>
       </div>
-<pre><i># Monday, Claude Code</i>
-<em>$</em> <b>plutos remember "Merge concurrent edits per field,
-  because last-writer-wins lost a note"</b>
-<em>$</em> <b>plutos session-end "Sync conflicts now merge per field.
-  Next: test clock skew."</b>
+<pre><i># Claude Code saves a decision</i>
+<em>$</em> <b>plutos remember "The API listens on port 8080"</b>
 
-<i># Tuesday, Codex</i>
-<em>$</em> <b>plutos session-start</b>
-Sync conflicts now merge per field. Next: test clock skew.
-<em>$</em> <b>plutos recall "conflicting edits"</b>
-Merge concurrent edits per field, because last-writer-wins
-lost a note
-<i># output shortened to the text of each result</i></pre>
+<i># Codex, in its own session, asks and works from it</i>
+<em>$</em> <b>plutos recall "API port"</b>
+The API listens on port 8080
+
+<i># Claude Code changes it</i>
+<em>$</em> <b>plutos supersede r-1798…9675 "The API listens on
+  port 9443, because the proxy took the earlier port"</b>
+
+<i># Codex's next message arrives with this, once</i>
+Plutos: a decision this session read was replaced.
+Old: The API listens on port 8080
+Now: The API listens on port 9443, because the proxy
+took the earlier port
+<i># output shortened</i></pre>
+    </div>
+  </section>
+  <section id="measured">
+    <div class="wrap">
+      <h2>Measured</h2>
+      <div class="stats">
+        <div><b>10 of 10</b><span>Claude Code and Codex each went on with the new text after another agent replaced the decision they had read.</span></div>
+        <div><b>0.06 s</b><span>A search in a memory of 19,000 records. The session hook adds 0.04 to 0.07 s to a message.</span></div>
+        <div><b>96.8%</b><span>The note that holds the answer is in the first five results (LongMemEval-S, 500 questions).</span></div>
+        <div><b>3 MB</b><span>One file. Nothing else to install, no network requests.</span></div>
+      </div>
+      <p class="note">Ten cases per agent on one computer are a check that it works, not a statistic. How each number was measured, what it does not show, and the scripts to run it yourself: <a href="https://github.com/Zeatrex01/plutos-multi-agent-memory/blob/main/docs/EVIDENCE.md">docs/EVIDENCE.md</a>.</p>
     </div>
   </section>
   <section id="what">
@@ -110,6 +131,7 @@ lost a note
       <dl>
         <dt>Remembers decisions</dt><dd>Each decision is one small file in your project. Replace one and the old version leaves the search results.</dd>
         <dt>Keeps every agent current</dt><dd>When a decision is replaced, each session that read the old one is told once, with the new text, whichever tool it runs in.</dd>
+        <dt>Stays small</dt><dd>A close copy of an active record is not saved; the agent is told what already exists.</dd>
         <dt>Hands work over</dt><dd>The last session's summary is ready for the next one, whichever tool opens it.</dd>
         <dt>Finds the right note</dt><dd>Search matches word endings and related words, and reads your Markdown notes section by section. English is built in; another language is one text file.</dd>
         <dt>Knows the code</dt><dd>It names the files a task touches, who imports a file and what a change would affect.</dd>
@@ -125,7 +147,7 @@ lost a note
         <div><h3>Paste this to your agent</h3><div class="copy"><pre>Set up Plutos in this project by following https://github.com/Zeatrex01/plutos-multi-agent-memory/blob/main/plugins/plutos-setup/skills/plutos-setup/SKILL.md</pre></div></div>
         <div><h3>macOS and Linux</h3><div class="copy"><pre>curl -fsSL https://github.com/Zeatrex01/plutos-multi-agent-memory/releases/latest/download/install.sh | sh</pre></div></div>
         <div><h3>Windows PowerShell</h3><div class="copy"><pre>irm https://github.com/Zeatrex01/plutos-multi-agent-memory/releases/latest/download/install.ps1 | iex</pre></div></div>
-        <p>Then run <code>plutos init</code> in your project folder.</p>
+        <p>Then run <code>plutos init</code> in your project folder. To update, run the same command again: the program stays at one path, so PATH, MCP settings and hooks keep working.</p>
       </div>
     </div>
   </section>
