@@ -1,129 +1,85 @@
-# Plutos: the recipe
+# The Plutos brain: the recipe
 
-Plutos is not an application you install. It is a recipe for a personal brain system that one person and
-several AIs share. Your own agent reads this file, then builds its own version for you, with your folders,
-your tools and your habits. Nothing here is forced: every part below the "Core" section is optional, and a
-part stays only when use proves it.
+A second brain for one person and all their AIs: plain Markdown files in one folder that Claude, ChatGPT, Gemini,
+Codex and others read before a job and add to after a decision. It needs no program, server, database or timer.
 
-The Plutos program (one executable, in https://github.com/Zeatrex01/plutos-multi-agent-memory) is an optional
-reference implementation of the project-record part: decisions, session summaries and search. You do not need
-it to follow the recipe.
+**To install it,** paste this into an AI that can write files in the folder you choose:
 
-# Core idea
+> Build my shared AI brain by following
+> https://github.com/Zeatrex01/plutos-multi-agent-memory/blob/main/plugins/plutos-brain/skills/plutos-brain/SKILL.md
 
-- A brain grows through use. Keep only what use has proven; move the rest to an archive, never delete it.
-- The brain holds decisions and one short card per project (what it is, where it lives, its stage, how
-  current the card is). It never holds a project's own files: those stay in the project's repository or folder.
-- Plain Markdown files with YAML frontmatter. No database, no server, no timer is required.
-- One writer (the curator) for the brain's notes; every other agent writes only in its own corner.
+It asks five short questions, creates the files below and tells you what to paste into your other AIs. In Claude
+Code you can use the plugin instead: `/plugin marketplace add Zeatrex01/plutos-multi-agent-memory`, then
+`/plugin install plutos-brain@plutos`, then say "build my brain".
 
-# Two layers
+The Plutos program in this repository is separate: it keeps the record of one coding project. The brain works
+without it. If you have it, `plutos notes "<brain folder>" "<question>"` searches the brain by section.
 
-| | Cloud brain | Local brain |
-|---|---|---|
-| Role | Long-term memory | Working memory |
-| Holds | Identity, project cards, proven workflows and skills, ideas and thoughts the person kept, confirmed decisions, finished stages | Raw and in-progress work: notes, candidates, scan reports, session indexes |
-| Where | A synced cloud folder every AI can read | A folder on the person's computer, outside the synced folder and outside any git repository |
-| Read by | Every AI | Only AIs running on that computer |
-
-The local brain is never synced up as a whole.
-
-## Promotion: local to cloud
-
-A note moves up only when one of these holds:
-
-1. The person confirmed it (a decision, a fact about them, a workflow they approved). The note cites their words.
-2. Work finished (a project finished a stage, a workflow moved from trial to proven).
-3. A project card's facts changed (what it is, where it lives, its stage).
-
-Everything else stays local. A note that turns out wrong moves to the archive.
-
-# Layout
-
-Same layout in both layers, so a note moves unchanged:
+# What you get
 
 ```
 <brain root>/
-  BRAIN.md        entry file: spec version, curator, agents, the rules in short
-  BRAIN-SPEC.md   the full rules
-  INDEX.md        list of what exists; the curator rewrites it after each pass, nobody else edits it
-  identity/       facts and lessons about the person, each with a source
-  projects/       one card per main project
-  engines/        one card per repeatable workflow (trial or proven)
-  skills/         one card per skill; a copied skill in skills/<name>/SKILL.md
-  ideas/          one file per idea, in the person's own words, dated
-  thoughts/       one file per thought or observation
-  inbox/          the person's quick notes; the curator files them
-  agents/<agent>/<slug>/   each agent's own corner
-  archive/        replaced versions, dated
+  BRAIN.md      the rules every AI reads first
+  CORE.md       who you are, how you decide, your principles and goals
+  INDEX.md      what is going on now, the freshness check, where everything is
+  WAITING.md    questions that wait for you, promises the AIs made
+  WRITING.md    how an AI writes a note; read before its first one
+  CURATOR.md    how the main notes are kept; only the curator reads it
+  projects/     one short card per project, with its decisions
+  engines/      ways of working you tried and kept
+  skills/       skills every AI may use
+  ideas/  thoughts/   in your own words, dated
+  inbox/        your quick notes
+  agents/<name>/      one room per AI
+  archive/      replaced versions, dated
 ```
 
-Hierarchy lives in frontmatter (`type`, `about`, `parent`), not in nested folders. Required fields on every
-note: `id`, `type`, `title`, `created`, `updated`. Cards also carry `sources` and `status`
-(`current`, `review`, `stale`, `unverified`, `archived`). A project card, for example:
+File names, headings and labels are English, so that every AI and every tool finds them. What you said stays in
+your language, and the AIs answer you in it. The files themselves are in
+[`plugins/plutos-brain/skills/plutos-brain/templates/`](https://github.com/Zeatrex01/plutos-multi-agent-memory/tree/main/plugins/plutos-brain/skills/plutos-brain/templates).
 
-```markdown
----
-id: project-notes-app
-type: project
-title: Notes app
-created: 2026-01-05
-updated: 2026-02-10
-status: current
-sources: ["person, 2026-02-10", "repo README"]
----
-> Rules: <brain root>/BRAIN.md (spec 1). Read it before changing this note.
+# How it works
 
-What it is, where it lives, its stage, how current this card is.
-```
+1. **Before a job** an AI reads three pages, `BRAIN.md`, `CORE.md` and `INDEX.md`, then only the card of that job.
+2. **It checks that the card is fresh.** `INDEX.md` holds the time of the last synthesis. A room note written after
+   it, with your own words in it, beats the card.
+3. **When you decide something lasting,** the AI you are talking to writes it in its own room: the decision, the
+   reason, the date and your exact words. Each session opens its own file, so two AIs never overwrite each other.
+4. **One AI, the curator, does the synthesis:** it moves what is lasting from the rooms to the cards, takes out what
+   was replaced and rewrites the index. It runs when you ask, or before it changes a main note.
+5. **If you ask for something that goes against an earlier decision,** the AI says so in one sentence before it
+   starts. You decide.
 
-# Writers
+# Why it is built this way
 
-- **Curator:** one AI, named in `BRAIN.md`. Only it creates or changes notes, cards and `INDEX.md`.
-- **Other agents:** write only in `agents/<agent>/<slug>/`, one file per finding. The curator merges what
-  holds into notes and archives the agent file.
-- **The person:** writes anywhere. Their words are the highest source.
-
-# How an agent finds the rules
-
-- `BRAIN.md` is the single entry file. Each agent's global instruction file (for example `CLAUDE.md`,
-  `GEMINI.md`, `AGENTS.md`) gets one line: "Before any task, read `<brain root>/BRAIN.md` and follow it."
-- Every note the curator writes starts, right after its frontmatter, with this pointer line, so a note found
-  by search still names the rules: `> Rules: <brain root>/BRAIN.md (spec <n>). Read it before changing this note.`
-- The spec version starts at 1 and goes up by one whenever the rules in `BRAIN-SPEC.md` change.
-- At the start of every task the agent re-opens `BRAIN.md` and checks the spec version.
-
-# When the brain is read and written
-
-No timer. The curator's skill does it:
-
-- **Session start:** read `INDEX.md` and only the cards the task needs; compare local and cloud.
-- **Work finished or a decision confirmed:** ask the person once whether it goes up to the cloud brain; on
-  yes, promote it by the rule above.
+- **One writer for the main notes.** When several AIs edit the same page, half-finished and contradicting lines pile
+  up. Everyone reads everything; only the curator writes the cards.
+- **Your words are the source.** A decision without your words is a guess. An AI's own observations are kept in a
+  separate file, and never turn into your rule because of one remark.
+- **Little to read.** A page that is read in every job holds only what most jobs need, then points on.
+- **Only the current state is in the middle.** Replaced versions go to the archive. Nothing is deleted.
+- **Cards, not contents.** The brain says what a project is and what was decided. The project's files stay in the
+  project.
 
 # Optional parts
 
-Each part is off until the person turns it on, and stays only if use proves it.
+Leave them out until you miss them.
 
-## Project record
+- **A local working folder** outside the synced one, for drafts and candidates. A note moves to the brain when you
+  confirmed it or the work is finished.
+- **A regular curator run,** for example weekly, if your AI can schedule one.
+- **The project record.** For a code project that several AI tools work on, the Plutos program keeps decisions and
+  handoffs inside the project itself ([README](https://github.com/Zeatrex01/plutos-multi-agent-memory#readme)).
 
-For a project several AIs work on: decisions, facts and session summaries inside the project's own folder
-(`.plutos/brain/`), saved and searched by the Plutos program. `plutos notes` also searches this brain's
-Markdown files by section.
+# Limits
 
-## Session-history search
+- The rules are text. They ask an AI to write only in its room; the folder's permissions do not enforce it.
+- An AI that cannot open the folder cannot use the brain. If it can read but not write, it shows you the note to
+  save in `inbox/`.
+- Everything in the folder can be read by every AI you connect to it. Keep passwords and keys out.
 
-Planned, not yet part of the published application: searching the AI tools' own chat transcripts on this
-computer, locally, secrets stripped.
-Opt in per tool and folder. Use it to answer "where did we talk about X", never as a decision source.
+# Coming from spec 1
 
-## Meaning search
-
-Only in the earlier 0.6 app: `plutos memory embed --model <name>` ranks its memory lookups with a local Ollama
-embedding model. The Plutos program compares words, word endings and a small list of related words.
-
-# What Plutos is not
-
-- Not an agent runner: it starts no AI; the person opens each one.
-- Not a store for project contents: those stay in their own homes.
-- Not a game studio: game process lives in a separate kit.
+The first version of this recipe had `BRAIN-SPEC.md` and rooms with one subfolder per session. Ask your agent to
+"update my brain to spec 2" with the link above. It adds the missing files, moves the replaced ones to `archive/`
+and leaves existing cards and room notes as they are: old notes stay readable.

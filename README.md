@@ -67,6 +67,18 @@ stays at one path, so PATH, MCP settings and hooks keep working
 ([details](lite/README.md#install-and-update)). You can read it first:
 [install.sh](lite/install.sh), [install.ps1](lite/install.ps1).
 
+## A brain for you and all your AIs
+
+Plutos remembers one code project. For everything else (who you are, how you decide, what you are working on)
+this repository has a recipe for a shared brain: plain Markdown files in a folder of yours, such as Google Drive,
+that Claude, ChatGPT, Gemini and others read before a job. No program needed. Paste this into an AI that can write
+files there:
+
+> Build my shared AI brain by following
+> https://github.com/Zeatrex01/plutos-multi-agent-memory/blob/main/plugins/plutos-brain/skills/plutos-brain/SKILL.md
+
+What you get and why it is built this way: [RECIPE.md](RECIPE.md).
+
 ## What it does
 
 - **Remembers decisions.** A decision is one small JSON file in your project. Replacing one takes the old
@@ -95,7 +107,6 @@ stays at one path, so PATH, MCP settings and hooks keep working
 
 - [Manual](lite/README.md): every command, MCP, hooks, limits, building from source
 - [What was measured](docs/EVIDENCE.md): the numbers above, their limits and the scripts behind them
-- [Brain recipe](RECIPE.md): build a personal Markdown brain shared by your AIs, with no program at all
 - [PLUT_OS 0.6](https://github.com/Zeatrex01/plutos-multi-agent-memory/blob/plut-os-0.6/docs/APP.md): the earlier Node.js app with a task board, approvals and a dashboard, kept on its own branch
 - [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Releases](https://github.com/Zeatrex01/plutos-multi-agent-memory/releases)
 

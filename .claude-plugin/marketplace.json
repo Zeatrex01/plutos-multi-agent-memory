@@ -13,7 +13,7 @@
     {
       "name": "plutos-brain",
       "source": "./plugins/plutos-brain",
-      "description": "The Plutos recipe as one skill: your agent builds your two-layer Markdown brain. No server, no dependencies."
+      "description": "One skill: your agent builds a shared Markdown brain for you and all your AIs. No server, no dependencies."
     },
     {
       "name": "plutos",
