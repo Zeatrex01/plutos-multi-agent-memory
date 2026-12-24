@@ -36,7 +36,13 @@ connect the AI tools the person uses. Speak the person's language.
    - No MCP: add the text of `.plutos/brain/GUIDE.txt` to the tool's project instructions
 
    Show each settings change before you write it, and keep what is already there.
-6. **Verify.** Run `plutos check`. Offer to save one real decision the person already made with
+6. **Offer the session hook** to Claude Code and Codex. With it the agent is told on its next message when a
+   decision it read was replaced, and gets the last handoff back after a compaction, without asking. If the
+   person agrees, register `<program> hook` for `SessionStart` and `UserPromptSubmit`, with the JSON in the
+   manual's "Hook" section: Claude Code in `.claude/settings.local.json`, Codex in `~/.codex/hooks.json`.
+   Codex skips a new hook until its user approves it: ask the person to open `/hooks` in Codex (in the app,
+   Settings, Hooks) and approve it. Never approve it for them.
+7. **Verify.** Run `plutos check`. Offer to save one real decision the person already made with
    `plutos remember "…"`, then find it with `plutos recall`. Ask them to restart the connected tools.
 
 # Rules
