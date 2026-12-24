@@ -1,4 +1,4 @@
-# The project site on GitHub Pages: site/index.html and the mark.
+# The project site on GitHub Pages: everything in site/. The live site is served by Vercel from the same folder.
 # Run by hand, and only when Settings → Pages → Source is set to GitHub Actions; it fails otherwise.
 name: Pages
 
@@ -25,8 +25,7 @@ jobs:
       - name: Assemble the site
         run: |
           mkdir -p _site
-          cp site/index.html _site/
-          cp assets/plutos-mark.svg _site/mark.svg
+          cp -r site/. _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
