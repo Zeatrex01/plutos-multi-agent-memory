@@ -170,4 +170,13 @@ fn every_place_that_names_the_version_agrees() {
     let ps = include_str!("../install.ps1");
     assert!(sh.contains(&format!("version={version}")));
     assert!(ps.contains(&format!("$version = '{version}'")));
+    let plugin = include_str!("../../plugins/plutos-setup/.claude-plugin/plugin.json");
+    assert!(plugin.contains(&format!("\"version\": \"{version}\"")));
+}
+
+#[test]
+fn the_brain_plugin_carries_the_recipe_word_for_word() {
+    let recipe = include_str!("../../RECIPE.md");
+    let copy = include_str!("../../plugins/plutos-brain/skills/plutos-brain/references/RECIPE.md");
+    assert_eq!(copy.replace("\r\n", "\n"), recipe.replace("\r\n", "\n"));
 }
