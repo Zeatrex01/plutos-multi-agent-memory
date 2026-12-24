@@ -209,7 +209,7 @@ can read `.plutos/brain/*.json` directly.
 | Memory | 200,000 files, 16 MB each, 256 MB in total |
 | Notes | 5,000 files, 4 MB each, 64 MB in total |
 | Code | 12,000 files, folders 40 deep, 4 MB per file, 64 MB read per run |
-| Snippet | 42 lines of 240 characters |
+| Snippet | 42 lines of 240 characters; a longer line ends with `[cut: N more characters]` |
 | Change checks | 8 sources per record, 64 MB per check |
 
 Hidden files, links and common build folders are skipped. Changes are noticed by size and modification time.
