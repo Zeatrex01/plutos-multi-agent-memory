@@ -11,7 +11,7 @@ API key, no AI model.
 
 | What | Result |
 |---|---|
-| An agent works from a decision, then another agent replaces it | Claude Code and Codex each went on with the new text in **10 of 10** real sessions |
+| An agent works from a decision while another agent changes the memory | Claude Code and Codex each answered right in **10 of 10** real sessions: the decision they read was replaced in 8, an unrelated one in 2 |
 | Search in a memory of 19,000 records | **0.06 s**; the session hook adds 0.04 to 0.07 s to a message |
 | Finding the note that holds the answer (LongMemEval-S, 500 questions) | In the first five results for **96.8%** |
 | Size | One file of **3 MB**, nothing else to install, no network requests |
