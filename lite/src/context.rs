@@ -314,7 +314,7 @@ fn reminder(event: &Value) -> Result<Option<Value>> {
     let last = crate::memory::latest(scope, "session", 1)?;
     let mut rows: Vec<_> = crate::memory::latest(scope, "decision", 5)?
         .iter()
-        .map(|r| json!({"kind":"decision","id":r["id"],"text":cut(r, 240)}))
+        .map(|r| json!({"kind":r["kind"],"id":r["id"],"text":cut(r, 240)}))
         .collect();
     if last.is_empty() && rows.is_empty() {
         return Ok(None);

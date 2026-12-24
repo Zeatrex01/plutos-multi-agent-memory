@@ -606,3 +606,117 @@ fn english_works_alone_and_another_language_is_one_file() {
     assert!(!found.iter().any(|t| t.contains("Eski")), "{found:?}");
     fs::remove_dir_all(base).unwrap();
 }
+
+/// Puts a record file in the memory the way another tool or a sync would.
+fn drop_in(p: &Project, id: &str, text: &str, supersedes: &str, source: &str) {
+    let mut r = json!({"id":id,"kind":"decision","text":text,"unixMs":1});
+    if !supersedes.is_empty() {
+        r["supersedes"] = json!(supersedes)
+    }
+    if !source.is_empty() {
+        r["studio"] = json!({"source":source})
+    }
+    fs::write(
+        p.root.join(format!(".plutos/brain/{id}.json")),
+        r.to_string(),
+    )
+    .unwrap();
+}
+/// The kind and ID of every record a search for the camera finds, in ID order.
+fn camera(p: &Project) -> Vec<(String, String)> {
+    let found = p.run("", &["recall", "camera distance"]);
+    let mut rows: Vec<_> = found["matches"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| (p.id(r), r["kind"].as_str().unwrap().to_owned()))
+        .collect();
+    rows.sort();
+    rows
+}
+fn rows(list: &[(&str, &str)]) -> Vec<(String, String)> {
+    list.iter()
+        .map(|(a, b)| (a.to_string(), b.to_string()))
+        .collect()
+}
+
+#[test]
+fn an_agents_proposal_waits_beside_the_owners_decision() {
+    let p = Project::new("proposal");
+    drop_in(&p, "a10", "Camera distance is 10", "", "agent");
+    drop_in(&p, "b14", "Camera distance is 14", "a10", "owner");
+    // The owner replaces what an agent chose.
+    assert_eq!(camera(&p), rows(&[("b14", "decision")]));
+    p.run("reader", &["recall", "camera distance"]);
+
+    // One file at a time, so each lands in an index that already holds the decision.
+    drop_in(&p, "c16", "Camera distance could be 16", "b14", "agent");
+    let one = rows(&[("b14", "decision"), ("c16", "proposal")]);
+    assert_eq!(camera(&p), one);
+    // Nothing was replaced, so nobody is told so.
+    let found = p.run("reader", &["recall", "camera distance"]);
+    assert!(found["changed"].is_null(), "{found}");
+    // A second proposal, and a better version of the first one.
+    drop_in(&p, "d18", "Camera distance could be 18", "b14", "agent");
+    drop_in(&p, "e17", "Camera distance could be 17", "c16", "agent");
+    let two = rows(&[
+        ("b14", "decision"),
+        ("d18", "proposal"),
+        ("e17", "proposal"),
+    ]);
+    assert_eq!(camera(&p), two);
+    let check = p.run("", &["check"]);
+    assert_eq!(check["conflicts"], json!([]));
+    assert_eq!(camera(&p), two);
+
+    // The owner approves one: the record that says so replaces the proposal and the decision.
+    let copy = p.run("", &["remember", "Camera distance could be 17"]);
+    assert_eq!(copy["saved"], false, "{copy}");
+    let new = p.id(&p.run("writer", &["supersede", "e17", "Camera distance is 17"]));
+    let after = camera(&p);
+    assert!(
+        after.contains(&(new.clone(), "decision".into())),
+        "{after:?}"
+    );
+    assert!(
+        !after.iter().any(|r| r.0 == "b14" || r.0 == "e17"),
+        "{after:?}"
+    );
+    let note = p.run("reader", &["recall", "camera distance"]);
+    let note = note["changed"].as_str().unwrap();
+    assert!(note.contains("is 14") && note.contains(&new), "{note}");
+}
+
+#[test]
+fn a_proposal_that_arrives_before_the_decision_or_names_an_unmarked_one_hides_nothing() {
+    let p = Project::new("proposal-order");
+    drop_in(&p, "c16", "Camera distance could be 16", "b14", "agent");
+    camera(&p);
+    drop_in(&p, "b14", "Camera distance is 14", "", "owner");
+    let both = rows(&[("b14", "decision"), ("c16", "proposal")]);
+    assert_eq!(camera(&p), both);
+    // A decision saved with Plutos itself has no mark and is the owner's.
+    let own = p.id(&p.run("", &["remember", "--new", "Camera distance on phones is 9"]));
+    drop_in(
+        &p,
+        "z8",
+        "Camera distance on phones could be 8",
+        &own,
+        "agent",
+    );
+    let all = camera(&p);
+    assert!(all.contains(&(own.clone(), "decision".into())), "{all:?}");
+    assert!(all.contains(&("z8".into(), "proposal".into())), "{all:?}");
+    // An empty `supersedes` replaces nothing, so the record is no proposal.
+    let mut plain = json!({"id":"h1","kind":"decision","text":"Camera distance in replays is 5"});
+    plain["supersedes"] = json!("");
+    plain["source"] = json!("agent");
+    fs::write(p.root.join(".plutos/brain/h1.json"), plain.to_string()).unwrap();
+    assert!(camera(&p).contains(&("h1".into(), "decision".into())));
+    // An agent may still replace what an agent chose.
+    drop_in(&p, "g1", "Camera distance in menus is 1", "", "agent");
+    drop_in(&p, "g2", "Camera distance in menus is 2", "g1", "agent");
+    let all = camera(&p);
+    assert!(all.contains(&("g2".into(), "decision".into())), "{all:?}");
+    assert!(!all.iter().any(|r| r.0 == "g1"), "{all:?}");
+}

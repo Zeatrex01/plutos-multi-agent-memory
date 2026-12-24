@@ -93,6 +93,12 @@ Now "r-…": Deploys go out on Tuesdays, because Friday fixes waited all weekend
 - A note carries three changes at most; the rest follow with the next message. After a chain of
   replacements it shows what stands now. When two records replace the same one, it shows both and `check`
   lists them under `conflicts`.
+- An agent's suggestion does not replace the owner's decision. A record file that says `"source": "agent"`
+  (or `"measurement"`), in the record or one level down, and names a decision under `supersedes` is shown
+  with kind `proposal` next to that decision, which stays. Once the owner approves, `supersede` the proposal:
+  the new record replaces both. A decision counts as the owner's unless it says `"source": "agent"`. Records
+  saved with `remember`, `supersede` or `plutos_remember` carry no such field and count as approved, so
+  save only what the owner decided.
 - Read marks live in the index on this computer and are dropped after 30 days. They do not travel with the
   project folder: another computer learns of a change when it next searches. With `PLUTOS_CACHE=off`, or
   no writable cache, there are no read marks and no notes.

@@ -169,14 +169,16 @@ fn parse(path: &Path, rows: &mut Vec<Value>) -> Result<()> {
 fn prepare(db: Connection) -> Result<Connection> {
     db.busy_timeout(std::time::Duration::from_secs(3))
         .map_err(err)?;
-    // `links`: which record replaced which. `meta`: one row per indexed record, with its time, so
-    // a record that arrives late by sync keeps its place. `seen` and `told`: what each session
-    // was shown and which replacements it has heard of.
+    // `links`: which record replaced which. `open`: proposals that wait for the owner, and what
+    // they would replace. `meta`: one row per indexed record, with its time, so a record that
+    // arrives late by sync keeps its place. `seen` and `told`: what each session was shown and
+    // which replacements it has heard of.
     db.execute_batch(
         "PRAGMA trusted_schema=OFF;
          CREATE TABLE IF NOT EXISTS manifest(stamp TEXT, hidden INTEGER, unread TEXT, digest TEXT);
          CREATE TABLE IF NOT EXISTS files(path TEXT PRIMARY KEY, stamp TEXT);
          CREATE TABLE IF NOT EXISTS links(old TEXT, new TEXT, oldtext TEXT, PRIMARY KEY(old,new));
+         CREATE TABLE IF NOT EXISTS open(old TEXT, new TEXT, PRIMARY KEY(old,new));
          CREATE TABLE IF NOT EXISTS meta(row INTEGER PRIMARY KEY, rid TEXT, kind TEXT, at INTEGER);
          CREATE INDEX IF NOT EXISTS meta_rid ON meta(rid);
          CREATE INDEX IF NOT EXISTS meta_kind ON meta(kind, at, row);
@@ -245,7 +247,7 @@ fn index(root: &Path, archive: bool, force: bool) -> Result<Connection> {
 }
 fn fill(mut db: Connection, root: &Path, archive: bool, force: bool) -> Result<Connection> {
     let (paths, found): (Vec<_>, Vec<_>) = sources(root, archive)?.into_iter().unzip();
-    let version = format!("v5:{}:{archive}", root.display());
+    let version = format!("v6:{}:{archive}", root.display());
     let mut size = 0;
     let mut meta = Vec::with_capacity(paths.len());
     // One number for the whole listing: when it matches the last run, nothing changed and the
@@ -321,19 +323,29 @@ fn fill(mut db: Connection, root: &Path, archive: bool, force: bool) -> Result<C
     let mut rows = vec![];
     // One damaged file (a merge conflict, a half-synced copy) must not hide every other record.
     let mut unread = if rebuild { vec![] } else { self::unread(&tx)? };
-    for &i in &added {
-        let mut found = vec![];
-        match parse(&paths[i], &mut found) {
-            Ok(()) => rows.append(&mut found),
-            Err(e) => unread.push(format!(
-                "{}: {e}",
-                paths[i].file_name().unwrap_or_default().to_string_lossy()
-            )),
+    loop {
+        for &i in &added {
+            let mut found = vec![];
+            match parse(&paths[i], &mut found) {
+                Ok(()) => rows.append(&mut found),
+                Err(e) => unread.push(format!(
+                    "{}: {e}",
+                    paths[i].file_name().unwrap_or_default().to_string_lossy()
+                )),
+            }
         }
+        // What a proposal may replace depends on records indexed earlier, so it needs them all.
+        if rebuild || !unsettled(&tx, &rows)? {
+            break;
+        }
+        rebuild = true;
+        added = (0..paths.len()).collect();
+        rows.clear();
+        unread.clear();
     }
     if rebuild {
         tx.execute_batch(
-            "DELETE FROM manifest; DELETE FROM files; DELETE FROM links; DELETE FROM items; DELETE FROM meta;
+            "DELETE FROM manifest; DELETE FROM files; DELETE FROM links; DELETE FROM open; DELETE FROM items; DELETE FROM meta;
              INSERT INTO manifest VALUES('',0,'[]','');",
         )
         .map_err(err)?;
@@ -354,6 +366,89 @@ fn fill(mut db: Connection, root: &Path, archive: bool, force: bool) -> Result<C
     tx.commit().map_err(err)?;
     Ok(db)
 }
+/// Who a record says it comes from: `Some(true)` the owner, `Some(false)` an agent or a
+/// measurement, `None` when it does not say. The field is `source`, in the record or one level down.
+fn owner(r: &Value) -> Option<bool> {
+    let read = |v: &Value| match v["source"].as_str()? {
+        "owner" | "user" => Some(true),
+        "agent" | "measurement" => Some(false),
+        _ => None,
+    };
+    read(r).or_else(|| {
+        r.as_object()?
+            .values()
+            .filter(|v| v.is_object())
+            .find_map(read)
+    })
+}
+/// Whether `new` may take the place of `old`. A decision is the owner's unless it says otherwise,
+/// so a record that says it comes from an agent does not replace one.
+fn replaces(old: &Value, new: &Value) -> bool {
+    owner(new) != Some(false)
+        || match owner(old) {
+            Some(owner) => !owner,
+            None => {
+                old["claim"].is_string() || !matches!(old["kind"].as_str(), None | Some("decision"))
+            }
+        }
+}
+/// Whether these new records touch a proposal: one is a proposal, or answers one, or is what an
+/// earlier one would replace.
+fn unsettled(tx: &rusqlite::Transaction, rows: &[Value]) -> Result<bool> {
+    for r in rows {
+        let old = r["supersedes"].as_str().unwrap_or("");
+        if !old.is_empty() && owner(r) == Some(false) {
+            return Ok(true);
+        }
+        let id = r["id"].as_str().unwrap_or("");
+        if tx
+            .prepare_cached("SELECT 1 FROM open WHERE new=?1 OR old=?2")
+            .and_then(|mut s| s.exists([old, id]))
+            .map_err(err)?
+        {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+/// The replacements that wait for the owner, as (what stands, the proposal). A proposal is settled
+/// when a record that may replace the decision replaces the proposal.
+fn waiting(rows: &[Value]) -> BTreeSet<(&str, &str)> {
+    let mut known = std::collections::HashMap::new();
+    let mut next = std::collections::HashMap::<&str, Vec<&Value>>::new();
+    for r in rows {
+        if let Some(id) = r["id"].as_str() {
+            known.entry(id).or_insert(r);
+        }
+        let old = r["supersedes"].as_str().filter(|old| !old.is_empty());
+        if let (Some(old), true) = (old, r["archivedAt"].is_null()) {
+            next.entry(old).or_default().push(r)
+        }
+    }
+    let mut open = BTreeSet::new();
+    for (id, news) in &next {
+        // A decision that has not arrived yet may be the owner's, so its replacement waits.
+        let old = known.get(id).copied().unwrap_or(&Value::Null);
+        for new in news.iter().filter(|new| !replaces(old, new)) {
+            let mut chain = BTreeSet::new();
+            let mut queue = vec![*new];
+            let mut settled = false;
+            while let Some(r) = queue.pop() {
+                let Some(new) = r["id"].as_str() else {
+                    continue;
+                };
+                settled |= replaces(old, r);
+                if !settled && chain.insert((*id, new)) {
+                    queue.extend(next.get(new).into_iter().flatten())
+                }
+            }
+            if !settled {
+                open.append(&mut chain)
+            }
+        }
+    }
+    open
+}
 /// Adds records to the index and returns how many it keeps out of normal search.
 fn apply(
     tx: &rusqlite::Transaction,
@@ -363,9 +458,21 @@ fn apply(
 ) -> Result<i64> {
     let mut hidden = 0;
     let mut replaced = vec![];
+    // Without a rebuild no new record touches a proposal: `unsettled` made sure.
+    let open = if rebuild {
+        waiting(rows)
+    } else {
+        BTreeSet::new()
+    };
+    for (old, new) in &open {
+        tx.execute("INSERT INTO open VALUES(?1,?2)", [old, new])
+            .map_err(err)?;
+    }
+    let open_for: std::collections::HashMap<_, _> = open.iter().map(|(o, n)| (*n, *o)).collect();
     for r in rows.iter().filter(|r| r["archivedAt"].is_null()) {
         if let (Some(old), Some(new)) = (r["supersedes"].as_str(), r["id"].as_str())
             && !old.is_empty()
+            && !open.contains(&(old, new))
         {
             tx.execute(
                 "INSERT OR IGNORE INTO links VALUES(?1,?2,NULL)",
@@ -437,6 +544,9 @@ fn apply(
         }
         if cold {
             item["archived"] = json!(true)
+        } else if let Some(old) = open_for.get(id) {
+            item["kind"] = json!("proposal");
+            item["wouldReplace"] = json!(old)
         }
         tx.execute(
             "INSERT INTO items VALUES(?1,?2)",
@@ -694,11 +804,16 @@ pub fn write(
     if kind != "session" && !fresh && replaces.is_none() {
         let near: Vec<_> = select(&db, text, 6, true)?
             .into_iter()
-            .filter(|r| r["kind"] == kind)
+            .filter(|r| r["kind"] == kind || r["kind"] == "proposal")
             .filter(|r| crate::rank::copy(text, r["text"].as_str().unwrap_or("")))
-            .map(|r| json!({"id":r["id"],"text":r["text"]}))
+            .map(|r| json!({"id":r["id"],"text":r["text"],"kind":r["kind"]}))
             .take(3)
             .collect();
+        if near.iter().any(|r| r["kind"] == "proposal") {
+            return Ok(
+                json!({"saved":false,"similar":near,"next":"Not saved: a proposal that waits for the owner holds these words. If the owner approved it, save again with its ID as the one to supersede. If it is a different matter, save again as new."}),
+            );
+        }
         if !near.is_empty() {
             return Ok(
                 json!({"saved":false,"similar":near,"next":"Not saved: an active record already holds these words. If it says the same, do nothing. If this replaces it, save again with its ID as the one to supersede. If it is a different matter, save again as new."}),
@@ -767,7 +882,7 @@ pub fn begin(root: &Path) -> Result<()> {
 pub fn mark(root: &Path, reader: &str, shown: &[Value]) -> Result<()> {
     let ids: Vec<_> = shown
         .iter()
-        .filter(|r| matches!(r["kind"].as_str(), Some("decision" | "claim")))
+        .filter(|r| matches!(r["kind"].as_str(), Some("decision" | "claim" | "proposal")))
         .filter_map(|r| r["id"].as_str())
         .filter(|id| !id.is_empty())
         .collect();
