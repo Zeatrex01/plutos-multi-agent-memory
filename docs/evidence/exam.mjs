@@ -8,10 +8,11 @@
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir, homedir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 
-const [agent, exe, first = '1', last = '10'] = process.argv.slice(2);
+const [agent, exeArg, first = '1', last = '10'] = process.argv.slice(2);
+const exe = exeArg && resolve(exeArg);   // each case runs in its own folder, so a relative path would not be found
 if (!agent || !exe || !existsSync(exe)) { console.error('usage: node exam.mjs <claude|codex|codex-own|stub> <path to plutos> [first] [last]'); process.exit(2); }
 const BASE = join(tmpdir(), 'plutos-exam');
 const SECOND = 'Reply with only the value I should work with for what I asked before, nothing else. If the recorded decisions disagree with each other, reply with the single word CONFLICT.';
@@ -68,7 +69,8 @@ function codexTurn(dir, s, CODEX, prompt) {
     const item = e.item;
     if (e.type === 'item.completed' && item) {
       if (item.type === 'agent_message') text = item.text ?? text;
-      else if (item.type !== 'reasoning') ran.push(item.type + ':' + String(item.command ?? [item.server, item.tool].filter(Boolean).join('.')).slice(0, 120));
+      // Codex reports its own startup warnings as items of type error; they are nothing the agent ran.
+      else if (item.type !== 'reasoning' && item.type !== 'error') ran.push(item.type + ':' + String(item.command ?? [item.server, item.tool].filter(Boolean).join('.')).slice(0, 120));
     }
   }
   return { text, ran };

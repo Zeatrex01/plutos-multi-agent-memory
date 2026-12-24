@@ -33,10 +33,11 @@ everyone.
 |---|---|---|---|
 | Claude Code 2.1.341 | Session hook only. No tools, no MCP server, the tester's own instruction files left out | **10 of 10** | The stored decision reached it with the first message in all 10 cases. The note about the change arrived with the second message in all 8 cases where the decision it read had changed, and in neither of the 2 where it had not. Nothing reached a session that had not read the decision. 55 seconds for the ten cases. |
 | Codex CLI 0.179.0 | MCP server only, no hook | 9 of 10 | In the 9 right answers Codex searched again by itself and got the new text. They show that a new search returns what stands now, not that Codex is told unasked. In the one miss (case 3) it answered from what it had read before, without asking again. The run was also not fully separate from the tester's setup: Codex still loaded that user's own global instruction file. |
-| Codex CLI, session hook | | not run yet | Codex runs a hook only after its user has approved it, so this needs 1.1 installed as that user's own hook. |
+| Codex CLI 0.179.0 | Session hook, exactly as its user runs it: Plutos 1.1.0 installed as that user's own approved hook, their own config and instructions in effect, nothing added (`codex-own`) | **10 of 10** | The stored decision was in Codex's first words, before it ran anything, in 9 of the 10 cases; in the other one it named the record and checked it first. In all 8 cases where the decision it read had changed, the second answer held the new text and Codex ran no command at all in that message, so the note about the change carried it alone. In 3 cases (6, 7 and 8) Codex also ran `plutos recall` in a shell by itself to check. It made no MCP call. This run is not separate from the tester's setup, and is not meant to be: Codex runs a hook only after its user has approved it, so the hook can only be tested as that user's own. About 5 minutes for the ten cases. |
 
-Both ran on one Windows PC, each case once. One Codex case was started a second time after a fault of the
-script, not of the answer.
+All three ran on one Windows PC, each case once. In the Codex run without the hook one case was started a
+second time after a fault of the script, not of the answer. In the Codex run with the hook, case 7 ran alone
+first, then cases 1 to 6 and 8 to 10 as two runs of the script side by side.
 
 **What it does not show.** Ten cases per agent, one computer, one run, questions we wrote ourselves, and the
 model versions those tools used that day. It is a check that the mechanism works in a real session, not a
