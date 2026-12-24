@@ -150,3 +150,54 @@ fn a_cut_line_says_so() {
     );
     fs::remove_dir_all(root).unwrap();
 }
+
+#[test]
+fn lookup_lists_methods() {
+    let root = folder("lookup");
+    fs::write(
+        root.join("door.js"),
+        "class Door {\n  openWide(a = 1) { if (a) { this.x = a; } }\n  shutFast = (x) => x.y;\n}\nkit.callOnly(1.5);\nlog(`Now callOnly (x): ${a}`);\n",
+    )
+    .unwrap();
+    fs::write(
+        root.join("kit.lua"),
+        "function Kit:swingHard(a) self.a = a end\n",
+    )
+    .unwrap();
+    let lookup = |name: &str| -> Value {
+        let out = Command::new(env!("CARGO_BIN_EXE_plutos"))
+            .args(["lookup", root.to_str().unwrap(), name])
+            .env("PLUTOS_CACHE", "off")
+            .output()
+            .unwrap();
+        serde_json::from_slice::<Value>(&out.stdout).unwrap()["matches"].clone()
+    };
+    for (name, file, symbol) in [
+        ("openWide", "door.js", "openWide"),
+        ("shut", "door.js", "shutFast"),
+        ("swingHard", "kit.lua", "swingHard"),
+    ] {
+        assert_eq!(lookup(name)[0]["file"], file, "{name}");
+        assert_eq!(lookup(name)[0]["symbols"], serde_json::json!([symbol]));
+    }
+    assert_eq!(lookup("callOnly"), serde_json::json!([]));
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn a_snippet_ends_with_the_body_or_says_where_to_go_on() {
+    let root = folder("next");
+    let long = "  step();\n".repeat(60);
+    fs::write(
+        root.join("a.js"),
+        format!("class A {{\n  open(\n    a = {{}},\n    b = 1.5\n  ) {{\n    this.a = a;\n  }}\n  run() {{\n{long}  }}\n}}\n"),
+    )
+    .unwrap();
+    let open = snippet(&root, "a.js", "open").unwrap();
+    assert_eq!(open["lines"].as_array().unwrap().len(), 6);
+    assert!(open.get("next").is_none());
+    let run = snippet(&root, "a.js", "run").unwrap();
+    assert_eq!(run["lines"].as_array().unwrap().len(), 42);
+    assert_eq!(run["next"], 50);
+    fs::remove_dir_all(root).unwrap();
+}

@@ -12,7 +12,7 @@ pub type Result<T> = std::result::Result<T, String>;
 const MAX_FILES: usize = 12000;
 const MAX_SOURCE: u64 = 4_000_000;
 const MAX_TOTAL: u64 = 64_000_000;
-const VERSION: u32 = 3;
+const VERSION: u32 = 4;
 pub fn key(s: &str) -> String {
     let mut h = DefaultHasher::new();
     s.hash(&mut h);
@@ -197,6 +197,7 @@ struct Record {
     modified: u128,
     refs: Vec<(String, usize)>,
     symbols: Vec<String>,
+    methods: Vec<String>,
     dynamic: usize,
     skipped: bool,
 }
@@ -395,6 +396,7 @@ fn parse(file: &str, text: &str, record: &mut Record) {
             }
         }
     }
+    record.methods = crate::script::methods(file, text, &record.symbols);
 }
 fn resolve(files: &BTreeMap<String, Record>, from: &str, raw: &str) -> Option<String> {
     let mut parts = Vec::new();
@@ -517,6 +519,9 @@ impl Graph {
     }
     pub fn symbols(&self, f: &str) -> &[String] {
         self.index.files.get(f).map_or(&[], |r| &r.symbols)
+    }
+    pub fn methods(&self, f: &str) -> &[String] {
+        self.index.files.get(f).map_or(&[], |r| &r.methods)
     }
     pub fn users(&self, f: &str) -> Vec<String> {
         self.back

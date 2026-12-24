@@ -11,7 +11,7 @@ const RULES: &str = "Plutos is this project's memory, shared by every AI agent a
 const LINE: usize = 240;
 fn tools(write: bool) -> Value {
     let mut result = json!({"tools":[
-    {"name":"plutos_code_lookup","description":"Find a file or declared symbol. For direct file importers, set importersOnly and pass up to 12 exact relative paths.","inputSchema":{"type":"object","properties":{"query":{"anyOf":[{"type":"string"},{"type":"array","items":{"type":"string"},"maxItems":12}]},"importersOnly":{"type":"boolean"}},"required":["query"]}},
+    {"name":"plutos_code_lookup","description":"Find a file, declared symbol or method. For direct file importers, set importersOnly and pass up to 12 exact relative paths.","inputSchema":{"type":"object","properties":{"query":{"anyOf":[{"type":"string"},{"type":"array","items":{"type":"string"},"maxItems":12}]},"importersOnly":{"type":"boolean"}},"required":["query"]}},
     {"name":"plutos_context_for_task","description":"Get a short local project brief and static candidates.","inputSchema":{"type":"object","properties":{"task":{"type":"string"}},"required":["task"]}},
     {"name":"plutos_impact","description":"List direct and transitive dependents of exact project paths.","inputSchema":{"type":"object","properties":{"paths":{"type":"array","items":{"type":"string"},"maxItems":12}},"required":["paths"]}},
     {"name":"plutos_search","description":"Search a short literal in source files. Returns file paths and line numbers.","inputSchema":{"type":"object","properties":{"query":{"type":"string"}},"required":["query"]}}
@@ -55,7 +55,7 @@ fn tools(write: bool) -> Value {
         }
         list.push(json!({"name":name,"description":desc,"inputSchema":{"type":"object","properties":properties,"required":required}}))
     }
-    list.push(json!({"name":"plutos_snippet","description":"Read up to 42 numbered lines by symbol or line, without execution","inputSchema":{"type":"object","properties":{"file":{"type":"string"},"symbol":{"type":"string"}},"required":["file","symbol"]}}));
+    list.push(json!({"name":"plutos_snippet","description":"Read up to 42 numbered lines by symbol or line, without execution. If the code goes on, next is the line to read from","inputSchema":{"type":"object","properties":{"file":{"type":"string"},"symbol":{"type":"string"}},"required":["file","symbol"]}}));
     result
 }
 fn call(g: &mut Graph, root: &Path, write: bool, reader: &str, p: &Value) -> Result<String> {

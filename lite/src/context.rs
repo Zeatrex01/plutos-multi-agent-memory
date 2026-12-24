@@ -80,7 +80,8 @@ fn words(text: &str) -> Vec<String> {
     }
     words.into_iter().collect()
 }
-fn rank(g: &Graph, q: &str) -> Vec<String> {
+/// `methods` also counts parts of method names. A brief leaves them out: only a full name is a hint there.
+fn rank(g: &Graph, q: &str, methods: bool) -> Vec<String> {
     let terms = words(q);
     let lower = q.to_lowercase();
     let mut hits = vec![];
@@ -117,13 +118,17 @@ fn rank(g: &Graph, q: &str) -> Vec<String> {
             });
         }
         let mut best = 0;
-        for s in g.symbols(file) {
+        let names = g.symbols(file).iter().map(|s| (s, false));
+        for (s, method) in names.chain(g.methods(file).iter().map(|s| (s, true))) {
             let n = s.to_lowercase();
             let count = terms.iter().filter(|w| n.contains(*w)).count();
             let exact = lower == n
                 || (n.len() >= 4
                     && (s.contains('_') || s.chars().skip(1).any(char::is_uppercase))
                     && terms.contains(&n));
+            if method && !methods && !exact {
+                continue;
+            }
             let weight = if exact {
                 500
             } else if count >= 2 {
@@ -145,12 +150,13 @@ pub fn lookup(g: &Graph, q: &str) -> Result<Value> {
     if q.trim().is_empty() {
         return Err("Supply a symbol or path".into());
     }
-    let matches: Vec<_> = rank(g, q)
+    let matches: Vec<_> = rank(g, q, true)
         .into_iter()
         .map(|file| {
             let names: Vec<_> = g
                 .symbols(&file)
                 .iter()
+                .chain(g.methods(&file))
                 .filter(|n| n.to_lowercase().contains(&q.to_lowercase()))
                 .take(12)
                 .collect();
@@ -224,7 +230,7 @@ fn markers(p: &Path) -> bool {
 pub fn brief(g: &Graph, root: &Path, q: &str) -> Value {
     let repo = repository(root);
     let state = git(repo);
-    let hits = rank(g, q);
+    let hits = rank(g, q, false);
     let mut paths: Vec<String> = hits.iter().take(4).cloned().collect();
     let mut edges = vec![];
     if let Some(first) = paths.first().cloned() {

@@ -4,6 +4,10 @@ use std::path::Path;
 
 /// How much of a source line is shown.
 const LINE: usize = 240;
+/// How many source lines a snippet shows.
+const LINES: usize = 42;
+/// How many method names are kept for one file.
+const MAX_METHODS: usize = 400;
 /// How far a parameter list is followed to its closing parenthesis, in bytes.
 const PARAMETERS: usize = 4000;
 
@@ -116,6 +120,18 @@ fn defines(file: &str, before: &str, after: &str) -> bool {
     if head.contains("//") || head.starts_with("/*") || head.starts_with("* ") {
         return false;
     }
+    // Inside a string: `"Now open (x): {`. A very long line is judged by its last statement.
+    let quoted = if before.len() > PARAMETERS {
+        head
+    } else {
+        before
+    };
+    if ['"', '\'', '`']
+        .iter()
+        .any(|q| quoted.matches(*q).count() % 2 == 1)
+    {
+        return false;
+    }
     let words = || head.split(|c| !ident(c)).filter(|w| !w.is_empty());
     let keyword = |w: &str| matches!(w, "function" | "func" | "fun" | "fn" | "def");
     let rest = after.trim_start();
@@ -138,7 +154,13 @@ fn defines(file: &str, before: &str, after: &str) -> bool {
     if value.is_some_and(function_value) {
         return true;
     }
-    if !bare_methods(file)
+    let head = head.trim_end();
+    let place = head.is_empty()
+        || head.starts_with('@')
+        || head.ends_with("::")
+        || head.ends_with(|c| ident(c) || matches!(c, ',' | '>' | ']' | '*' | '&' | '?' | '#'));
+    if !place
+        || !bare_methods(file)
         || words().any(|w| {
             matches!(
                 w,
@@ -149,12 +171,7 @@ fn defines(file: &str, before: &str, after: &str) -> bool {
     {
         return false;
     }
-    let head = head.trim_end();
-    let place = head.is_empty()
-        || head.starts_with('@')
-        || head.ends_with("::")
-        || head.ends_with(|c| ident(c) || matches!(c, ',' | '>' | ']' | '*' | '&' | '?' | '#'));
-    place && !head.contains(" = ") && after_parameters(rest).is_some_and(has_body)
+    !head.contains(" = ") && after_parameters(rest).is_some_and(has_body)
 }
 fn definition(file: &str, source: &str, line: &str, symbol: &str) -> bool {
     let start = line.as_ptr() as usize - source.as_ptr() as usize;
@@ -183,6 +200,68 @@ fn definition(file: &str, source: &str, line: &str, symbol: &str) -> bool {
                 | "type"
         ) || defines(file, before, after)
     })
+}
+/// Names of the methods in a file that `graph::parse` does not see, because no keyword stands
+/// right before them.
+pub fn methods(file: &str, source: &str, known: &[String]) -> Vec<String> {
+    let mut found: Vec<String> = vec![];
+    let owners = ["lua", "luau", "go", "kt", "rb"];
+    let ext = file.rsplit('.').next().unwrap_or("");
+    if !bare_methods(file) && !owners.contains(&ext) {
+        return found;
+    }
+    for line in source.lines() {
+        let start = line.as_ptr() as usize - source.as_ptr() as usize;
+        let b = line.as_bytes();
+        for mark in memchr::memchr3_iter(b'(', b'=', b':', b) {
+            // Most marks are calls and comparisons: drop them before the closer look.
+            if b[mark] == b'(' {
+                if after_parameters(&source[start + mark..]).is_none_or(|r| !has_body(r))
+                    && !owners.contains(&ext)
+                {
+                    continue;
+                }
+            } else if !function_value(&source[start + mark + 1..]) {
+                continue;
+            }
+            let before = line[..mark].trim_end();
+            let head = before.trim_end_matches(ident);
+            let name = &before[head.len()..];
+            let after = &source[start + before.len()..];
+            if name.is_empty()
+                || name.len() > 96
+                || name.starts_with(|c: char| c.is_numeric())
+                || matches!(
+                    name,
+                    "if" | "for"
+                        | "foreach"
+                        | "while"
+                        | "switch"
+                        | "catch"
+                        | "function"
+                        | "func"
+                        | "fun"
+                        | "using"
+                        | "lock"
+                        | "fixed"
+                        | "synchronized"
+                        | "try"
+                        | "with"
+                        | "async"
+                        | "return"
+                )
+                || found.iter().chain(known).any(|n| n == name)
+                || !defines(file, head, after)
+            {
+                continue;
+            }
+            found.push(name.to_string());
+            if found.len() == MAX_METHODS {
+                return found;
+            }
+        }
+    }
+    found
 }
 /// A looser match for when no definition is certain, such as a declaration without a body.
 fn candidate(line: &str, symbol: &str) -> bool {
@@ -231,11 +310,22 @@ pub fn snippet(root: &Path, args: &[String]) -> Result<Value> {
             .or_else(|| lines.iter().position(|line| candidate(line, key)))
             .ok_or("Definition not found. Try a line number.")?
     };
+    // Braces in a parameter list, as in `open(size = {}) {`, are not the body.
+    let body = lines[start]
+        .find(key.as_str())
+        .map(|at| lines[start].as_ptr() as usize - s.as_ptr() as usize + at + key.len())
+        .and_then(|at| after_parameters(s[at..].trim_start_matches([' ', '=', ':'])))
+        .map_or(0, |rest| s.len() - rest.len());
     let mut depth = 0;
     let mut block = false;
+    let mut next = None;
     let mut excerpt = vec![];
     let indentation = lines[start].len() - lines[start].trim_start().len();
-    for (i, line) in lines.iter().enumerate().skip(start).take(42) {
+    for (i, line) in lines.iter().enumerate().skip(start) {
+        if i == start + LINES {
+            next = Some(i + 1);
+            break;
+        }
         if i > start
             && file.ends_with(".py")
             && !line.trim().is_empty()
@@ -244,7 +334,11 @@ pub fn snippet(root: &Path, args: &[String]) -> Result<Value> {
             break;
         }
         excerpt.push(format!("{}: {}", i + 1, shown(line)));
-        for c in line.chars() {
+        let at = line.as_ptr() as usize - s.as_ptr() as usize;
+        for (n, c) in line.char_indices() {
+            if at + n < body {
+                continue;
+            }
             if c == '{' {
                 depth += 1;
                 block = true
@@ -256,5 +350,10 @@ pub fn snippet(root: &Path, args: &[String]) -> Result<Value> {
             break;
         }
     }
-    Ok(json!({"file":file,"start":start+1,"lines":excerpt,"heuristic":true}))
+    let mut result = json!({"file":file,"start":start+1,"lines":excerpt,"heuristic":true});
+    // The line to go on from when the limit, not the end of the code, stopped the excerpt.
+    if let Some(next) = next {
+        result["next"] = json!(next)
+    }
+    Ok(result)
 }
