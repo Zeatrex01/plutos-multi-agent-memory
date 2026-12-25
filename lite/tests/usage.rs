@@ -422,7 +422,10 @@ fn a_skill_is_used_when_it_is_read_and_under_any_spelling() {
         "cp skills/moved/SKILL.md backup/",
         "grep -l x skills/found/SKILL.md; git add skills/found/SKILL.md",
         "cat text > skills/written/SKILL.md",
-        "cd skills && sed -n 1,80p shown/SKILL.md",
+        "cat a/found/SKILL.md; cat b/moved/SKILL.md",
+        "python skills/moved/make.py",
+        "cat skills/found/SKILL.md > other",
+        "cd skills && sed -n 1,80p shown/SKILL.md 2>/dev/null",
         "Get-Content \"C:\\old\\plan\\SKILL.md\"",
     ]
     .iter()

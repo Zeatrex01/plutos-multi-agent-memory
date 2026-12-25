@@ -172,7 +172,8 @@ named when none of its skills was used. It turns nothing off.
   count, and a job that runs elsewhere leaves no trace here.
 - Only what was still offered in the last seven days is listed as never used. A connector that appears under two
   names is counted once, and so is a call that a continued or copied session repeats.
-- A skill counts as used when it is called or its `SKILL.md` is read; copying or searching the file does not count.
+- A skill counts as used when it is called, when its `SKILL.md` is read or, in Codex, when a program runs from its
+  folder. Copying or searching the file does not count.
 - `neverUsedTokensPerSession` is what a typical session of the last seven days carried of it. The lists hold everything
   that was offered in any session, so their sum is larger.
 - A plugin marked `"hooks":true` runs something in the background although nobody calls it.

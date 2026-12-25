@@ -16,7 +16,7 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-const VERSION: u32 = 3;
+const VERSION: u32 = 4;
 const GRAVITY: &str = "antigravity";
 const DAY: u64 = 86_400;
 /// How many hashes describe a server.
@@ -180,8 +180,7 @@ fn ran(command: &str) -> Vec<&str> {
         })
         .collect()
 }
-/// The skills a shell command uses: it reads the text or runs a program of the skill. Copying,
-/// searching or committing one is not using it.
+/// The skills whose text a shell command reads. Copying, searching or committing one is not using it.
 fn shown(command: &str) -> Vec<&str> {
     const READ: [&str; 9] = [
         "cat",
@@ -202,10 +201,10 @@ fn shown(command: &str) -> Vec<&str> {
             };
             let before = part[..at].to_lowercase();
             let mut words = before.split(|c: char| !(c.is_alphanumeric() || c == '-'));
-            !before.contains('>') && (words.any(|w| READ.contains(&w)) || before.contains("sed -n"))
+            !part.replace("2>", "").contains('>')
+                && (words.any(|w| READ.contains(&w)) || before.contains("sed -n"))
         })
         .flat_map(opened)
-        .chain(ran(command))
         .collect()
 }
 /// `- name: description` lines -> name and length.
@@ -249,7 +248,16 @@ fn claude(log: &mut Log, r: &Value, at: At) {
                 let read = match name {
                     "Skill" => vec![text("skill")],
                     "Read" => opened(text("file_path")),
-                    "Bash" | "PowerShell" => shown(text("command")),
+                    // This agent has its own way to call a skill, so only a plain look at one counts here:
+                    // scripts that compare, edit or measure skills name them too.
+                    "Bash" | "PowerShell" => {
+                        let command = text("command");
+                        if command.matches("SKILL.md").count() == 1 {
+                            shown(command)
+                        } else {
+                            Vec::new()
+                        }
+                    }
                     _ => continue,
                 };
                 for s in read {
@@ -368,7 +376,8 @@ fn codex(log: &mut Log, r: &Value, at: At) {
                 Some("CommandExecution") => {
                     log.items = true;
                     let text: Vec<_> = strings(&item["command"]).collect();
-                    for s in shown(&text.join(" ")) {
+                    let text = text.join(" ");
+                    for s in shown(&text).into_iter().chain(ran(&text)) {
                         log.skill(s, at)
                     }
                 }
@@ -393,7 +402,7 @@ fn codex(log: &mut Log, r: &Value, at: At) {
                 };
                 // A patch can hold the path of a skill without anyone reading it.
                 if !text.contains("apply_patch") && p["name"] != "apply_patch" {
-                    for s in shown(&text) {
+                    for s in shown(&text).into_iter().chain(ran(&text)) {
                         raw.skill(s, at)
                     }
                 }
@@ -534,7 +543,8 @@ fn hooked() -> BTreeSet<String> {
             return;
         }
         for e in fs::read_dir(dir).into_iter().flatten().flatten() {
-            if depth > 0 && e.file_type().is_ok_and(|t| t.is_dir()) {
+            let old = e.file_name().to_string_lossy().starts_with('.');
+            if depth > 0 && !old && e.file_type().is_ok_and(|t| t.is_dir()) {
                 look(&e.path(), depth - 1, found)
             }
         }
@@ -889,7 +899,8 @@ pub fn run(args: &[String]) -> Result<Value> {
     }
     let now = SystemTime::now().duration_since(UNIX_EPOCH);
     let now = now.map_or(0, |n| n.as_secs());
-    let from = now.saturating_sub(days * DAY);
+    // Whole days, so that the answer does not change within a day.
+    let from = now.saturating_sub(days * DAY) / DAY * DAY;
     let first = date(from / DAY);
     let recent = date(now.saturating_sub(days.min(RECENT) * DAY) / DAY);
     let (mut logs, new, failed) = collect(from);
