@@ -6,7 +6,7 @@
     $ErrorActionPreference = 'Stop'
     $ProgressPreference = 'SilentlyContinue'
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-    $version = '1.1.3'
+    $version = '1.2.0'
     if ($env:PLUTOS_VERSION) { $version = $env:PLUTOS_VERSION }
     if ($version -cnotmatch '^[0-9]+\.[0-9]+\.[0-9]+$') { throw 'PLUTOS_VERSION takes a version such as 1.1.0' }
     if ($env:PLUTOS_LANG -and $env:PLUTOS_LANG -cnotmatch '^[a-z]+$') { throw 'PLUTOS_LANG takes a language code such as tr' }
