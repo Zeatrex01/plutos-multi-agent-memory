@@ -1,6 +1,6 @@
 {
   "name": "plutos-brain",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "One skill: your agent builds a shared Markdown brain for you and all your AIs, from ready English templates. No server, no dependencies.",
   "author": { "name": "Zeatrex" },
   "homepage": "https://github.com/Zeatrex01/plutos-multi-agent-memory",

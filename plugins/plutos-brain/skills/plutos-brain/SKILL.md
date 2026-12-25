@@ -46,8 +46,8 @@ for word; do not rewrite them from memory. If you cannot fetch them, stop and sa
 4. **Write the freshness check** for the place they chose, and run it once:
    - Folder on a computer: "list the files with their change times, in UTC, and compare them
      with the last synthesis."
-   - Google Drive: one search, with the real folder ids of all rooms: `title contains 'decisions' and
-     modifiedTime >= '<last synthesis, 2026-03-14T09:30:00Z>' and (parentId = '<id>' or parentId = '<id>')`.
+   - Google Drive: one search, with the real folder ids of all rooms: `name contains 'decisions' and
+     modifiedTime >= '<last synthesis, 2026-03-14T09:30:00Z>' and ('<id>' in parents or '<id>' in parents) and trashed = false`.
      The curator changes the time in it together with `Last synthesis`.
    - Another cloud: the shortest way its connector offers to list each room with change times.
    - Computer and cloud both: write both, one line each.
@@ -55,7 +55,7 @@ for word; do not rewrite them from memory. If you cannot fetch them, stop and sa
    **And the search,** tried once in the same way. It leaves out `archive/` and the rooms:
    - Folder on a computer: "search the `.md` files outside `archive/` and `agents/` for one word at a time." If the
      Plutos program is installed, add `plutos notes "<folder>" "<question>"`, once per main folder.
-   - Google Drive: `fullText contains '<one word>' and (parentId = '<id>' or parentId = '<id>')` with the real ids of
+   - Google Drive: `fullText contains '<one word>' and ('<id>' in parents or '<id>' in parents) and trashed = false` with the real ids of
      the root, `projects`, `engines`, `ideas` and `thoughts`.
    - Another cloud: the search its connector offers, limited to the same folders where it can be.
 5. **Fill in only what they told you:** goals and lasting facts (work, plans, habits) in `CORE.md` with their words and today's date, one card in
