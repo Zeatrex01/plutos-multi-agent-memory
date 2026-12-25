@@ -23,6 +23,10 @@ Code (ROOT is the source folder)
   callers ROOT FILE...        files that import these files
   impact ROOT FILE...         everything that depends on them
 
+Load
+  usage [--days N] [--shared FOLDER]
+                              skills and tool servers your agents carry but never use
+
 Agents
   mcp ROOT                    read-only MCP server over stdio
   mcp-write ROOT              the same, plus saving decisions and summaries

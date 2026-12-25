@@ -91,6 +91,8 @@ What you get and why it is built this way: [RECIPE.md](RECIPE.md).
   results. English is built in; another language is one text file, and Turkish is ready. It also searches
   your Markdown notes by section.
 - **Knows the code.** It lists the files a task touches, who imports a file and what a change would affect.
+- **Shows what your agents carry for nothing.** `plutos usage` lists the skills and tool servers that Claude Code,
+  Codex and Antigravity load at every start but never used, from the logs already on your computer.
 - **Works with any agent.** Use the commands, the MCP server or a session hook.
 
 ## Good to know

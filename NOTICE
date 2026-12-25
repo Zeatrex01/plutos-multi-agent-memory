@@ -9,3 +9,8 @@ domain.
 
 The earlier PLUT_OS 0.6 app and the notices for the software it includes are
 on the branch plut-os-0.6.
+
+`plutos usage` follows the counting methods of two MIT-licensed tools; it
+contains none of their files:
+  skillstat, Copyright (c) 2026 xylopen, https://github.com/no7z/skillstat
+  mcp-usage, Copyright (c) 2026 Rixtayz, https://github.com/Rixtayz/mcp-usage

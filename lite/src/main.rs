@@ -7,6 +7,7 @@ mod notes;
 mod protocol;
 mod rank;
 mod script;
+mod usage;
 use graph::{Graph, Result};
 use serde_json::Value;
 use std::{
@@ -189,6 +190,10 @@ fn run() -> Result<()> {
             )?,
         };
         println!("{data}");
+        return Ok(());
+    }
+    if verb == "usage" {
+        println!("{}", usage::run(&args[1..])?);
         return Ok(());
     }
     if verb == "notes" {

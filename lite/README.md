@@ -150,6 +150,30 @@ or its comments use work best. With the Turkish word file, Turkish descriptions 
 `snippet` shows a definition only. When a file uses a name but does not define it, the answer says so and names
 the lines; when it defines the name more than once, `also` lists the other lines.
 
+## What your agents carry
+
+```sh
+plutos usage                    # the last 30 days
+plutos usage --days 7
+plutos usage --shared FOLDER    # together with your other computers and cloud sessions
+```
+
+Every skill and every connected tool server adds text to the start of each session, used or not. `usage` reads
+the logs that Claude Code, Codex and Antigravity already keep on this computer and answers at once: how large a session's
+first request is, which servers and skills it was offered, and which of them no session used. A plugin is
+named when none of its skills was used. It turns nothing off.
+
+- A log is read once. The next run reads only logs that are new or have changed.
+- It keeps names, counts and dates in your user cache, never text, paths or project names. `--shared` writes
+  the same into the folder you name and adds what other computers left there, so choose a folder only you
+  can read. A cloud session sees only its own log; run it there with the same folder to include it.
+- The size of the first request is what the agent recorded. Sizes of single items are estimates.
+- "Never used" means: not in these logs. A plugin can also bring tools, agents and hooks that this does not
+  count, and a job that runs elsewhere leaves no trace here.
+- Codex compresses older logs (`.zst`). Those are not read; `compressedSkipped` says how many there were.
+- Antigravity does not record which skills it offered, so its use is compared with `~/.gemini/config/skills`. Of its
+  tool servers only the used ones are listed.
+
 ## Connect an agent
 
 ### MCP
