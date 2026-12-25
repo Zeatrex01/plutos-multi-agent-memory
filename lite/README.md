@@ -132,6 +132,7 @@ A note repeated in dated copies is shown once, from the file nearest the top fol
 ```sh
 plutos context ./src "Find the store imports"   # files and memory that fit a task
 plutos lookup ./src saveThing                   # a file or symbol
+plutos lookup ./src "delete old sessions"       # code that fits a description
 plutos search ./src saveThing                   # exact text
 plutos snippet ./src lib/store.js saveThing     # a definition, or a line number
 plutos callers ./src lib/store.js               # direct importers
@@ -141,6 +142,13 @@ plutos impact ./src lib/store.js                # everything that depends on it
 The folder comes first; file paths are relative to it, with forward slashes. The analysis reads text and
 never runs project code. It is most reliable for literal relative imports in JavaScript and TypeScript, and
 can miss dynamic imports and path aliases. Treat results as candidates and check the file.
+
+A description is compared with names, comments and bodies of the code. Each file it finds has `at`, the places
+that fit best as `name:line`. It compares words and a list of related words, not meaning, so words that the code
+or its comments use work best. With the Turkish word file, Turkish descriptions find English code.
+
+`snippet` shows a definition only. When a file uses a name but does not define it, the answer says so and names
+the lines; when it defines the name more than once, `also` lists the other lines.
 
 ## Connect an agent
 

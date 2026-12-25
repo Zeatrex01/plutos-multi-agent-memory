@@ -12,7 +12,7 @@ pub type Result<T> = std::result::Result<T, String>;
 const MAX_FILES: usize = 12000;
 const MAX_SOURCE: u64 = 4_000_000;
 const MAX_TOTAL: u64 = 64_000_000;
-const VERSION: u32 = 4;
+const VERSION: u32 = 5;
 pub fn key(s: &str) -> String {
     let mut h = DefaultHasher::new();
     s.hash(&mut h);
@@ -119,7 +119,7 @@ fn skip(name: &str) -> bool {
 fn ext(f: &str) -> &str {
     f.rsplit_once('.').map(|x| x.1).unwrap_or("")
 }
-fn script(f: &str) -> bool {
+pub fn script(f: &str) -> bool {
     matches!(
         ext(f),
         "js" | "jsx" | "mjs" | "cjs" | "ts" | "tsx" | "mts" | "cts"
@@ -198,6 +198,8 @@ struct Record {
     refs: Vec<(String, usize)>,
     symbols: Vec<String>,
     methods: Vec<String>,
+    /// Name, the line its comments start on and its own line, counted from 0.
+    definitions: Vec<(String, u32, u32)>,
     dynamic: usize,
     skipped: bool,
 }
@@ -352,7 +354,8 @@ fn parse(file: &str, text: &str, record: &mut Record) {
             record.refs.push((path.to_owned(), row))
         }
     }
-    for row in text.lines() {
+    let code = crate::mask::code(file, text);
+    for row in code.lines() {
         let mut words = row.split_whitespace().skip_while(|w| {
             matches!(
                 *w,
@@ -396,7 +399,22 @@ fn parse(file: &str, text: &str, record: &mut Record) {
             }
         }
     }
-    record.methods = crate::script::methods(file, text, &record.symbols);
+    let mut known: BTreeSet<&str> = record.symbols.iter().map(String::as_str).collect();
+    let lines: Vec<_> = text.lines().zip(code.lines()).collect();
+    for (name, row) in crate::script::definitions(file, &code) {
+        // Comments and decorators right above a definition belong to it.
+        let above = lines[..row].iter().rev().take_while(|(text, code)| {
+            let code = code.trim();
+            !text.trim().is_empty() && (code.is_empty() || code.starts_with(['@', '#']))
+        });
+        let from = row - above.count();
+        record.definitions.push((name, from as u32, row as u32))
+    }
+    for (name, _, _) in &record.definitions {
+        if record.methods.len() < 400 && known.insert(name) {
+            record.methods.push(name.clone())
+        }
+    }
 }
 fn resolve(files: &BTreeMap<String, Record>, from: &str, raw: &str) -> Option<String> {
     let mut parts = Vec::new();
@@ -522,6 +540,9 @@ impl Graph {
     }
     pub fn methods(&self, f: &str) -> &[String] {
         self.index.files.get(f).map_or(&[], |r| &r.methods)
+    }
+    pub fn definitions(&self, f: &str) -> &[(String, u32, u32)] {
+        self.index.files.get(f).map_or(&[], |r| &r.definitions)
     }
     pub fn users(&self, f: &str) -> Vec<String> {
         self.back

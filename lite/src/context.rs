@@ -146,13 +146,49 @@ fn rank(g: &Graph, q: &str, methods: bool) -> Vec<String> {
     hits.sort();
     hits.into_iter().take(6).map(|(_, f)| f).collect()
 }
-pub fn lookup(g: &Graph, q: &str) -> Result<Value> {
-    if q.trim().is_empty() {
-        return Err("Supply a symbol or path".into());
+/// Files for a name, a path or a description. Names and paths match by spelling; several words
+/// are also looked for in the code itself.
+fn hits(g: &Graph, root: &Path, q: &str) -> Vec<(String, Vec<String>)> {
+    let named = rank(g, q, true);
+    let several = q.split_whitespace().count() > 1;
+    let mut found = if several || named.is_empty() && !crate::find::name(q.trim()) {
+        crate::find::find(g, root, q)
+    } else {
+        vec![]
+    };
+    // A path or a name that the question spells out comes first, then what fits the
+    // description.
+    let lower = q.to_lowercase();
+    let names = crate::find::names(q);
+    let spelled = |f: &String| {
+        let path = f.to_lowercase();
+        let base = path.rsplit('/').next().unwrap_or("");
+        lower.contains(&path)
+            || base.contains('.') && lower.split_whitespace().any(|w| w.ends_with(base))
+            || names.iter().any(|n| g.symbols(f).iter().any(|s| s == n))
+            || names.iter().any(|n| g.methods(f).iter().any(|s| s == n))
+    };
+    found.sort_by_key(|(f, _)| !spelled(f));
+    for file in named.into_iter().rev() {
+        if (spelled(&file) || !several) && !found.iter().any(|(f, _)| *f == file) {
+            found.insert(0, (file, vec![]))
+        }
     }
-    let matches: Vec<_> = rank(g, q, true)
+    // Next to what was asked for by name, two more places are enough.
+    let exact = found.iter().filter(|(f, _)| spelled(f)).count();
+    if exact > 0 {
+        found.truncate(exact + 2)
+    }
+    found.truncate(6);
+    found
+}
+pub fn lookup(g: &Graph, root: &Path, q: &str) -> Result<Value> {
+    if q.trim().is_empty() {
+        return Err("Supply a name, a path or a description".into());
+    }
+    let matches: Vec<_> = hits(g, root, q)
         .into_iter()
-        .map(|file| {
+        .map(|(file, at)| {
             let names: Vec<_> = g
                 .symbols(&file)
                 .iter()
@@ -160,7 +196,12 @@ pub fn lookup(g: &Graph, q: &str) -> Result<Value> {
                 .filter(|n| n.to_lowercase().contains(&q.to_lowercase()))
                 .take(12)
                 .collect();
-            json!({"file":file,"symbols":names,"usedBy":g.users(&file),"uses":g.out.get(&file)})
+            let mut hit = json!({"file":file,"symbols":names,"usedBy":g.users(&file),"uses":g.out.get(&file)});
+            // Where the description fits best, as name:line.
+            if !at.is_empty() {
+                hit["at"] = json!(at)
+            }
+            hit
         })
         .collect();
     Ok(json!({"matches":matches,"partial":g.partial}))

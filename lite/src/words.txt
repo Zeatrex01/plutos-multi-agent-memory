@@ -1,7 +1,8 @@
 # Search vocabulary, English. Plain lowercase ASCII (letters with marks are folded before matching).
 # stop: ignored in queries. task: prompt words that mark project work (_ is a space). retired: heading tags that
 # hide a note. resume: words that ask for the last handoff. code PREFIX WORDS: prompt words that start with
-# PREFIX also search code for WORDS. Every other line is one group of word beginnings with a shared meaning.
+# PREFIX also search code for WORDS. kin: words that stand for the same thing in
+# code. mean PREFIX WORDS: what a word of another language is called in code. Only code search uses these two. Every other line is one group of word beginnings with a shared meaning.
 # More languages: put a file named words-<lang>.txt beside the program (see lite/words/), or set PLUTOS_WORDS.
 stop the and for with what where when which who how why does did are was is be to of in on it or a an do we our should ve ll re
 task project repo test logo script sdk git_ commit branch review source find inspect investigate implement build impact import callers dependency graph index debug recall snippet memory refactor file_ function module fix_ bug error broken crash code_ change_ add_ update apply connect search create_ game record panel deploy continue .js .rs .ts .py decision remember resume
@@ -39,3 +40,77 @@ model mesh
 analytics metric data
 search find
 continue resume
+kin create make build new generate construct
+kin remove delete clear destroy drop erase unset discard dispose
+kin get read fetch load retrieve obtain
+kin set write store save put assign persist
+kin show display render draw print paint
+kin hide conceal invisible
+kin start begin launch run boot init open
+kin stop end finish halt abort cancel quit exit terminate kill
+kin close shut dispose end
+kin check validate verify ensure assert test
+kin find search lookup locate query match
+kin change update modify edit mutate alter
+kin error exception fail failure fault throw raise catch
+kin wrong invalid bad illegal malformed
+kin send emit dispatch post transmit publish
+kin receive accept handle listen
+kin answer reply response respond
+kin ask request query prompt
+kin copy clone duplicate
+kin move translate shift offset
+kin turn rotate angle spin
+kin size width height length dimension bounds
+kin count number amount total size length
+kin biggest largest max maximum highest longest
+kin smallest min minimum lowest shortest
+kin combine join merge concat append attach
+kin split separate divide tokenize chunk
+kin convert transform parse format cast encode decode serialize stringify
+kin list array items collection entries
+kin random shuffle rand
+kin wait delay sleep timeout debounce
+kin repeat loop iterate each every
+kin first initial head
+kin last final tail latest
+kin sort order rank arrange
+kin filter exclude ignore skip omit
+kin allow permit enable grant
+kin forbid deny block disable reject prevent
+kin user player person account client
+kin page screen view route
+kin picture image texture sprite
+kin sound audio music play
+kin text string label message
+kin word token term
+kin folder directory dir
+kin path file filename location
+kin option setting config preference flag param
+kin function callback handler method hook
+kin old previous legacy stale expired
+kin default fallback
+kin round floor ceil
+kin near close distance nearest closest
+kin hit collide collision overlap intersect
+kin push add insert append register
+kin connect link bind attach
+kin disconnect detach unbind unlink
+kin time date clock duration elapsed
+kin plugin extension addon module
+kin process child spawn exec worker
+kin program command executable
+kin memory cache buffer
+kin colour color tint
+kin speed velocity rate
+kin score point
+kin health damage hurt life
+kin dress wear equip outfit costume
+kin address host url ip
+kin secret password credential token key
+kin same equal equals identical compare
+kin different diff differ distinct
+kin undo revert restore rollback reset
+kin wrap surround enclose
+kin parent ancestor owner
+kin child descendant nested

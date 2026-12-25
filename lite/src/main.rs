@@ -1,5 +1,7 @@
 mod context;
+mod find;
 mod graph;
+mod mask;
 mod memory;
 mod notes;
 mod protocol;
@@ -62,7 +64,7 @@ fn execute(g: &mut Graph, root: &Path, verb: &str, args: &[String]) -> Result<Va
     }
     match verb {
         "index" | "callers" | "impact" => g.query(args, verb == "impact"),
-        "lookup" => context::lookup(g, &args.join(" ")),
+        "lookup" => context::lookup(g, root, &args.join(" ")),
         "search" => context::search(g, root, &args.join(" ")),
         "context" => Ok(context::brief(g, root, &args.join(" "))),
         _ => Err("Unknown command".into()),

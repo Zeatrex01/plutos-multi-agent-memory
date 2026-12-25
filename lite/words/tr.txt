@@ -55,3 +55,482 @@ arama bul search find
 hafiza bellek memory
 yarim devam kaldi resume continue
 iptal vazgec cancel
+# mean PREFIX WORDS: what a word is called in code. Only a search in code uses these lines; the longest prefix wins.
+mean sil delete remove
+mean kaldir remove delete lift
+mean temizle clear clean reset
+mean bosalt empty clear
+mean ekle add append insert
+mean olustur create make build
+mean uret generate create
+mean yarat create
+mean yap make do
+mean kur setup install init
+mean kurulum install setup
+mean guncelle update refresh
+mean yenile refresh reload renew
+mean degis change modify replace
+mean degistir change replace modify
+mean duzenle edit arrange format
+mean duzelt fix repair correct
+mean onar repair fix
+mean bul find search
+mean ara search find
+mean arama search find
+mean getir get fetch load
+mean cek fetch pull get
+mean yukle load upload install
+mean indir download
+mean oku read parse
+mean yaz write
+mean yazi text font
+mean yazdir print write
+mean kaydet save store write
+mean kayit record save log
+mean sakla store keep hide
+mean gizle hide
+mean gizli hidden secret
+mean goster show display render
+mean goruntu view image display
+mean gorunur visible
+mean gorunum view appearance theme
+mean ciz draw render
+mean cizim draw render
+mean cizgi line
+mean basla start begin
+mean baslat start launch run
+mean baslangic start initial
+mean baslik title header
+mean baslig title header
+mean bitir finish end complete
+mean biten finished done ended
+mean bitince end finish complete
+mean durdur stop pause
+mean duraklat pause
+mean durum status state
+mean iptal cancel abort
+mean kapat close shut disable
+mean kapan close
+mean acik open enabled
+mean acil open expand
+mean acan open
+mean acma open
+mean calis run execute work
+mean calistir run execute launch
+mean kontrol check control validate
+mean denetle check audit validate
+mean dogrula verify validate confirm
+mean dogru correct valid
+mean gecerli valid
+mean gecersiz invalid
+mean yanlis wrong invalid
+mean hata error fail exception
+mean uyari warning alert
+mean mesaj message
+mean bildirim notification notify
+mean bildir notify report
+mean gonder send submit post
+mean al get take receive
+mean alir get take receive
+mean alan field area
+mean cevap answer reply response
+mean yanit response reply
+mean soru question ask
+mean sor ask query prompt
+mean istek request
+mean iste request ask
+mean sunucu server
+mean baglan connect
+mean baglanti connection link
+mean bagla bind connect attach
+mean kopar disconnect
+mean kes cut interrupt
+mean kopyala copy clone
+mean yapistir paste
+mean tasi move
+mean kaydir scroll slide swipe
+mean cevir convert translate rotate
+mean ceviri translate translation
+mean donustur convert transform
+mean dondur rotate return spin freeze
+mean don rotate return turn
+mean dongu loop
+mean tekrar repeat retry again
+mean yinele repeat iterate
+mean sirala sort order
+mean sira order queue row
+mean sirayla order queue sequence
+mean filtre filter
+mean suz filter
+mean sec select choose pick
+mean secenek option choice
+mean secim selection select
+mean secili selected
+mean ayar setting config option
+mean ayarla set configure
+mean tercih preference
+mean varsayilan default
+mean liste list
+mean dizi array list series
+mean dizin directory index
+mean klasor folder directory
+mean dosya file
+mean yol path route
+mean uzanti extension
+mean eklenti plugin extension addon
+mean satir line row
+mean sutun column
+mean tablo table
+mean hucre cell
+mean sayfa page
+mean ekran screen display
+mean pencere window
+mean panel panel dashboard
+mean dugme button
+mean buton button
+mean tus key button
+mean klavye keyboard
+mean fare mouse
+mean dokun touch tap
+mean tikla click
+mean surukle drag
+mean birak drop release
+mean menu menu
+mean simge icon
+mean ikon icon
+mean resim image picture
+mean gorsel image visual
+mean fotograf photo image
+mean ses sound audio volume
+mean muzik music
+mean video video
+mean renk color
+mean reng color
+mean boyut size dimension
+mean genislik width
+mean genislet expand widen
+mean yukseklik height
+mean yuksek high height
+mean uzunluk length
+mean uzun long length
+mean uzakta distance far
+mean uzaklik distance
+mean uzaktan remote
+mean mesafe distance
+mean kisa short
+mean kisalt shorten truncate abbreviate
+mean buyuk large big max
+mean buyut grow enlarge scale
+mean kucuk small min
+mean kucult shrink reduce minify
+mean olcek scale
+mean olc measure
+mean say count
+mean sayac counter
+mean sayi number count
+mean rakam digit number
+mean toplam total sum
+mean topla collect sum gather
+mean cikar remove subtract extract
+mean cikti output
+mean cikis exit logout output
+mean giris login input entry
+mean girdi input
+mean carp multiply collide hit
+mean carpisma collision
+mean bol split divide
+mean bolum section part level
+mean ayir split separate
+mean birlestir merge join combine concat
+mean ortala center
+mean ortalama average mean
+mean rastgele random
+mean karistir shuffle mix
+mean zaman time
+mean zamanla schedule
+mean zamanlayici timer scheduler
+mean sure duration time
+mean gecik delay
+mean bekle wait
+mean saat hour clock time
+mean dakika minute
+mean saniye second
+mean tarih date history
+mean gun day
+mean hafta week
+mean ay month
+mean yil year
+mean gecmis history past
+mean eski old legacy previous
+mean yeni new
+mean onceki previous prior
+mean once before previous
+mean sonraki next
+mean sonra after next
+mean ilk first initial
+mean son last end latest
+mean kullanici user
+mean uye member user
+mean oyuncu player
+mean dusman enemy
+mean karakter character
+mean can health life
+mean puan score point
+mean skor score
+mean seviye level
+mean hiz speed fast velocity
+mean yavas slow
+mean ziplat jump
+mean zipla jump
+mean yuru walk move
+mean kos run condition
+mean kosul condition
+mean sald attack
+mean ates fire shoot
+mean vur hit shoot
+mean hasar damage
+mean olum death
+mean oldur kill
+mean kazan win earn
+mean kaybet lose
+mean kamera camera
+mean sahne scene stage
+mean isik light
+mean golge shadow
+mean katman layer
+mean kare square frame
+mean daire circle
+mean kose corner
+mean kenar edge border side
+mean aci angle
+mean egri curve
+mean nokta point dot
+mean konum position location
+mean yer place position location
+mean yerlestir place position
+mean hedef target goal
+mean kaynak source resource
+mean bellek memory cache
+mean onbellek cache
+mean hafiza memory
+mean hatirla remember recall
+mean unut forget
+mean karar decision
+mean gorev task job quest mission
+mean is job task
+mean olay event
+mean dinle listen
+mean tetikle trigger fire
+mean islev function
+mean fonksiyon function
+mean islem operation process transaction
+mean isle process handle
+mean isleyici handler
+mean cagir call invoke
+mean cagri call
+mean deger value
+mean degisken variable
+mean parametre parameter argument
+mean isim name
+mean ismi name
+mean adi name
+mean adini name
+mean adlandir rename name
+mean etiket label tag
+mean anahtar key switch
+mean sifre password encrypt
+mean parola password
+mean kimlik identity id auth
+mean yetki permission authorization role
+mean izin permission allow
+mean izni permission
+mean engelle block prevent
+mean yasak forbid ban
+mean guven trust safe secure
+mean guvenlik security
+mean guvenli safe secure
+mean imza signature sign
+mean onay approve confirm
+mean reddet reject deny
+mean kabul accept
+mean kilit lock
+mean kopya copy duplicate
+mean yedek backup
+mean geri back undo restore
+mean ileri forward next
+mean surum version release
+mean yayin publish release
+mean yayinla publish release deploy
+mean dal branch
+mean paket package bundle
+mean bagimli dependency
+mean modul module
+mean sinif class
+mean nesne object
+mean ozellik property feature attribute
+mean yontem method
+mean ornek example instance sample
+mean kalip pattern template
+mean sablon template
+mean metin text string
+mean kelime word
+mean sozcuk word
+mean harf letter character
+mean bosluk space blank
+mean bos empty blank
+mean dolu full
+mean doldur fill
+mean yari half
+mean tam full exact whole
+mean tum all every
+mean hepsi all
+mean esit equal
+mean ayni same equal
+mean farkli different
+mean fark difference diff
+mean karsilastir compare
+mean benzer similar
+mean esles match
+mean eksik missing
+mean fazla extra more excess
+mean sinir limit border bound
+mean asar exceed
+mean asma exceed
+mean yuvarla round
+mean hesap calculate account compute
+mean hesapla calculate compute
+mean odeme payment
+mean ode pay
+mean fiyat price
+mean sepet cart basket
+mean siparis order
+mean urun product
+mean musteri customer client
+mean stok stock inventory
+mean fatura invoice
+mean indirim discount
+mean adres address url
+mean ag network
+mean cerez cookie
+mean tarayici browser scanner
+mean tara scan
+mean yonlendir redirect route
+mean yonet manage admin
+mean ana main root
+mean alt sub child bottom under
+mean ust parent top above
+mean ic inner inside
+mean dis outer external
+mean icerik content
+mean icinde inside contains
+mean icer contain include
+mean dil language
+mean turkce turkish
+mean ingilizce english
+mean yardim help
+mean aciklama description comment
+mean yorum comment
+mean not note
+mean belge document
+mean rapor report
+mean ozet summary
+mean gunluk log daily
+mean test test
+mean dene try test
+mean sonuc result
+mean veri data
+mean veritabani database
+mean sorgu query
+mean komut command
+mean arac tool
+mean arayuz interface ui
+mean canlandir animate
+mean animasyon animation
+mean gecis transition
+mean sol left
+mean sag right
+mean soldur fade
+mean yukari up
+mean asagi down
+mean aktif active
+mean etkinlestir enable activate
+mean ozgun unique
+mean benzersiz unique
+mean surekli continuous
+mean otomatik auto automatic
+mean elle manual
+mean kural rule
+mean yineleme iteration
+mean bosta idle
+mean yakin near close nearest
+mean yakala catch capture
+mean firlat throw
+mean at throw drop
+mean atla skip jump
+mean gec skip pass
+mean paylas share
+mean acilir popup dropdown
+mean grup group
+mean kume set cluster
+mean bayrak flag
+mean sifirla reset clear
+mean sifir zero null
+mean istemci client
+mean sozluk dictionary dict map
+mean bolge zone region area
+mean parcacik particle
+mean parca part piece chunk
+mean donus rotation return quaternion
+mean cisim body object
+mean eleman element item
+mean oge item element
+mean uyar warn
+mean yigin stack heap
+mean kuyruk queue
+mean agac tree
+mean dugum node
+mean baglam context
+mean gezin navigate
+mean gez walk traverse navigate
+mean dolas walk traverse
+mean ayristir parse
+mean cozumle parse resolve analyze
+mean coz resolve solve decode
+mean sikistir compress
+mean sifrele encrypt hash
+mean kodla encode
+mean govde body
+mean zorunlu required mandatory
+mean gerekli required
+mean istege optional
+mean ortam environment env
+mean surec process
+mean iz trace track
+mean izle watch track monitor
+mean takip track follow
+mean kullan use
+mean kullanim usage use
+mean yerel local
+mean genel global public general
+mean ozel private custom special
+mean karsila handle meet
+mean uygula apply
+mean uygulama app application
+mean eslestir match pair map
+mean cizelge chart
+mean grafik chart graph graphics
+mean harita map
+mean dunya world
+mean duvar wall
+mean zemin ground floor
+mean silah weapon
+mean esya item inventory
+mean canta inventory bag
+mean cephane ammo
+mean odul reward
+mean kiyafet outfit dress costume
+mean giy wear equip dress
+mean kusan equip wear
+mean yercekimi gravity
+mean surtunme friction
+mean ivme acceleration

@@ -27,6 +27,11 @@ fn tokens(folded: &str) -> impl Iterator<Item = &str> {
 pub struct Words {
     stop: HashSet<&'static str>,
     groups: Vec<Vec<&'static str>>,
+    /// Groups that only a search in code uses.
+    kin: Vec<Vec<&'static str>>,
+    /// What a word of another language is called in code. The longest first entry that starts a
+    /// word wins: `sayfa` is a page although `say` is count.
+    mean: Vec<Vec<&'static str>>,
     /// Prompt words that mark project work; `_` stands for a space.
     pub task: Vec<String>,
     /// Heading tags that hide a note.
@@ -77,6 +82,8 @@ pub fn words() -> &'static Words {
         let mut words = Words {
             stop: HashSet::new(),
             groups: vec![],
+            kin: vec![],
+            mean: vec![],
             task: vec![],
             retired: vec![],
             resume: vec![],
@@ -99,6 +106,10 @@ pub fn words() -> &'static Words {
                 words.resume.extend(spaced(rest));
             } else if let Some(rest) = line.strip_prefix("code ") {
                 words.code.push(rest.split_whitespace().collect());
+            } else if let Some(rest) = line.strip_prefix("kin ") {
+                words.kin.push(rest.split_whitespace().collect());
+            } else if let Some(rest) = line.strip_prefix("mean ") {
+                words.mean.push(rest.split_whitespace().collect());
             } else if !line.starts_with('#') && !line.is_empty() {
                 words.groups.push(line.split_whitespace().collect());
             }
@@ -115,18 +126,65 @@ fn inflected(word: &str, entry: &str) -> bool {
     })
 }
 
-struct Term {
+pub struct Term {
     word: String,
+    /// The same word in the language of the code.
+    meant: Vec<&'static str>,
     related: Vec<&'static str>,
 }
 impl Term {
+    /// The words of a question about code, each with the words code uses for the same thing.
+    pub fn for_code(question: &str) -> Vec<Self> {
+        let vocabulary = words();
+        let mut seen = HashSet::new();
+        // `saveThing` asks for save and thing.
+        let mut split = String::new();
+        crate::find::words(question, |w| {
+            split.push_str(&fold(w));
+            split.push(' ')
+        });
+        tokens(&split)
+            .filter(|w| !vocabulary.stop.contains(w) && seen.insert(w.to_string()))
+            .take(24)
+            .map(|w| {
+                // Another language first: `sil` is delete, and delete is also clear and drop.
+                let lines = vocabulary.mean.iter().chain(&vocabulary.code);
+                let lines = lines.filter(|line| match line[0].len() {
+                    0..=2 => w == line[0],
+                    3 => inflected(w, line[0]),
+                    _ => w.starts_with(line[0]),
+                });
+                let longest = lines.clone().map(|line| line[0].len()).max();
+                let meant: Vec<&'static str> = lines
+                    .filter(|line| Some(line[0].len()) == longest)
+                    .flat_map(|line| line[1..].iter().copied())
+                    .collect();
+                let own: Vec<&str> = std::iter::once(w).chain(meant.iter().copied()).collect();
+                let near = vocabulary.groups.iter().chain(&vocabulary.kin);
+                let near = near.filter(|group| {
+                    group
+                        .iter()
+                        .any(|entry| own.iter().any(|w| inflected(w, entry)))
+                });
+                let related = near.flatten().copied().collect();
+                Term {
+                    word: w.to_string(),
+                    meant,
+                    related,
+                }
+            })
+            .collect()
+    }
     /// 1 for the same word, less for another ending, a compound or a related word.
-    fn weight(&self, token: &str) -> f64 {
+    pub fn weight(&self, token: &str) -> f64 {
         if token == self.word {
             return 1.0;
         }
         let size = self.word.chars().count();
         if size >= 3 && token.starts_with(&self.word) {
+            return 0.9;
+        }
+        if self.meant.iter().any(|entry| inflected(token, entry)) {
             return 0.9;
         }
         let shared = token
@@ -160,6 +218,7 @@ pub fn copy(a: &str, b: &str) -> bool {
     let same = |word: &String| {
         let term = Term {
             word: word.clone(),
+            meant: vec![],
             related: vec![],
         };
         large.iter().any(|other| term.weight(other) >= 0.75)
@@ -177,6 +236,7 @@ impl Query {
             .take(24)
             .map(|w| Term {
                 word: w.to_string(),
+                meant: vec![],
                 related: vocabulary
                     .groups
                     .iter()
