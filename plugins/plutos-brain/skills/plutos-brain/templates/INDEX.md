@@ -20,7 +20,7 @@ What is going on, taken from the cards, each line with its date. At most ten lin
 At the start of every job, look for room notes changed after the last synthesis. Read what you find; if nothing is
 newer, the cards are current.
 
-- **Where:** `decisions-*.md` and `notes-*.md` in the root of each `agents/<name>/`.
+- **Where:** `decisions-*.md` in the root of each `agents/<name>/`.
 - **How:** {{FRESH_CHECK}}
 
 # Index
@@ -55,3 +55,4 @@ Find a file by its name. `[[id]]` means `id.md`. "Also called" holds the other w
 
 | Skill | Use when |
 |---|---|
+| `skills/brain-check/check.py` | you are the curator and about to write a main note |

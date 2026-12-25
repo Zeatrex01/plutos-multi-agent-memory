@@ -11,8 +11,8 @@ status: current
 
 # Core
 
-Who {{PERSON}} is, how they decide and what they value. Quotation marks hold their own words, dated. A line
-marked (reading) is an AI's conclusion: use it to guess, never as a rule. Leave a section empty rather than guess.
+Who {{PERSON}} is, how they decide and what they value. Quotation marks hold their own words, dated.
+Only what they said or confirmed stands here. Leave a section empty rather than guess.
 
 ## Who
 
