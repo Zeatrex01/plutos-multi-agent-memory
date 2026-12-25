@@ -170,6 +170,9 @@ named when none of its skills was used. It turns nothing off.
 - The size of the first request is what the agent recorded. Sizes of single items are estimates.
 - "Never used" means: not in these logs. A plugin can also bring tools, agents and hooks that this does not
   count, and a job that runs elsewhere leaves no trace here.
+- Only what was still offered in the last seven days is listed as never used. A connector that appears under two
+  names is counted once, and so is a call that a continued or copied session repeats.
+- A skill counts as used when it is called or its `SKILL.md` is read; copying or searching the file does not count.
 - Codex compresses older logs (`.zst`). Those are not read; `compressedSkipped` says how many there were.
 - Antigravity does not record which skills it offered, so its use is compared with `~/.gemini/config/skills`. Of its
   tool servers only the used ones are listed.

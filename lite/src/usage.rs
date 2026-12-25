@@ -8,7 +8,7 @@ use crate::{
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     env, fs,
     io::{BufRead, BufReader, Read},
     path::{Path, PathBuf},
@@ -16,10 +16,14 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-const VERSION: u32 = 1;
+const VERSION: u32 = 2;
 const GRAVITY: &str = "antigravity";
 const DAY: u64 = 86_400;
 /// A longer line is a pasted file or an image, never a list of names.
+/// How many hashes describe a server.
+const MARK: usize = 12;
+/// What no session was offered for this many days is gone already.
+const RECENT: u64 = 7;
 const MAX_LINE: u64 = 32_000_000;
 const MAX_SHARED: u64 = 64_000_000;
 /// Only lines that hold one of these are parsed.
@@ -40,6 +44,17 @@ const MARKS: [&str; 14] = [
     "\"input_tokens\"",
 ];
 
+/// One call: name, day, and a mark that is the same in a copy of the session.
+type Use = (String, String, u64);
+/// One tool server at the start of a session.
+#[derive(Clone, Default, Serialize, Deserialize)]
+struct Server {
+    tools: usize,
+    size: usize,
+    /// The smallest hashes of its tool names. Two servers that share most of them are one server
+    /// under two names: a connector has a plain name in one app and a random ID in another.
+    mark: Vec<u32>,
+}
 /// What one session log says.
 #[derive(Clone, Default, Serialize, Deserialize)]
 struct Log {
@@ -51,41 +66,68 @@ struct Log {
     helper: bool,
     /// Input tokens of the first request.
     start: u64,
+    /// When the first and the last request were made.
+    first: String,
+    last: String,
     /// Offered name -> characters it adds to the start.
     skills: BTreeMap<String, usize>,
-    /// Offered server -> (tools, characters).
-    servers: BTreeMap<String, (usize, usize)>,
-    /// Used name -> (times, last day).
-    used_skills: BTreeMap<String, (usize, String)>,
-    used_servers: BTreeMap<String, (usize, String)>,
+    servers: BTreeMap<String, Server>,
+    used_skills: Vec<Use>,
+    used_servers: Vec<Use>,
     /// Calls in the form that newer Codex versions record a second time, as completed items.
     #[serde(skip)]
     raw: Option<Box<Log>>,
     #[serde(skip)]
     items: bool,
 }
-impl Log {
-    fn skill(&mut self, name: &str, day: &str) {
-        count(&mut self.used_skills, name, day)
-    }
-    fn server(&mut self, name: &str, day: &str) {
-        count(&mut self.used_servers, name, day)
+/// Where a call stands in the log: its day and its own ID.
+#[derive(Clone, Copy)]
+struct At<'a> {
+    time: &'a str,
+    id: &'a str,
+}
+impl At<'_> {
+    fn call(self, name: &str) -> Use {
+        let id = if self.id.is_empty() {
+            0
+        } else {
+            u64::from_str_radix(&key(&format!("{} {name}", self.id)), 16).unwrap_or(0)
+        };
+        (
+            name.to_owned(),
+            self.time.get(..10).unwrap_or("").to_owned(),
+            id,
+        )
     }
 }
-fn count(uses: &mut BTreeMap<String, (usize, String)>, name: &str, day: &str) {
-    if name.is_empty() || name.len() > 200 {
-        return;
+impl Log {
+    fn skill(&mut self, name: &str, at: At) {
+        if !name.is_empty() && name.len() <= 200 {
+            self.used_skills.push(at.call(name))
+        }
     }
-    let entry = uses.entry(name.to_owned()).or_default();
-    entry.0 += 1;
-    if day > entry.1.as_str() {
-        entry.1 = day.to_owned()
+    fn server(&mut self, name: &str, at: At) {
+        if !name.is_empty() && name.len() <= 200 {
+            self.used_servers.push(at.call(name))
+        }
+    }
+    fn request(&mut self, tokens: u64, at: At) {
+        if tokens == 0 {
+            return;
+        }
+        if self.start == 0 {
+            self.start = tokens;
+            self.first = at.time.to_owned()
+        }
+        if at.time > self.last.as_str() {
+            self.last = at.time.to_owned()
+        }
     }
 }
 fn server(tool: &str) -> Option<&str> {
     Some(tool.strip_prefix("mcp__")?.split_once("__")?.0)
 }
-/// The folder names in front of every SKILL.md that a command or a path names.
+/// The folder names in front of every SKILL.md in a path.
 fn opened(text: &str) -> Vec<&str> {
     text.match_indices("SKILL.md")
         .filter_map(|(at, _)| {
@@ -93,10 +135,35 @@ fn opened(text: &str) -> Vec<&str> {
             if folder.len() == at {
                 return None;
             }
-            let name = folder.rsplit(['/', '\\']).next()?;
-            (!name.is_empty() && !name.contains([' ', '"', '\'', '*', '$', '<', '{', '`', '\n']))
-                .then_some(name)
+            let name = folder.rsplit(['/', '\\', ' ', '"', '\'']).next()?;
+            (!name.is_empty() && !name.contains(['*', '$', '<', '{', '`', '\n'])).then_some(name)
         })
+        .collect()
+}
+/// The skills a shell command reads. Copying, searching or committing one is not using it.
+fn shown(command: &str) -> Vec<&str> {
+    const READ: [&str; 9] = [
+        "cat",
+        "head",
+        "tail",
+        "less",
+        "more",
+        "bat",
+        "type",
+        "get-content",
+        "gc",
+    ];
+    command
+        .split(['\n', ';', '|', '&'])
+        .filter(|part| {
+            let Some(at) = part.find("SKILL.md") else {
+                return false;
+            };
+            let before = part[..at].to_lowercase();
+            let mut words = before.split(|c: char| !(c.is_alphanumeric() || c == '-'));
+            !before.contains('>') && (words.any(|w| READ.contains(&w)) || before.contains("sed -n"))
+        })
+        .flat_map(opened)
         .collect()
 }
 /// `- name: description` lines -> name and length.
@@ -116,49 +183,47 @@ fn strings(v: &Value) -> impl Iterator<Item = &str> {
 fn number(v: &Value, names: &[&str]) -> u64 {
     names.iter().filter_map(|n| v[*n].as_u64()).sum()
 }
-fn claude(log: &mut Log, r: &Value, day: &str) {
+fn claude(log: &mut Log, r: &Value, at: At) {
     let content = &r["message"]["content"];
     match r["type"].as_str() {
         Some("assistant") => {
-            if log.start == 0 {
-                log.start = number(
-                    &r["message"]["usage"],
-                    &[
-                        "input_tokens",
-                        "cache_creation_input_tokens",
-                        "cache_read_input_tokens",
-                    ],
-                )
-            }
+            let sizes = [
+                "input_tokens",
+                "cache_creation_input_tokens",
+                "cache_read_input_tokens",
+            ];
+            log.request(number(&r["message"]["usage"], &sizes), at);
             for call in content.as_array().into_iter().flatten() {
                 let (name, input) = (call["name"].as_str().unwrap_or(""), &call["input"]);
                 if call["type"] != "tool_use" {
                     continue;
                 }
+                let id = call["id"].as_str().unwrap_or("");
+                let at = At { id, ..at };
                 if let Some(s) = server(name) {
-                    log.server(s, day)
+                    log.server(s, at)
                 }
-                let path = match name {
-                    "Skill" => {
-                        log.skill(input["skill"].as_str().unwrap_or(""), day);
-                        continue;
-                    }
-                    "Read" => &input["file_path"],
-                    "Bash" | "PowerShell" => &input["command"],
+                let text = |part: &str| input[part].as_str().unwrap_or("");
+                let read = match name {
+                    "Skill" => vec![text("skill")],
+                    "Read" => opened(text("file_path")),
+                    "Bash" | "PowerShell" => shown(text("command")),
                     _ => continue,
                 };
-                for s in opened(path.as_str().unwrap_or("")) {
-                    log.skill(s, day)
+                for s in read {
+                    log.skill(s, at)
                 }
             }
         }
         // A typed /command; a command that is no skill never matches an offered one.
         Some("user") => {
+            let id = r["uuid"].as_str().unwrap_or("");
+            let at = At { id, ..at };
             if let Some(name) = content
                 .as_str()
                 .and_then(|t| t.split_once("<command-name>")?.1.split_once('<'))
             {
-                log.skill(name.0.trim().trim_start_matches('/'), day)
+                log.skill(name.0.trim().trim_start_matches('/'), at)
             }
         }
         Some("attachment") => {
@@ -170,20 +235,26 @@ fn claude(log: &mut Log, r: &Value, day: &str) {
                     }
                 }
                 Some("deferred_tools_delta") => {
-                    let mut now: BTreeMap<String, (usize, usize)> = BTreeMap::new();
+                    let mut now: BTreeMap<String, Server> = BTreeMap::new();
                     for name in strings(&a["addedNames"]) {
+                        // A name can carry a hint after a colon.
+                        let name = name.split(": ").next().unwrap_or(name);
                         if let Some(s) = server(name) {
                             let entry = now.entry(s.to_owned()).or_default();
-                            entry.0 += 1;
-                            entry.1 += name.chars().count() + 1
+                            entry.tools += 1;
+                            entry.size += name.chars().count() + 1;
+                            let tool = &name["mcp__".len() + s.len()..];
+                            let hash = u64::from_str_radix(&key(tool), 16).unwrap_or(0);
+                            entry.mark.push((hash >> 32) as u32)
                         }
                     }
                     // The list is sent again after a compaction; the longest one counts.
-                    for (name, (tools, size)) in now {
-                        let entry = log.servers.entry(name).or_default();
-                        if tools > entry.0 {
-                            entry.1 = entry.1.max(size);
-                            entry.0 = tools
+                    for (name, mut one) in now {
+                        one.mark.sort_unstable();
+                        one.mark.truncate(MARK);
+                        let known = log.servers.entry(name).or_default();
+                        if one.tools > known.tools {
+                            *known = one
                         }
                     }
                 }
@@ -199,7 +270,8 @@ fn claude(log: &mut Log, r: &Value, day: &str) {
                                 }
                             })
                             .collect();
-                        log.servers.entry(format!("{name}\0")).or_default().1 = text.chars().count()
+                        log.servers.entry(format!("{name}\0")).or_default().size =
+                            text.chars().count()
                     }
                 }
                 _ => {}
@@ -208,12 +280,13 @@ fn claude(log: &mut Log, r: &Value, day: &str) {
         _ => {}
     }
 }
-fn codex(log: &mut Log, r: &Value, day: &str) {
+fn codex(log: &mut Log, r: &Value, at: At) {
     let p = &r["payload"];
     if r["type"] == "session_meta" {
         // Sub-agents and the automatic reviewer name another source than the user.
         log.helper = p["source"].get("subagent").is_some()
-            || p["thread_source"].as_str().is_some_and(|s| s != "user");
+            || p["thread_source"].as_str().is_some_and(|s| s != "user")
+            || p["parent_thread_id"].is_string();
         return;
     }
     if r["type"] == "world_state" {
@@ -221,32 +294,39 @@ fn codex(log: &mut Log, r: &Value, day: &str) {
         for (name, about) in tools.as_object().into_iter().flatten() {
             if let Some(name) = name.strip_prefix("mcp__") {
                 let size = name.len() + about.as_str().map_or(0, |a| a.chars().count());
-                log.servers.insert(name.to_owned(), (0, size));
+                let one = Server {
+                    size,
+                    ..Server::default()
+                };
+                log.servers.insert(name.to_owned(), one);
             }
         }
         return;
     }
     match p["type"].as_str() {
-        Some("token_count") if log.start == 0 => {
-            log.start = number(&p["info"]["last_token_usage"], &["input_tokens"])
-        }
+        Some("token_count") => log.request(
+            number(&p["info"]["last_token_usage"], &["input_tokens"]),
+            at,
+        ),
         Some("item_completed") => {
             let item = &p["item"];
+            let id = item["id"].as_str().unwrap_or("");
+            let at = At { id, ..at };
             match item["type"].as_str() {
                 Some("McpToolCall") => {
                     log.items = true;
                     let name = item["server"].as_str().unwrap_or("");
                     // Apps share one server; the app is the part before the dot.
                     match item["tool"].as_str().and_then(|t| t.split_once('.')) {
-                        Some((app, _)) => log.server(&format!("{name}__{app}"), day),
-                        None => log.server(name, day),
+                        Some((app, _)) => log.server(&format!("{name}__{app}"), at),
+                        None => log.server(name, at),
                     }
                 }
                 Some("CommandExecution") => {
                     log.items = true;
                     let text: Vec<_> = strings(&item["command"]).collect();
-                    for s in opened(&text.join(" ")) {
-                        log.skill(s, day)
+                    for s in shown(&text.join(" ")) {
+                        log.skill(s, at)
                     }
                 }
                 _ => {}
@@ -254,9 +334,11 @@ fn codex(log: &mut Log, r: &Value, day: &str) {
         }
         Some("function_call" | "custom_tool_call" | "local_shell_call") => {
             let raw = log.raw.get_or_insert_default();
+            let id = p["call_id"].as_str().unwrap_or("");
+            let at = At { id, ..at };
             for name in ["namespace", "name"] {
                 if let Some(s) = p[name].as_str().and_then(|n| n.strip_prefix("mcp__")) {
-                    raw.server(s.split_once("__").map_or(s, |s| s.0), day);
+                    raw.server(s.split_once("__").map_or(s, |s| s.0), at);
                     return;
                 }
             }
@@ -268,8 +350,8 @@ fn codex(log: &mut Log, r: &Value, day: &str) {
                 };
                 // A patch can hold the path of a skill without anyone reading it.
                 if !text.contains("apply_patch") && p["name"] != "apply_patch" {
-                    for s in opened(&text) {
-                        raw.skill(s, day)
+                    for s in shown(&text) {
+                        raw.skill(s, at)
                     }
                 }
             }
@@ -288,18 +370,19 @@ fn codex(log: &mut Log, r: &Value, day: &str) {
         _ => {}
     }
 }
-fn antigravity(log: &mut Log, r: &Value, day: &str) {
-    if log.start == 0 {
-        log.start = number(r, &["input_tokens", "cache_read_tokens"])
-    }
+fn antigravity(log: &mut Log, r: &Value, at: At) {
+    log.request(number(r, &["input_tokens", "cache_read_tokens"]), at);
     for call in r["tool_calls"].as_array().into_iter().flatten() {
         let args = &call["args"];
         match call["name"].as_str() {
-            Some("call_mcp_tool") => log.server(args["server_name"].as_str().unwrap_or(""), day),
+            Some("call_mcp_tool") => {
+                let name = args["ServerName"].as_str().or(args["server_name"].as_str());
+                log.server(name.unwrap_or(""), at)
+            }
             Some("read_file" | "view_file") => {
                 for part in ["Path", "AbsolutePath"] {
                     for s in opened(args[part].as_str().unwrap_or("")) {
-                        log.skill(s, day)
+                        log.skill(s, at)
                     }
                 }
             }
@@ -335,13 +418,15 @@ fn read(path: &Path, agent: &str, size: u64, time: u64) -> Option<Log> {
         let Ok(r) = serde_json::from_slice::<Value>(&line) else {
             continue;
         };
-        let day = r["timestamp"].as_str().or(r["created_at"].as_str());
-        let day = day.and_then(|t| t.get(..10));
-        let day = day.unwrap_or("");
+        let time = r["timestamp"].as_str().or(r["created_at"].as_str());
+        let at = At {
+            time: time.unwrap_or(""),
+            id: "",
+        };
         match agent {
-            "claude" => claude(&mut log, &r, day),
-            "codex" => codex(&mut log, &r, day),
-            _ => antigravity(&mut log, &r, day),
+            "claude" => claude(&mut log, &r, at),
+            "codex" => codex(&mut log, &r, at),
+            _ => antigravity(&mut log, &r, at),
         }
     }
     if let (Some(raw), false) = (log.raw.take(), log.items) {
@@ -351,12 +436,12 @@ fn read(path: &Path, agent: &str, size: u64, time: u64) -> Option<Log> {
     let notes: Vec<_> = log
         .servers
         .iter()
-        .filter_map(|(n, v)| Some((n.strip_suffix('\0')?.to_owned(), v.1)))
+        .filter_map(|(n, v)| Some((n.strip_suffix('\0')?.to_owned(), v.size)))
         .collect();
     log.servers.retain(|n, _| !n.ends_with('\0'));
     for (name, size) in notes {
         if let Some(s) = log.servers.get_mut(&name) {
-            s.1 += size
+            s.size += size
         }
     }
     Some(log)
@@ -492,122 +577,213 @@ fn collect(from: u64) -> (Logs, usize, usize) {
     }
     (logs, new, packed)
 }
-/// The name without its plugin: a skill opened by path has no plugin in its name.
-fn short(name: &str) -> &str {
-    name.rsplit(':').next().unwrap_or(name)
+/// The name without its plugin and its spelling, for a skill that moved or was opened by path.
+fn short(name: &str) -> String {
+    let name = name.rsplit(':').next().unwrap_or(name).to_lowercase();
+    name.replace(['.', '_'], "-")
 }
 fn tokens(characters: usize) -> usize {
     characters.div_ceil(4)
+}
+/// The date a number of days after 1970-01-01.
+fn date(days: u64) -> String {
+    let z = days + 719_468;
+    let (era, doe) = (z / 146_097, z % 146_097);
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = yoe + era * 400 + u64::from(month <= 2);
+    format!("{year:04}-{month:02}-{:02}", doy - (153 * mp + 2) / 5 + 1)
+}
+fn random(name: &str) -> bool {
+    name.len() == 36 && name.matches('-').count() == 4
+}
+/// Every server name -> the name it is reported under.
+fn aliases(logs: &[&Log]) -> BTreeMap<String, String> {
+    let mut marks: BTreeMap<&str, &Server> = BTreeMap::new();
+    for (name, one) in logs.iter().flat_map(|l| &l.servers) {
+        let known = marks.entry(name).or_insert(one);
+        if one.tools > known.tools {
+            *known = one
+        }
+    }
+    let mut names: Vec<&str> = marks.keys().copied().collect();
+    let used = logs.iter().flat_map(|l| &l.used_servers);
+    names.extend(
+        used.map(|u| u.0.as_str())
+            .filter(|n| !marks.contains_key(n)),
+    );
+    // Plain names first: they are the ones a person knows.
+    names.sort_by_key(|n| (random(n), n.starts_with("claude_ai_"), *n));
+    names.dedup();
+    let mut found: BTreeMap<String, String> = BTreeMap::new();
+    let mut heads: Vec<(&str, &str)> = Vec::new();
+    for name in names {
+        let plain = name.strip_prefix("claude_ai_").unwrap_or(name);
+        let same = |head: &&(&str, &str)| {
+            head.1 == plain
+                || match (marks.get(head.0), marks.get(name)) {
+                    (Some(a), Some(b)) if a.mark.len() > 1 && b.mark.len() > 1 => {
+                        let both = a.mark.iter().filter(|m| b.mark.contains(m)).count();
+                        both * 2 > a.mark.len().max(b.mark.len())
+                    }
+                    _ => false,
+                }
+        };
+        let head = heads.iter().find(same).map(|h| h.1);
+        if head.is_none() {
+            heads.push((name, plain))
+        }
+        found.insert(name.to_owned(), head.unwrap_or(plain).to_owned());
+    }
+    found
 }
 #[derive(Default)]
 struct Offer {
     sessions: usize,
     size: usize,
     tools: usize,
-    newest: u64,
+    seen: String,
+    names: Vec<String>,
     uses: usize,
     last: String,
 }
 impl Offer {
     fn seen(&mut self, log: &Log, tools: usize, size: usize) {
         self.sessions += 1;
-        if log.time >= self.newest {
-            (self.newest, self.tools, self.size) = (log.time, tools, size)
+        if log.last >= self.seen {
+            (self.seen, self.tools, self.size) = (log.last.clone(), tools, size)
         }
     }
-    fn used(&mut self, (times, last): &(usize, String)) {
-        self.uses += times;
-        if *last > self.last {
-            self.last = last.clone()
+    fn used(&mut self, day: &str) {
+        self.uses += 1;
+        if day > self.last.as_str() {
+            self.last = day.to_owned()
         }
     }
 }
-fn used(offers: &BTreeMap<String, Offer>) -> Value {
+type Offers = BTreeMap<String, Offer>;
+fn used(offers: &Offers) -> Value {
     let mut list: Vec<_> = offers.iter().filter(|o| o.1.uses > 0).collect();
     list.sort_by_key(|o| std::cmp::Reverse(o.1.uses));
     list.iter()
         .map(|(n, o)| json!({"name":n,"uses":o.uses,"last":o.last}))
         .collect()
 }
-fn report(agent: &str, logs: &[&Log]) -> Value {
-    let (mut skills, mut servers) = (BTreeMap::new(), BTreeMap::new());
-    let mut starts = Vec::new();
-    for log in logs.iter().filter(|l| !l.helper) {
-        if log.start > 0 {
-            starts.push((log.time, log.start))
-        }
+fn report(agent: &str, logs: &[&Log], from: &str, recent: &str) -> Value {
+    let (mut skills, mut servers) = (Offers::new(), Offers::new());
+    let names = aliases(logs);
+    let sessions: Vec<_> = logs
+        .iter()
+        .filter(|l| !l.helper && l.start > 0 && l.last.as_str() >= from)
+        .collect();
+    for log in &sessions {
         for (name, size) in &log.skills {
-            let offer: &mut Offer = skills.entry(name.clone()).or_default();
+            let offer = skills.entry(name.clone()).or_default();
             offer.seen(log, 0, *size)
         }
-        for (name, (tools, size)) in &log.servers {
-            let offer: &mut Offer = servers.entry(name.clone()).or_default();
-            offer.seen(log, *tools, *size)
-        }
-    }
-    for log in logs {
-        for (name, uses) in &log.used_skills {
-            if let Some(offer) = skills.get_mut(name) {
-                offer.used(uses)
-            } else {
-                for (_, offer) in skills.iter_mut().filter(|s| short(s.0) == name) {
-                    offer.used(uses)
-                }
+        for (name, one) in &log.servers {
+            let offer = servers.entry(names[name].clone()).or_default();
+            offer.seen(log, one.tools, one.size);
+            if !offer.names.contains(name) {
+                offer.names.push(name.clone())
             }
         }
-        for (name, uses) in &log.used_servers {
-            servers.entry(name.clone()).or_default().used(uses)
+    }
+    // A continued or copied session repeats the earlier calls.
+    let mut counted = BTreeSet::new();
+    let mut fresh = |u: &Use| u.1.as_str() >= from && (u.2 == 0 || counted.insert(u.2));
+    let mut used_names = BTreeSet::new();
+    for log in logs {
+        for (name, day, _) in log.used_skills.iter().filter(|u| fresh(u)) {
+            // What the session itself was offered decides; an unknown name can be a /command.
+            let offered =
+                log.skills.contains_key(name) || log.skills.is_empty() && skills.contains_key(name);
+            let mut hit = false;
+            for (n, offer) in &mut skills {
+                if n == name || !offered && short(n) == short(name) {
+                    offer.used(day);
+                    hit = true
+                }
+            }
+            if hit || offered {
+                used_names.insert(short(name));
+            }
+        }
+        for (name, day, _) in log.used_servers.iter().filter(|u| fresh(u)) {
+            servers.entry(names[name].clone()).or_default().used(day)
         }
     }
-    let latest = starts.iter().max().map(|s| s.1);
-    let mut sizes: Vec<_> = starts.iter().map(|s| s.1).collect();
-    sizes.sort_unstable();
+    let idle = |o: &Offer| o.uses == 0 && o.seen.as_str() >= recent;
+    let mut starts: Vec<_> = sessions
+        .iter()
+        .filter(|l| l.first.as_str() >= from)
+        .collect();
+    starts.sort_by_key(|l| &l.first);
+    let latest = starts.last().map(|l| l.start);
+    let median = |mut list: Vec<u64>| {
+        list.sort_unstable();
+        list.get(list.len() / 2).copied()
+    };
+    let waste = sessions
+        .iter()
+        .filter(|l| l.last.as_str() >= recent)
+        .map(|l| {
+            let a = l.skills.iter().filter(|s| idle(&skills[s.0])).map(|s| *s.1);
+            let b = l.servers.iter().filter(|s| idle(&servers[&names[s.0]]));
+            tokens(a.chain(b.map(|s| s.1.size)).sum()) as u64
+        });
     // Skills come in plugins, and a plugin is what a person turns off.
     let mut groups: BTreeMap<&str, Vec<(&str, &Offer)>> = BTreeMap::new();
-    for (name, offer) in &skills {
+    for (name, offer) in skills.iter().filter(|s| s.1.uses > 0 || idle(s.1)) {
         let group = name.split_once(':').map_or("", |n| n.0);
         groups.entry(group).or_default().push((name, offer))
     }
-    let (mut plugins, mut single) = (Vec::new(), Vec::new());
+    let (mut plugins, mut single, mut twins) = (Vec::new(), Vec::new(), Vec::new());
     for (group, members) in groups {
-        let size = |list: &[(&str, &Offer)]| tokens(list.iter().map(|m| m.1.size).sum());
+        let twin = |name: &str| used_names.contains(&short(name));
         if !group.is_empty() && members.iter().all(|m| m.1.uses == 0) {
-            plugins.push((
-                size(&members),
-                json!({"plugin":group,"skills":members.len(),"tokens":size(&members)}),
-            ))
+            let size = tokens(members.iter().map(|m| m.1.size).sum());
+            let mut one = json!({"plugin":group,"skills":members.len(),"tokens":size});
+            let same: Vec<_> = members.iter().map(|m| m.0).filter(|n| twin(n)).collect();
+            if !same.is_empty() {
+                one["sameNameUsed"] = json!(same)
+            }
+            plugins.push((size, one))
         } else {
-            for m in members.into_iter().filter(|m| m.1.uses == 0) {
-                single.push((size(&[m]), json!(m.0)))
+            for (name, offer) in members.into_iter().filter(|m| m.1.uses == 0) {
+                if twin(name) {
+                    twins.push(name)
+                } else {
+                    single.push((tokens(offer.size), json!(name)))
+                }
             }
         }
     }
-    let mut idle: Vec<_> = servers
+    let mut unused: Vec<_> = servers
         .iter()
-        .filter(|s| s.1.uses == 0)
+        .filter(|s| idle(s.1))
         .map(|(n, o)| {
-            (
-                tokens(o.size),
-                json!({"server":n,"tools":o.tools,"tokens":tokens(o.size),"sessions":o.sessions}),
-            )
+            let size = tokens(o.size);
+            let mut one = json!({"server":n,"tools":o.tools,"tokens":size,"sessions":o.sessions});
+            if o.names.len() > 1 {
+                one["alsoNamed"] = o.names.iter().filter(|x| *x != n).cloned().collect()
+            }
+            (size, one)
         })
         .collect();
-    let sum = |list: &[(usize, Value)]| list.iter().map(|l| l.0).sum::<usize>();
-    let waste = sum(&plugins) + sum(&single) + sum(&idle);
-    let single_tokens = sum(&single);
-    for list in [&mut plugins, &mut single, &mut idle] {
+    let single_tokens: usize = single.iter().map(|l| l.0).sum();
+    for list in [&mut plugins, &mut single, &mut unused] {
         list.sort_by_key(|l| std::cmp::Reverse(l.0))
     }
     let values = |list: Vec<(usize, Value)>| list.into_iter().map(|l| l.1).collect::<Value>();
     json!({
         "agent":agent,
-        "sessions":logs
-            .iter()
-            .filter(|l| !l.helper && (l.start > 0 || !l.skills.is_empty()))
-            .count(),
-        "startTokens":{"median":sizes.get(sizes.len() / 2),"latest":latest},
-        "neverUsedTokens":waste,
-        "neverUsed":{"servers":values(idle),"plugins":values(plugins),"skills":values(single),"skillsTokens":single_tokens},
+        "sessions":sessions.len(),
+        "startTokens":{"median":median(starts.iter().map(|l| l.start).collect()),"latest":latest},
+        "neverUsedTokens":median(waste.collect()),
+        "neverUsed":{"servers":values(unused),"plugins":values(plugins),"skills":values(single),"skillsTokens":single_tokens,"sameNameUsed":twins},
         "used":{"servers":used(&servers),"skills":used(&skills)},
     })
 }
@@ -634,7 +810,10 @@ pub fn run(args: &[String]) -> Result<Value> {
         }
     }
     let now = SystemTime::now().duration_since(UNIX_EPOCH);
-    let from = now.map_or(0, |n| n.as_secs()).saturating_sub(days * DAY);
+    let now = now.map_or(0, |n| n.as_secs());
+    let from = now.saturating_sub(days * DAY);
+    let first = date(from / DAY);
+    let recent = date(now.saturating_sub(days.min(RECENT) * DAY) / DAY);
     let (mut logs, new, packed) = collect(from);
     let here = logs.len();
     if let Some(folder) = shared {
@@ -659,7 +838,7 @@ pub fn run(args: &[String]) -> Result<Value> {
         .iter()
         .filter_map(|agent| {
             let own: Vec<_> = logs.values().filter(|l| l.agent == *agent).collect();
-            (!own.is_empty()).then(|| report(agent, &own))
+            (!own.is_empty()).then(|| report(agent, &own, &first, &recent))
         })
         .collect();
     Ok(json!({

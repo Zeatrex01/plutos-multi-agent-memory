@@ -34,8 +34,43 @@ fn log(home: &Path, file: &str, lines: &[Value]) {
     let text: String = lines.iter().map(|l| format!("{l}\n")).collect();
     fs::write(path, text).unwrap();
 }
+/// A date a number of days ago; fixed dates would leave the counted days with time.
+fn day(ago: u64) -> String {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap();
+    let mut left = now.as_secs() / 86_400 - ago;
+    let mut year = 1970;
+    loop {
+        let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+        let long = [
+            31,
+            28 + u64::from(leap),
+            31,
+            30,
+            31,
+            30,
+            31,
+            31,
+            30,
+            31,
+            30,
+            31,
+        ];
+        for (month, days) in long.iter().enumerate() {
+            if left < *days {
+                return format!("{year:04}-{:02}-{:02}", month + 1, left + 1);
+            }
+            left -= days;
+        }
+        year += 1;
+    }
+}
+fn time(ago: u64) -> String {
+    format!("{}T10:00:00Z", day(ago))
+}
 fn call(name: &str, input: Value) -> Value {
-    json!({"type":"assistant","timestamp":"2026-12-20T10:00:00Z","message":{
+    json!({"type":"assistant","timestamp":time(3),"message":{
         "usage":{"input_tokens":10,"cache_creation_input_tokens":900,"cache_read_input_tokens":90},
         "content":[{"type":"text","text":"private words"},{"type":"tool_use","name":name,"input":input}]}})
 }
@@ -89,7 +124,7 @@ fn what_is_offered_but_never_used_is_listed() {
     // The helper's call counts too.
     assert_eq!(
         agent["used"]["servers"],
-        json!([{"name":"Mail","uses":2,"last":"2026-12-20"}])
+        json!([{"name":"Mail","uses":2,"last":day(3)}])
     );
     let used = agent["used"]["skills"].to_string();
     assert!(
@@ -170,7 +205,7 @@ fn damaged_logs_and_wrong_options_do_no_harm() {
 }
 
 fn event(kind: &str, payload: Value) -> Value {
-    json!({"timestamp":"2026-12-21T10:00:00Z","type":kind,"payload":payload})
+    json!({"timestamp":time(2),"type":kind,"payload":payload})
 }
 fn codex(home: &Path, file: &str, source: &str, rest: &[Value]) {
     let mut lines = vec![
@@ -271,13 +306,13 @@ fn antigravity_is_compared_with_its_skill_folder() {
         fs::create_dir_all(&dir).unwrap();
         fs::write(dir.join("SKILL.md"), "---\ndescription: Does it\n---\n").unwrap();
     }
-    let step = |calls: Value| json!({"created_at":"2026-12-21T10:00:00Z","type":"MODEL","input_tokens":30000,"tool_calls":calls});
+    let step = |calls: Value| json!({"created_at":time(2),"type":"MODEL","input_tokens":30000,"tool_calls":calls});
     let lines = [
         step(
             json!([{"name":"view_file","args":{"AbsolutePath":"C:\\Users\\me\\skills\\used-one\\SKILL.md"}}]),
         ),
         step(json!([{"name":"write_file","args":{"Path":"/skills/idle-one/SKILL.md"}}])),
-        step(json!([{"name":"call_mcp_tool","args":{"server_name":"plutos","tool_name":"x"}}])),
+        step(json!([{"name":"call_mcp_tool","args":{"ServerName":"plutos","ToolName":"x"}}])),
     ];
     for file in ["transcript_full.jsonl", "chunks/transcript_full.jsonl"] {
         let at = ".gemini/antigravity-cli/brain/u-1/.system_generated/logs";
@@ -290,5 +325,131 @@ fn antigravity_is_compared_with_its_skill_folder() {
     assert_eq!(agent["neverUsed"]["skills"], json!(["idle-one"]), "{all}");
     assert_eq!(agent["used"]["skills"][0]["name"], "used-one");
     assert_eq!(agent["used"]["servers"][0]["name"], "plutos");
+    fs::remove_dir_all(home).unwrap();
+}
+
+/// The same call on another day and with its own ID.
+fn made(name: &str, input: Value, ago: u64, id: &str) -> Value {
+    let mut line = call(name, input);
+    line["timestamp"] = json!(time(ago));
+    line["message"]["content"][1]["id"] = json!(id);
+    line
+}
+fn uses(all: &Value, kind: &str, name: &str) -> u64 {
+    let list = all["agents"][0]["used"][kind].as_array().unwrap();
+    let one = list.iter().find(|u| u["name"] == name);
+    one.map_or(0, |u| u["uses"].as_u64().unwrap())
+}
+fn never(all: &Value, kind: &str, part: &str) -> Vec<String> {
+    let list = all["agents"][0]["neverUsed"][kind].as_array().unwrap();
+    list.iter()
+        .map(|one| one[part].as_str().or(one.as_str()).unwrap().to_owned())
+        .collect()
+}
+
+#[test]
+fn the_day_of_a_call_counts_and_not_the_date_of_the_file() {
+    let home = folder("days");
+    let mut old = offers().to_vec();
+    old.push(made("mcp__Mail__send", json!({}), 90, "a"));
+    log(&home, ".claude/projects/p/old.jsonl", &old);
+    let mut long = offers().to_vec();
+    long.push(made("mcp__Mail__send", json!({}), 90, "b"));
+    long.push(made("mcp__Big_Shop__buy", json!({}), 1, "c"));
+    log(&home, ".claude/projects/p/long.jsonl", &long);
+    let all = usage(&home, &[]);
+    assert_eq!(all["agents"][0]["sessions"], 1, "{all}");
+    assert_eq!(uses(&all, "servers", "Mail"), 0, "{all}");
+    assert_eq!(never(&all, "servers", "server"), ["Mail"]);
+    // The start of the long session lies before the counted days.
+    assert_eq!(all["agents"][0]["startTokens"]["median"], Value::Null);
+    let more = usage(&home, &["--days", "100"]);
+    assert_eq!(more["agents"][0]["sessions"], 2, "{more}");
+    assert_eq!(uses(&more, "servers", "Mail"), 2);
+    fs::remove_dir_all(home).unwrap();
+}
+
+#[test]
+fn a_copied_session_does_not_count_its_calls_twice() {
+    let home = folder("copied");
+    let mut lines = offers().to_vec();
+    lines.push(made("mcp__Mail__send", json!({}), 2, "a"));
+    lines.push(made("mcp__Mail__send", json!({}), 2, "b"));
+    log(&home, ".claude/projects/p/first.jsonl", &lines);
+    lines.push(made("mcp__Mail__send", json!({}), 1, "c"));
+    log(&home, ".claude/projects/p/resumed.jsonl", &lines);
+    let all = usage(&home, &[]);
+    assert_eq!(uses(&all, "servers", "Mail"), 3, "{all}");
+    fs::remove_dir_all(home).unwrap();
+}
+
+#[test]
+fn one_connector_with_two_names_is_one_server() {
+    let home = folder("names");
+    let id = "0a1b2c3d-1111-4222-8333-444455556666";
+    let offer = |servers: &[(&str, &[&str])]| {
+        let names: Vec<_> = servers
+            .iter()
+            .flat_map(|(s, tools)| tools.iter().map(move |t| format!("mcp__{s}__{t}")))
+            .collect();
+        json!({"type":"attachment","attachment":{"type":"deferred_tools_delta","addedNames":names}})
+    };
+    let voice = &["speak", "listen", "clone"][..];
+    let lines = [
+        offer(&[("claude_ai_Voice", voice), ("Post", &["get", "put"])]),
+        call("Read", json!({})),
+    ];
+    log(&home, ".claude/projects/p/a.jsonl", &lines);
+    let lines = [
+        offer(&[(id, voice)]),
+        made(&format!("mcp__{id}__speak"), json!({}), 1, "a"),
+    ];
+    log(&home, ".claude/projects/p/b.jsonl", &lines);
+    let all = usage(&home, &[]);
+    assert_eq!(uses(&all, "servers", "Voice"), 1, "{all}");
+    assert_eq!(never(&all, "servers", "server"), ["Post"], "{all}");
+    fs::remove_dir_all(home).unwrap();
+}
+
+#[test]
+fn a_skill_is_used_when_it_is_read_and_under_any_spelling() {
+    let home = folder("spelling");
+    let mut lines = vec![
+        json!({"type":"attachment","attachment":{"type":"skill_listing","content":
+        "- kit:plan: Plans\n- maker-v2-2: Makes\n- moved: Is copied\n- found: Is searched\n- written: Is written\n- shown: Is read"}}),
+    ];
+    for (n, command) in [
+        "cp skills/moved/SKILL.md backup/",
+        "grep -l x skills/found/SKILL.md; git add skills/found/SKILL.md",
+        "cat text > skills/written/SKILL.md",
+        "cd skills && sed -n 1,80p shown/SKILL.md",
+        "Get-Content \"C:\\old\\plan\\SKILL.md\"",
+    ]
+    .iter()
+    .enumerate()
+    {
+        let input = json!({"command":command});
+        lines.push(made("Bash", input, 1, &n.to_string()))
+    }
+    lines.push(made("Skill", json!({"skill":"maker-v2.2"}), 1, "s"));
+    log(&home, ".claude/projects/p/a.jsonl", &lines);
+    let all = usage(&home, &[]);
+    let mut idle = never(&all, "skills", "skill");
+    idle.sort();
+    assert_eq!(idle, ["found", "moved", "written"], "{all}");
+    for name in ["kit:plan", "maker-v2-2", "shown"] {
+        assert_eq!(uses(&all, "skills", name), 1, "{name}: {all}");
+    }
+    fs::remove_dir_all(home).unwrap();
+}
+
+#[test]
+fn a_session_without_a_request_is_no_session() {
+    let home = folder("empty");
+    claude(&home);
+    let mut line = call("Read", json!({}));
+    line["message"]["usage"] = json!({"input_tokens":0});
+    log(&home, ".claude/projects/p/synthetic.jsonl", &[line]);
+    assert_eq!(usage(&home, &[])["agents"][0]["sessions"], 1);
     fs::remove_dir_all(home).unwrap();
 }
