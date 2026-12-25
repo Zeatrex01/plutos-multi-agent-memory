@@ -142,7 +142,7 @@ fn a_log_is_read_again_only_when_it_changed() {
     let second = usage(&home, &[]);
     assert_eq!(
         second["logs"],
-        json!({"here":2,"newlyRead":0,"fromOthers":0,"compressedSkipped":0})
+        json!({"here":2,"newlyRead":0,"fromOthers":0,"unreadable":0})
     );
     let mut lines = offers().to_vec();
     lines.push(call("mcp__Big_Shop__buy", json!({})));
@@ -282,7 +282,7 @@ fn codex_calls_count_once_and_helpers_are_no_sessions() {
     assert_eq!(agent["agent"], "codex", "{all}");
     assert_eq!(agent["sessions"], 2, "{all}");
     assert_eq!(agent["startTokens"]["median"], 21900);
-    assert_eq!(all["logs"]["compressedSkipped"], 1);
+    assert_eq!(all["logs"]["unreadable"], 1);
     assert_eq!(agent["neverUsed"]["skills"], json!(["old"]), "{all}");
     assert_eq!(agent["neverUsed"]["servers"][0]["server"], "deja");
     assert_eq!(agent["neverUsed"]["servers"].as_array().unwrap().len(), 1);
@@ -451,5 +451,66 @@ fn a_session_without_a_request_is_no_session() {
     line["message"]["usage"] = json!({"input_tokens":0});
     log(&home, ".claude/projects/p/synthetic.jsonl", &[line]);
     assert_eq!(usage(&home, &[])["agents"][0]["sessions"], 1);
+    fs::remove_dir_all(home).unwrap();
+}
+
+#[test]
+fn a_compressed_log_counts_like_the_plain_one() {
+    let home = folder("packed");
+    let run = event(
+        "event_msg",
+        json!({"type":"item_completed","item":{"type":"CommandExecution","id":"i","command":
+            ["powershell.exe","-Command","python C:\\x\\skills\\imagegen\\scripts\\make.py; ls C:\\x\\skills\\old\\a"]}}),
+    );
+    codex(&home, "main", "user", &[run]);
+    let plain = home.join(".codex/sessions/2026/12/21/main.jsonl");
+    let before = usage(&home, &[]);
+    let text = fs::read(&plain).unwrap();
+    let small = ruzstd::encoding::compress_to_vec(
+        text.as_slice(),
+        ruzstd::encoding::CompressionLevel::Fastest,
+    );
+    fs::write(plain.with_extension("jsonl.zst"), small).unwrap();
+    fs::remove_file(plain).unwrap();
+    let after = usage(&home, &[]);
+    assert_eq!(after["logs"]["here"], 1, "{after}");
+    assert_eq!(after["agents"], before["agents"]);
+    assert_eq!(uses(&after, "skills", "imagegen"), 1, "{after}");
+    assert_eq!(uses(&after, "skills", "old"), 0, "{after}");
+    fs::remove_dir_all(home).unwrap();
+}
+
+#[test]
+fn a_helper_that_repeats_its_parent_stays_a_helper() {
+    let home = folder("fork");
+    let parent = event("session_meta", json!({"thread_source":"user"}));
+    codex(&home, "main", "user", &[]);
+    codex(&home, "sub", "subagent", &[parent]);
+    assert_eq!(usage(&home, &[])["agents"][0]["sessions"], 1);
+    fs::remove_dir_all(home).unwrap();
+}
+
+#[test]
+fn a_plugin_that_works_in_the_background_is_marked() {
+    let home = folder("hooks");
+    claude(&home);
+    let plugin = home.join(".claude/plugins/cache/market/idle/1.0");
+    assert_eq!(
+        usage(&home, &[])["agents"][0]["neverUsed"]["plugins"][0]["hooks"],
+        Value::Null
+    );
+    for (file, text) in [
+        (".claude-plugin/plugin.json", "{\"name\":\"idle\"}"),
+        ("hooks/hooks.json", "{}"),
+    ] {
+        let path = plugin.join(file);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, text).unwrap();
+    }
+    let all = usage(&home, &[]);
+    assert_eq!(
+        all["agents"][0]["neverUsed"]["plugins"][0]["hooks"], true,
+        "{all}"
+    );
     fs::remove_dir_all(home).unwrap();
 }

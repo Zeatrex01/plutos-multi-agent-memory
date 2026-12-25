@@ -16,14 +16,14 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-const VERSION: u32 = 2;
+const VERSION: u32 = 3;
 const GRAVITY: &str = "antigravity";
 const DAY: u64 = 86_400;
-/// A longer line is a pasted file or an image, never a list of names.
 /// How many hashes describe a server.
 const MARK: usize = 12;
 /// What no session was offered for this many days is gone already.
 const RECENT: u64 = 7;
+/// A longer line is a pasted file or an image, never a list of names.
 const MAX_LINE: u64 = 32_000_000;
 const MAX_SHARED: u64 = 64_000_000;
 /// Only lines that hold one of these are parsed.
@@ -140,7 +140,48 @@ fn opened(text: &str) -> Vec<&str> {
         })
         .collect()
 }
-/// The skills a shell command reads. Copying, searching or committing one is not using it.
+/// The skills whose folder a program runs from, such as `python .../skills/pdf/scripts/fill.py`.
+fn ran(command: &str) -> Vec<&str> {
+    const RUN: [&str; 7] = ["python", "python3", "node", "bash", "sh", "uv", "npx"];
+    const MOVE: [&str; 13] = [
+        "cp",
+        "mv",
+        "rm",
+        "ls",
+        "git",
+        "grep",
+        "rg",
+        "find",
+        "zip",
+        "tar",
+        "copy-item",
+        "remove-item",
+        "get-childitem",
+    ];
+    let words = |text: &str, list: &[&str]| {
+        let text = text.to_lowercase().replace(".exe", "");
+        text.split(|c: char| !(c.is_alphanumeric() || c == '-'))
+            .any(|w| list.contains(&w))
+    };
+    if !command.contains("skills") || !words(command, &RUN) {
+        return Vec::new();
+    }
+    command
+        .split(['\n', ';', '|', '&'])
+        .filter(|part| !words(part, &MOVE))
+        .flat_map(|part| part.split("skills").skip(1))
+        .filter_map(|rest| {
+            let path = rest.trim_start_matches(['/', '\\']);
+            let end = path.find(|c: char| !(c.is_alphanumeric() || "-_.".contains(c)))?;
+            // A file has to follow: the folder alone can be a working directory.
+            let inside = path[end..].trim_start_matches(['/', '\\', '"', '\'']);
+            (path.len() < rest.len() && end > 0 && end + inside.len() < path.len())
+                .then_some(&path[..end])
+        })
+        .collect()
+}
+/// The skills a shell command uses: it reads the text or runs a program of the skill. Copying,
+/// searching or committing one is not using it.
 fn shown(command: &str) -> Vec<&str> {
     const READ: [&str; 9] = [
         "cat",
@@ -164,6 +205,7 @@ fn shown(command: &str) -> Vec<&str> {
             !before.contains('>') && (words.any(|w| READ.contains(&w)) || before.contains("sed -n"))
         })
         .flat_map(opened)
+        .chain(ran(command))
         .collect()
 }
 /// `- name: description` lines -> name and length.
@@ -283,8 +325,9 @@ fn claude(log: &mut Log, r: &Value, at: At) {
 fn codex(log: &mut Log, r: &Value, at: At) {
     let p = &r["payload"];
     if r["type"] == "session_meta" {
-        // Sub-agents and the automatic reviewer name another source than the user.
-        log.helper = p["source"].get("subagent").is_some()
+        // Sub-agents and the automatic reviewer name another source than the user. The log of a
+        // sub-agent can repeat the start of its parent after its own.
+        log.helper |= p["source"].get("subagent").is_some()
             || p["thread_source"].as_str().is_some_and(|s| s != "user")
             || p["parent_thread_id"].is_string();
         return;
@@ -400,7 +443,13 @@ fn read(path: &Path, agent: &str, size: u64, time: u64) -> Option<Log> {
         ..Log::default()
     };
     let marks = MARKS.map(|m| memchr::memmem::Finder::new(m.as_bytes()));
-    let mut input = BufReader::with_capacity(1 << 18, fs::File::open(path).ok()?);
+    let mut file = BufReader::with_capacity(1 << 18, fs::File::open(path).ok()?);
+    let mut input: Box<dyn BufRead> = if path.extension().is_some_and(|x| x == "zst") {
+        let text = ruzstd::decoding::StreamingDecoder::new(&mut file).ok()?;
+        Box::new(BufReader::with_capacity(1 << 18, text))
+    } else {
+        Box::new(&mut file)
+    };
     let mut line = Vec::new();
     loop {
         line.clear();
@@ -472,6 +521,31 @@ fn walk(dir: &Path, depth: usize, files: &mut Vec<PathBuf>) {
         }
     }
 }
+/// The installed Claude Code plugins that run something at every session, used or not.
+fn hooked() -> BTreeSet<String> {
+    fn look(dir: &Path, depth: usize, found: &mut BTreeSet<String>) {
+        if let Ok(text) = fs::read(dir.join(".claude-plugin/plugin.json")) {
+            let about: Value = serde_json::from_slice(&text).unwrap_or_default();
+            if let Some(name) = about["name"].as_str()
+                && (!about["hooks"].is_null() || dir.join("hooks/hooks.json").is_file())
+            {
+                found.insert(name.to_owned());
+            }
+            return;
+        }
+        for e in fs::read_dir(dir).into_iter().flatten().flatten() {
+            if depth > 0 && e.file_type().is_ok_and(|t| t.is_dir()) {
+                look(&e.path(), depth - 1, found)
+            }
+        }
+    }
+    let mut found = BTreeSet::new();
+    look(&claude_home().join("plugins"), 4, &mut found);
+    found
+}
+fn claude_home() -> PathBuf {
+    env::var_os("CLAUDE_CONFIG_DIR").map_or_else(|| home().join(".claude"), PathBuf::from)
+}
 fn home() -> PathBuf {
     env::var_os("HOME")
         .or_else(|| env::var_os("USERPROFILE"))
@@ -485,10 +559,7 @@ fn homes() -> Vec<(&'static str, PathBuf)> {
     };
     let codex = at("CODEX_HOME", ".codex");
     vec![
-        (
-            "claude",
-            at("CLAUDE_CONFIG_DIR", ".claude").join("projects"),
-        ),
+        ("claude", claude_home().join("projects")),
         ("codex", codex.join("sessions")),
         ("codex", codex.join("archived_sessions")),
         (GRAVITY, home.join(".gemini/antigravity/brain")),
@@ -512,7 +583,7 @@ fn stored(path: &Path) -> Logs {
 fn collect(from: u64) -> (Logs, usize, usize) {
     let file = cache().map(|c| c.join("usage.json"));
     let mut known = file.as_deref().map(stored).unwrap_or_default();
-    let (mut logs, mut todo, mut packed) = (Logs::new(), Vec::new(), 0);
+    let (mut logs, mut todo, mut seen) = (Logs::new(), Vec::new(), BTreeSet::new());
     for (agent, root) in homes() {
         let mut files = Vec::new();
         walk(&root, 6, &mut files);
@@ -524,10 +595,6 @@ fn collect(from: u64) -> (Logs, usize, usize) {
             if time < from {
                 continue;
             }
-            if path.extension().is_some_and(|x| x == "zst") {
-                packed += 1;
-                continue;
-            }
             // The name of a log is unique; its folder says where the owner works, so it stays out.
             let mut own = path.as_path();
             if agent == GRAVITY {
@@ -536,7 +603,10 @@ fn collect(from: u64) -> (Logs, usize, usize) {
                 }
                 own = path.ancestors().nth(3).unwrap()
             }
-            let id = key(&own.file_name().unwrap().to_string_lossy());
+            let name = own.file_name().unwrap().to_string_lossy();
+            // Codex compresses a log later; it stays the same session.
+            let id = key(name.trim_end_matches(".zst"));
+            seen.insert(id.clone());
             match known.remove(&id) {
                 Some(log) if log.size == meta.len() && log.time == time => {
                     logs.insert(id, log);
@@ -566,6 +636,7 @@ fn collect(from: u64) -> (Logs, usize, usize) {
         }
     });
     let mut logs = done.into_inner().unwrap();
+    let failed = seen.len() - seen.iter().filter(|id| logs.contains_key(*id)).count();
     if let (true, Some(file)) = (new > 0 || !known.is_empty(), file) {
         // Older logs stay known, for a later question about more days.
         known.extend(logs.clone());
@@ -575,7 +646,7 @@ fn collect(from: u64) -> (Logs, usize, usize) {
     if let Some(log) = newest.max_by_key(|l| l.time) {
         log.skills = installed(&home().join(".gemini/config/skills"))
     }
-    (logs, new, packed)
+    (logs, new, failed)
 }
 /// The name without its plugin and its spelling, for a skill that moved or was opened by path.
 fn short(name: &str) -> String {
@@ -671,7 +742,7 @@ fn used(offers: &Offers) -> Value {
         .map(|(n, o)| json!({"name":n,"uses":o.uses,"last":o.last}))
         .collect()
 }
-fn report(agent: &str, logs: &[&Log], from: &str, recent: &str) -> Value {
+fn report(agent: &str, logs: &[&Log], from: &str, recent: &str, hooks: &BTreeSet<String>) -> Value {
     let (mut skills, mut servers) = (Offers::new(), Offers::new());
     let names = aliases(logs);
     let sessions: Vec<_> = logs
@@ -726,14 +797,18 @@ fn report(agent: &str, logs: &[&Log], from: &str, recent: &str) -> Value {
         list.sort_unstable();
         list.get(list.len() / 2).copied()
     };
-    let waste = sessions
-        .iter()
-        .filter(|l| l.last.as_str() >= recent)
-        .map(|l| {
-            let a = l.skills.iter().filter(|s| idle(&skills[s.0])).map(|s| *s.1);
-            let b = l.servers.iter().filter(|s| idle(&servers[&names[s.0]]));
-            tokens(a.chain(b.map(|s| s.1.size)).sum()) as u64
-        });
+    let carried = |l: &Log| {
+        let a = l.skills.iter().filter(|s| idle(&skills[s.0])).map(|s| *s.1);
+        let b = l.servers.iter().filter(|s| idle(&servers[&names[s.0]]));
+        tokens(a.chain(b.map(|s| s.1.size)).sum()) as u64
+    };
+    let current = sessions.iter().filter(|l| l.last.as_str() >= recent);
+    let waste = if agent == GRAVITY {
+        // Its list of skills hangs on the newest log alone.
+        current.map(|l| carried(l)).max()
+    } else {
+        median(current.map(|l| carried(l)).collect())
+    };
     // Skills come in plugins, and a plugin is what a person turns off.
     let mut groups: BTreeMap<&str, Vec<(&str, &Offer)>> = BTreeMap::new();
     for (name, offer) in skills.iter().filter(|s| s.1.uses > 0 || idle(s.1)) {
@@ -749,6 +824,9 @@ fn report(agent: &str, logs: &[&Log], from: &str, recent: &str) -> Value {
             let same: Vec<_> = members.iter().map(|m| m.0).filter(|n| twin(n)).collect();
             if !same.is_empty() {
                 one["sameNameUsed"] = json!(same)
+            }
+            if hooks.contains(group) {
+                one["hooks"] = json!(true)
             }
             plugins.push((size, one))
         } else {
@@ -782,7 +860,7 @@ fn report(agent: &str, logs: &[&Log], from: &str, recent: &str) -> Value {
         "agent":agent,
         "sessions":sessions.len(),
         "startTokens":{"median":median(starts.iter().map(|l| l.start).collect()),"latest":latest},
-        "neverUsedTokens":median(waste.collect()),
+        "neverUsedTokensPerSession":waste,
         "neverUsed":{"servers":values(unused),"plugins":values(plugins),"skills":values(single),"skillsTokens":single_tokens,"sameNameUsed":twins},
         "used":{"servers":used(&servers),"skills":used(&skills)},
     })
@@ -814,7 +892,7 @@ pub fn run(args: &[String]) -> Result<Value> {
     let from = now.saturating_sub(days * DAY);
     let first = date(from / DAY);
     let recent = date(now.saturating_sub(days.min(RECENT) * DAY) / DAY);
-    let (mut logs, new, packed) = collect(from);
+    let (mut logs, new, failed) = collect(from);
     let here = logs.len();
     if let Some(folder) = shared {
         // One file per computer. Its name is stable as long as its first log is.
@@ -834,17 +912,18 @@ pub fn run(args: &[String]) -> Result<Value> {
             }
         }
     }
+    let hooks = hooked();
     let agents: Vec<_> = ["claude", "codex", GRAVITY]
         .iter()
         .filter_map(|agent| {
             let own: Vec<_> = logs.values().filter(|l| l.agent == *agent).collect();
-            (!own.is_empty()).then(|| report(agent, &own, &first, &recent))
+            (!own.is_empty()).then(|| report(agent, &own, &first, &recent, &hooks))
         })
         .collect();
     Ok(json!({
         "days":days,
-        "logs":{"here":here,"newlyRead":new,"fromOthers":logs.len() - here,"compressedSkipped":packed},
+        "logs":{"here":here,"newlyRead":new,"fromOthers":logs.len() - here,"unreadable":failed},
         "agents":agents,
-        "note":"Tokens of single items are estimates (characters / 4). Never used means: not in these logs. A plugin can also bring agents, tools and hooks. Check scheduled jobs and other computers before you turn something off.",
+        "note":"Tokens of single items are estimates (characters / 4). Never used means: not in these logs. neverUsedTokensPerSession is what a typical recent session carried of it. A plugin marked with hooks works in the background although nobody calls it. Check scheduled jobs and other computers before you turn something off.",
     }))
 }

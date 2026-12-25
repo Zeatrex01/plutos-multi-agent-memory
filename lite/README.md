@@ -168,12 +168,15 @@ named when none of its skills was used. It turns nothing off.
   the same into the folder you name and adds what other computers left there, so choose a folder only you
   can read. A cloud session sees only its own log; run it there with the same folder to include it.
 - The size of the first request is what the agent recorded. Sizes of single items are estimates.
-- "Never used" means: not in these logs. A plugin can also bring tools, agents and hooks that this does not
+- "Never used" means: not in these logs. A plugin can also bring tools and agents that this does not
   count, and a job that runs elsewhere leaves no trace here.
 - Only what was still offered in the last seven days is listed as never used. A connector that appears under two
   names is counted once, and so is a call that a continued or copied session repeats.
 - A skill counts as used when it is called or its `SKILL.md` is read; copying or searching the file does not count.
-- Codex compresses older logs (`.zst`). Those are not read; `compressedSkipped` says how many there were.
+- `neverUsedTokensPerSession` is what a typical session of the last seven days carried of it. The lists hold everything
+  that was offered in any session, so their sum is larger.
+- A plugin marked `"hooks":true` runs something in the background although nobody calls it.
+- Logs that Codex has compressed (`.zst`) are read too; `unreadable` counts the damaged ones.
 - Antigravity does not record which skills it offered, so its use is compared with `~/.gemini/config/skills`. Of its
   tool servers only the used ones are listed.
 
