@@ -26,6 +26,7 @@ fn tokens(folded: &str) -> impl Iterator<Item = &str> {
 
 pub struct Words {
     stop: HashSet<&'static str>,
+    filler: HashSet<&'static str>,
     groups: Vec<Vec<&'static str>>,
     /// Groups that only a search in code uses.
     kin: Vec<Vec<&'static str>>,
@@ -81,6 +82,7 @@ pub fn words() -> &'static Words {
         let more: &'static str = Box::leak(extra().into_boxed_str());
         let mut words = Words {
             stop: HashSet::new(),
+            filler: HashSet::new(),
             groups: vec![],
             kin: vec![],
             mean: vec![],
@@ -98,6 +100,8 @@ pub fn words() -> &'static Words {
             let line = line.trim();
             if let Some(rest) = line.strip_prefix("stop ") {
                 words.stop.extend(rest.split_whitespace());
+            } else if let Some(rest) = line.strip_prefix("filler ") {
+                words.filler.extend(rest.split_whitespace());
             } else if let Some(rest) = line.strip_prefix("task ") {
                 words.task.extend(spaced(rest));
             } else if let Some(rest) = line.strip_prefix("retired ") {
@@ -175,6 +179,79 @@ impl Term {
             })
             .collect()
     }
+    /// A plural with a case or possessive suffix can be longer than the
+    /// usual prefix window (rapor + lar + ımız + ı). Keep this out of code
+    /// search and duplicate detection. Require a four-letter stem.
+    fn memory_weight(&self, token: &str) -> f64 {
+        if self.word.bytes().any(|b| b.is_ascii_digit()) {
+            return if token == self.word { 1.0 } else { 0.0 };
+        }
+        let weight = self.weight(token);
+        if weight >= 0.75
+            || self.word.as_bytes().get(..4) != token.as_bytes().get(..4)
+            || !self.word.is_ascii()
+            || !token.is_ascii()
+        {
+            return weight;
+        }
+        let shared = self
+            .word
+            .bytes()
+            .zip(token.bytes())
+            .take_while(|(a, b)| a == b)
+            .count();
+        if shared >= 4 {
+            let ending = |s: &str| {
+                let tail = s
+                    .strip_prefix("lar")
+                    .or_else(|| s.strip_prefix("ler"))
+                    .unwrap_or(s);
+                matches!(
+                    tail,
+                    "" | "i"
+                        | "u"
+                        | "in"
+                        | "un"
+                        | "ini"
+                        | "unu"
+                        | "inin"
+                        | "unun"
+                        | "inde"
+                        | "unda"
+                        | "si"
+                        | "su"
+                        | "miz"
+                        | "muz"
+                        | "mizi"
+                        | "muzu"
+                        | "imiz"
+                        | "umuz"
+                        | "imizi"
+                        | "umuzu"
+                        | "imizda"
+                        | "imizde"
+                )
+            };
+            let mut a = &self.word[shared..];
+            let mut b = &token[shared..];
+            if matches!(
+                (a.as_bytes().first(), b.as_bytes().first()),
+                (Some(b'p'), Some(b'b'))
+                    | (Some(b'b'), Some(b'p'))
+                    | (Some(b'k'), Some(b'g'))
+                    | (Some(b'g'), Some(b'k'))
+                    | (Some(b't'), Some(b'd'))
+                    | (Some(b'd'), Some(b't'))
+            ) {
+                a = &a[1..];
+                b = &b[1..];
+            }
+            if ending(a) && ending(b) {
+                return 0.8;
+            }
+        }
+        weight
+    }
     /// 1 for the same word, less for another ending, a compound or a related word.
     pub fn weight(&self, token: &str) -> f64 {
         if token == self.word {
@@ -251,16 +328,77 @@ impl Query {
     pub fn is_empty(&self) -> bool {
         self.0.is_empty()
     }
-    /// FTS5 expression that finds every row `best` could give a score to.
+    /// Score only the excerpt the agent would actually see. A unit or a
+    /// single common word is weak evidence, even on a strong FTS hit.
+    pub fn topic_score(&self, text: &str, focus: Option<&str>) -> usize {
+        let topic = |word: &str| word.chars().count() >= 3 && !words().filler.contains(word);
+        let folded = fold(text);
+        let words: Vec<_> = tokens(&folded).filter(|w| topic(w)).collect();
+        let mut seen = HashSet::new();
+        let mut adjacent = false;
+        let mut strong = false;
+        let mut previous = None;
+        let mut missing = 0;
+        for term in self.0.iter().filter(|t| topic(&t.word)) {
+            let current = words
+                .iter()
+                .enumerate()
+                .map(|(i, word)| (i, term.memory_weight(word)))
+                .filter(|(i, score)| *score > 0.0 && !seen.contains(i))
+                .max_by(|a, b| a.1.total_cmp(&b.1));
+            if let Some((pos, score)) = current {
+                strong |= score >= 0.75;
+                seen.insert(pos);
+                adjacent |= previous.is_some_and(|p| pos.abs_diff(p) == 1);
+                previous = Some(pos);
+            } else {
+                if focus == Some(term.word.as_str())
+                    || term.word.bytes().any(|b| b.is_ascii_digit())
+                {
+                    return 0;
+                }
+                missing += 1;
+                previous = None;
+            }
+        }
+        if strong && (seen.len() >= 3 || (seen.len() == 2 && (adjacent || missing == 0))) {
+            // A unit can break a tie, but cannot qualify a record by itself.
+            let unit = self.0.iter().any(|term| {
+                matches!(
+                    term.word.as_str(),
+                    "minutes" | "hours" | "days" | "dakika" | "saat" | "gun" | "lira" | "kez"
+                ) && tokens(&folded).any(|word| word == term.word)
+            });
+            2 * seen.len() + usize::from(unit)
+        } else {
+            0
+        }
+    }
+    /// Ordinary words allow endings. Numbers and mixed IDs must match exactly.
     pub fn candidates(&self) -> String {
         let mut parts: Vec<String> = vec![];
         for term in &self.0 {
+            // Keep numeric identifiers specific: four letters would expand
+            // every SKU or ticket number into its entire family.
+            if term.word.bytes().any(|b| b.is_ascii_digit()) {
+                parts.push(term.word.clone());
+                continue;
+            }
             parts.push(term.word.chars().take(4).collect());
             parts.extend(term.related.iter().map(|s| s.to_string()));
         }
         parts.sort();
         parts.dedup();
-        let quoted: Vec<_> = parts.iter().map(|p| format!("\"{p}\"*")).collect();
+        let quoted: Vec<_> = parts
+            .iter()
+            .map(|p| {
+                if p.bytes().any(|b| b.is_ascii_digit()) {
+                    format!("\"{p}\"")
+                } else {
+                    format!("\"{p}\"*")
+                }
+            })
+            .collect();
         quoted.join(" OR ")
     }
     /// Indexes of the best rows. `rows` holds (title, body); `total` is the size of the whole
@@ -277,7 +415,7 @@ impl Query {
                 for token in tokens(&fold(part)) {
                     length += 1.0;
                     if !known.contains_key(token) {
-                        let weights = self.0.iter().map(|t| t.weight(token)).collect();
+                        let weights = self.0.iter().map(|t| t.memory_weight(token)).collect();
                         known.insert(token.to_string(), weights);
                     }
                     for (i, w) in known[token].iter().enumerate() {

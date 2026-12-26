@@ -11,6 +11,7 @@ API key, no AI model.
 
 | What | Result |
 |---|---|
+| Automatic recall on 102 Turkish prompts with the Turkish vocabulary | **95/102** correct first hints, **0/40** false hints on controls ([test and limits](docs/EVIDENCE.md#automatic-recall-and-first-reads)) |
 | An agent works from a decision while another agent changes the memory | Claude Code and Codex each answered right in **10 of 10** real sessions: the decision they read was replaced in 8, an unrelated one in 2 |
 | Search in a memory of 19,000 records | **0.06 s**; the session hook adds 0.04 to 0.07 s to a message |
 | Finding the note that holds the answer (LongMemEval-S, 500 questions) | In the first five results for **96.8%** |
@@ -64,7 +65,9 @@ irm https://github.com/Zeatrex01/plutos-multi-agent-memory/releases/latest/downl
 Then run `plutos init` in your project folder. The installer checks the download against its SHA-256 sum,
 installs for your user only and changes no agent settings. Run the same command again to update: the program
 stays at one path, so PATH, MCP settings and hooks keep working
-([details](lite/README.md#install-and-update)). You can read it first:
+([details](lite/README.md#install-and-update)). For the Turkish vocabulary, set
+`PLUTOS_LANG=tr` in the installer's environment. [Connect any app using JSON or MCP](lite/README.md#call-from-an-application).
+You can read the installers first:
 [install.sh](lite/install.sh), [install.ps1](lite/install.ps1).
 
 ## A brain for you and all your AIs

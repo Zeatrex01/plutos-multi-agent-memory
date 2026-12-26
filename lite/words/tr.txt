@@ -51,6 +51,9 @@ cevrimdisi internetsiz offline
 cevrimici online
 guvenlik security
 yedek backup
+sifre parola password
+baglanti link
+gunluk gunde daily
 arama bul search find
 hafiza bellek memory
 yarim devam kaldi resume continue

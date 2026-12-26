@@ -107,6 +107,8 @@ Now "r-…": Deploys go out on Tuesdays, because Friday fixes waited all weekend
 
 Search compares words, not meaning, and uses no language model. It accepts word endings, Turkish letters
 typed in plain ASCII, and a small list of related English words ([src/words.txt](src/words.txt)).
+Memory searches match digit-bearing tokens in full, so `AB125` does not expand to `AB1251`.
+In vocabulary files, `filler` marks question words and units that cannot establish a topic by themselves.
 Results that share only a minor part of the query are left out, so an empty answer is possible; try other
 words then.
 
@@ -183,27 +185,65 @@ named when none of its skills was used. It turns nothing off.
 
 ## Connect an agent
 
+### Call from an application
+
+Use the CLI for one request or reuse a single MCP process for many requests. `init` prints a
+read-only server entry with absolute paths. Pass the argument array directly, including spaces
+or non-ASCII characters in folder names. No shell interpolation is needed.
+
+```python
+import json
+import subprocess
+from pathlib import Path
+
+root = str(Path.cwd().resolve())
+
+def plutos(*args):
+    result = subprocess.run(["plutos", *args], check=True, capture_output=True,
+                            encoding="utf-8", timeout=30)
+    return json.loads(result.stdout)
+
+# Once at setup. Merge this entry into the client's existing server list.
+server = plutos("init", root)["mcpServers"]["plutos"]
+# At query time. An empty list means no match. Check warning records separately.
+rows = plutos("recall", "--root", root, "upload limit")["matches"]
+```
+
+For a large external knowledge base, a generator can provide one snapshot at
+`docs/handoff/CONTEXT.json` in a fresh project. Use stable, unique IDs. A minimal example is
+
+```json
+{"claims":[{"id":"storage-limit","claim":"The upload limit is 27 MB."}]}
+```
+
+Write a complete snapshot atomically. Never overwrite somebody else's registry or put secrets in
+the file. Run `plutos init` once after provisioning to populate the local index. Normal agent writes
+still go to individual project files. No conversion of existing memory is required.
+
 ### MCP
 
 Copy the `mcpServers` block from `plutos init` into your client's MCP settings. `plutos mcp ROOT` offers
 nine read-only tools for that one folder. `plutos mcp-write ROOT` adds `plutos_remember` (with an optional
 `supersedes` ID) and `session_end`; use it for agents you trust to save.
 
-Claude Code: `claude mcp add plutos -- /path/to/plutos mcp-write /path/to/project`
+Claude Code: `claude mcp add plutos -- /path/to/plutos mcp /path/to/project`
 
 Codex, in `~/.codex/config.toml` or the project's `.codex/config.toml`:
 
 ```toml
 [mcp_servers.plutos]
 command = "/path/to/plutos"
-args = ["mcp-write", "/path/to/project"]
+args = ["mcp", "/path/to/project"]
 ```
 
 Read tools: `plutos_recall`, `plutos_show`, `session_start`, `plutos_memory_check`,
 `plutos_context_for_task`, `plutos_code_lookup`, `plutos_search`, `plutos_snippet`, `plutos_impact`. `plutos_recall` takes
 `"history": true` to search archived records and older summaries too. The
-server also sends the saving rules as its MCP instructions (under 512 characters), so an agent learns what
-is worth saving without any setup. Do not run this server beside the
+server sends instructions for the active access mode. The tool list includes MCP
+[annotations](https://modelcontextprotocol.io/specification/2025-11-25/schema#toolannotations)
+for local reads. Reads can maintain the index and reader marks. The explicit cache rebuild and
+both write operations are marked as mutations. Clients decide when approval is required.
+Do not run this server beside the
 PLUT_OS 0.6 server; some tool names are the same.
 
 ### Hook
@@ -225,6 +265,12 @@ work. It suits Codex and Claude Code, which send the same event fields. Register
 
 In Codex the same `hooks` object goes in `~/.codex/hooks.json`, or in `.codex/hooks.json` of a project you
 trust. Codex skips a new hook until you approve it: open `/hooks` (in the app, Settings, Hooks).
+
+Short English and Turkish questions can retrieve decisions even without a coding command.
+The hook checks the visible excerpt for at least two matching topic words and keeps up to two
+of the strongest hints. A question alone does not trigger code indexing. A prompt that also
+matches a project task can still include code context. For a very short query, use `plutos recall`
+directly. Automatic retrieval is lexical and may miss synonyms or a detail deep inside a record.
 
 At a normal start the hook stays silent. On any message it passes on a replaced decision this session read
 (see "Every agent stays current"). After the conversation is compacted, it returns the last session

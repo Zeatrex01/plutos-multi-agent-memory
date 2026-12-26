@@ -157,7 +157,21 @@ fn mcp_is_bound_to_one_root_and_recovers_from_bad_input() {
         .collect();
     assert_eq!(results[0]["error"]["code"], -32700);
     assert_eq!(results[1]["result"]["protocolVersion"], "2025-06-18");
-    assert_eq!(results[2]["result"]["tools"].as_array().unwrap().len(), 9);
+    let tools = results[2]["result"]["tools"].as_array().unwrap();
+    assert_eq!(tools.len(), 9);
+    for tool in tools {
+        assert_eq!(tool["annotations"]["openWorldHint"], false);
+        assert_eq!(
+            tool["annotations"]["readOnlyHint"],
+            tool["name"] != "plutos_memory_check"
+        );
+    }
+    assert!(
+        !results[1]["result"]["instructions"]
+            .as_str()
+            .unwrap()
+            .contains("plutos_remember")
+    );
     assert_eq!(results[3]["result"]["isError"], true);
     assert!(results[4].to_string().contains("file.ts"));
     fs::remove_dir_all(root).unwrap();

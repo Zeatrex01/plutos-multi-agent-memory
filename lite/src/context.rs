@@ -309,19 +309,14 @@ pub fn brief(g: &Graph, root: &Path, q: &str) -> Value {
     }
     let scope = scope(root, repo);
     let found = crate::memory::recall(scope, q, false, 3).and_then(|v| {
-        if v.is_empty()
-            && crate::rank::words()
-                .resume
-                .iter()
-                .any(|s| crate::rank::fold(q).contains(s))
-        {
+        if v.is_empty() && resume_requested(&crate::rank::fold(q)) {
             crate::memory::recall(scope, "", false, 1)
         } else {
             Ok(v)
         }
     });
     let warning = found.is_err();
-    let records:Vec<_>=found.unwrap_or_default().into_iter().map(|r|json!({"kind":r["kind"],"id":r["id"],"text":r["text"].as_str().unwrap_or("").chars().take(156).collect::<String>(),"verify":true})).collect();
+    let records: Vec<_> = found.unwrap_or_default().into_iter().map(hint).collect();
     let mut result = json!({"project":repo.file_name().unwrap_or_default().to_string_lossy(),"git":state,"scope":root.strip_prefix(repo).unwrap_or(root).to_string_lossy(),"paths":paths,"staticCandidates":edges,"unresolved":g.unresolved,"dynamic":g.dynamic,"partial":g.partial,"memoryHints":records,"memoryError":warning});
     if folder(&repo.join("docs"))
         && folder(&repo.join("docs/handoff"))
@@ -340,8 +335,104 @@ pub fn read(root: &Path, reader: &str, brief: &Value) {
         let _ = crate::memory::mark(scope(root, repository(root)), reader, shown);
     }
 }
+fn hint(r: Value) -> Value {
+    let text: String = r["text"].as_str().unwrap_or("").chars().take(156).collect();
+    json!({"kind":r["kind"],"id":r["id"],"text":text,"verify":true})
+}
+fn resume_requested(folded: &str) -> bool {
+    crate::rank::words()
+        .resume
+        .iter()
+        .any(|s| folded.contains(s))
+}
+/// Short questions and recall requests often have no project keyword.
+/// Match whole words so a substring in a name does not trigger a lookup.
+fn question(q: &str) -> bool {
+    let request = q.trim().trim_start_matches("please ");
+    request.ends_with('?')
+        || [
+            "check ", "show ", "look up ", "tell ", "what ", "which ", "how ", "where ",
+        ]
+        .iter()
+        .any(|prefix| request.starts_with(prefix))
+        || request.split(|c: char| !c.is_alphanumeric()).any(|word| {
+            matches!(
+                word,
+                "kac"
+                    | "kacti"
+                    | "nedir"
+                    | "neydi"
+                    | "ne"
+                    | "nerede"
+                    | "nasil"
+                    | "hangi"
+                    | "hangisi"
+                    | "goster"
+                    | "soyle"
+                    | "soyler"
+                    | "hatirlat"
+                    | "hatirlatsana"
+                    | "misin"
+                    | "musun"
+            )
+        })
+}
+/// In "kamera kayıt biçimi nedir?" the last noun before the question
+/// word distinguishes format from other camera settings.
+fn subject(q: &str) -> Option<&str> {
+    let mut head = Vec::new();
+    for word in q.split(|c: char| !c.is_alphanumeric()) {
+        if matches!(
+            word,
+            "kac" | "kacti" | "ne" | "nedir" | "neydi" | "hangi" | "hangisi"
+        ) {
+            return (head.len() >= 3).then(|| *head.last().unwrap());
+        }
+        if word.chars().count() >= 3
+            && !matches!(
+                word,
+                "icin" | "bir" | "bana" | "bizim" | "acaba" | "etmek" | "yapmak"
+            )
+        {
+            head.push(word);
+        }
+    }
+    None
+}
+fn filter_hints(hints: &mut Vec<Value>, folded: &str) {
+    let query = crate::rank::Query::new(folded);
+    let focus = subject(folded);
+    let resume = resume_requested(folded);
+    let scores: Vec<_> = hints
+        .iter()
+        .map(|r| {
+            if r["kind"] == "warning" || (resume && r["kind"] == "session") {
+                None
+            } else {
+                Some(query.topic_score(r["text"].as_str().unwrap_or(""), focus))
+            }
+        })
+        .collect();
+    let best = scores.iter().flatten().copied().max().unwrap_or(0);
+    let mut scores = scores.into_iter();
+    hints.retain(|_| {
+        scores
+            .next()
+            .unwrap()
+            .is_none_or(|score| score > 0 && score == best)
+    });
+    hints.truncate(2);
+}
+fn question_hints(memory: &Path, q: &str) -> Option<Value> {
+    let hints: Vec<_> = crate::memory::recall(memory, q, false, 5)
+        .ok()?
+        .into_iter()
+        .filter(|r| matches!(r["kind"].as_str(), Some("decision" | "claim")))
+        .map(hint)
+        .collect();
+    Some(json!({"memoryHints":hints}))
+}
 fn is_task(q: &str) -> bool {
-    let q = crate::rank::fold(q);
     crate::rank::words().task.iter().any(|s| q.contains(s))
 }
 /// Compaction can drop what the session knew, so the last summary and the newest decisions return.
@@ -433,16 +524,28 @@ pub fn hook(event: &Value) -> Result<Option<Value>> {
             json!({"hookSpecificOutput":{"hookEventName":"UserPromptSubmit","additionalContext":text}}),
         ))
     };
-    if !is_task(&q) {
-        return match changed {
-            Some(note) => reply(note),
-            None => Ok(None),
-        };
-    }
+    let folded = crate::rank::fold(&q);
+    let is_question = question(&folded);
+    let acknowledged = folded
+        .trim_end_matches(['.', '!', ' '])
+        .ends_with("icin tesekkurler");
+    let task = is_task(&folded) && !acknowledged;
     let mut g = Graph::default();
-    // Too many files for the code graph must not cost the session its memory.
-    g.partial = g.refresh(&root).is_err() || g.partial;
-    let data = brief(&g, &root, &q);
+    let mut data = if task {
+        // Too many files for the code graph must not cost the session its memory.
+        g.partial = g.refresh(&root).is_err() || g.partial;
+        brief(&g, &root, &q)
+    } else if is_question && let Some(data) = question_hints(&memory, &q) {
+        data
+    } else {
+        return changed.map_or(Ok(None), reply);
+    };
+    if is_question && let Some(hints) = data["memoryHints"].as_array_mut() {
+        filter_hints(hints, &folded);
+        if !task && hints.is_empty() {
+            return changed.map_or(Ok(None), reply);
+        }
+    }
     if let Some(reader) = &reader {
         read(&root, reader, &data)
     }
