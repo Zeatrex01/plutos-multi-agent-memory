@@ -180,3 +180,46 @@ fn the_brain_plugin_carries_the_recipe_word_for_word() {
     let copy = include_str!("../../plugins/plutos-brain/skills/plutos-brain/references/RECIPE.md");
     assert_eq!(copy.replace("\r\n", "\n"), recipe.replace("\r\n", "\n"));
 }
+
+#[test]
+fn bulk_index_preserves_order_errors_and_external_changes() {
+    let base = folder("bulk");
+    let root = base.join("project");
+    let dir = root.join(".plutos/brain");
+    fs::create_dir_all(&dir).unwrap();
+    let run = |args: &[&str]| ok(plutos(&root, &base.join("cache"), args));
+    for i in 0..320 {
+        let item = json!({"kind":"decision","id":format!("id{i}"),"text":format!("calibration token{i:04}")});
+        fs::write(dir.join(format!("{i:04}.json")), item.to_string()).unwrap();
+    }
+    fs::write(dir.join("bad.json"), "{").unwrap();
+    fs::write(
+        dir.join("replacement.json"),
+        json!({"id":"new","kind":"decision","text":"revised rule","supersedes":"id2"}).to_string(),
+    )
+    .unwrap();
+    let state = run(&["check"]);
+    assert_eq!(state["unreadable"].as_array().unwrap().len(), 1);
+    assert_eq!(state["records"], 320);
+    assert_eq!(run(&["recall", "token0319"])["matches"][0]["id"], "id319");
+    fs::remove_file(dir.join("0319.json")).unwrap();
+    assert!(
+        !run(&["recall", "token0319"])["matches"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|r| r["kind"] == "decision"),
+        "A removed identifier must not resolve to a neighboring number"
+    );
+    fs::write(
+        dir.join("0001.json"),
+        json!({"kind":"decision","id":"id1","text":"changedthreshold"}).to_string(),
+    )
+    .unwrap();
+    assert_eq!(
+        run(&["recall", "changedthreshold"])["matches"][0]["id"],
+        "id1"
+    );
+    assert_eq!(run(&["check"])["records"], 319);
+    fs::remove_dir_all(base).unwrap();
+}

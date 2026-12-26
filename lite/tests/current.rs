@@ -720,3 +720,132 @@ fn a_proposal_that_arrives_before_the_decision_or_names_an_unmarked_one_hides_no
     assert!(all.contains(&("g2".into(), "decision".into())), "{all:?}");
     assert!(!all.iter().any(|r| r.0 == "g1"), "{all:?}");
 }
+
+#[test]
+fn questions_without_code_keywords_can_read_a_decision_once() {
+    let p = Project::new("implicit");
+    let old = "Set the upload limit to 10 MB.";
+    let id = p.id(&p.run("", &["remember", old]));
+    for (i, q) in [
+        "What is the upload limit?",
+        "Show me the upload limit",
+        "Check the upload limit",
+        "Can we raise the upload limit?",
+        "Look up the upload limit",
+        "Which upload limit applies?",
+        "Tell me the upload limit",
+    ]
+    .iter()
+    .enumerate()
+    {
+        let session = format!("reader-{i}");
+        let brief = p.hook(&session, SUBMIT, q);
+        assert!(brief.contains(old), "{q}: {brief}");
+        assert!(!brief.contains("staticCandidates"));
+        assert_eq!(p.hook(&session, SUBMIT, q), "");
+    }
+    p.run("", &["remember", "Günlük bildirim sayısı üç ile sınırlı"]);
+    assert!(
+        p.hook("turkish", SUBMIT, "Günlük bildirim sayısı kaç?")
+            .contains("sınırlı")
+    );
+    for q in [
+        "thanks",
+        "hello",
+        "what is the weather?",
+        "Do you like music?",
+        "Can you upload a photo?",
+        "What is the speed limit?",
+        "Tell me a joke",
+        "Thanks for the upload limit",
+    ] {
+        assert_eq!(p.hook("other", SUBMIT, q), "", "{q}");
+    }
+    p.run("", &["supersede", &id, "Raise the upload limit to 25 MB."]);
+    assert!(p.hook("reader-0", SUBMIT, "thanks").contains("25 MB"));
+    assert_eq!(p.hook("other", SUBMIT, "thanks"), "");
+}
+
+#[test]
+fn related_questions_do_not_confuse_actions_or_numeric_identifiers() {
+    let p = Project::new("topic");
+    let upload = "Dosya yükleme sınırı 27 MB.";
+    let reports = "Haftalık rapor gönderimi cuma günü.";
+    let fee = "Ücretsiz kargo eşiği 615 lira.";
+    let ticket = "Ticket AB1251 requires urgent review.";
+    for fact in [upload, reports, fee, ticket] {
+        p.run("", &["remember", fact]);
+    }
+    for (prompt, want) in [
+        ("dosya yukleme sinirimiz neydi", upload),
+        ("Yükleme sınırını hatırlatır mısın?", upload),
+        ("Haftalık raporları ne zaman gönderiyoruz?", reports),
+        ("Ücretsiz kargonun eşiğini söyle", fee),
+        ("Which ticket AB1251?", ticket),
+    ] {
+        let reply = p.hook(prompt, SUBMIT, prompt);
+        assert!(reply.contains(want), "{prompt}: {reply}");
+    }
+    for prompt in [
+        "Dosya silme sınırı var mı?",
+        "Dosya yükleme sınırı için teşekkürler",
+        "Haftalık toplantı hangi gün?",
+        "What is the status of ticket AB1252?",
+        "What is the upload upload?",
+    ] {
+        assert_eq!(p.hook(prompt, SUBMIT, prompt), "", "{prompt}");
+    }
+    let guest = "Guest access code is 4396.";
+    let staff = "Staff access code is 6752.";
+    for record in [guest, staff, "Kamera kayıt süresi 18 dakika."] {
+        p.run("", &["remember", record]);
+    }
+    let reply = p.hook("access", SUBMIT, "What is the guest access code?");
+    assert!(reply.contains(guest) && !reply.contains(staff), "{reply}");
+    assert_eq!(p.hook("format", SUBMIT, "Kamera kayıt biçimi nedir?"), "");
+    for q in ["AB125", "AB1252"] {
+        assert!(
+            p.run("", &["recall", q])["matches"]
+                .as_array()
+                .unwrap()
+                .is_empty(),
+            "{q}"
+        );
+    }
+}
+
+#[test]
+fn questions_keep_explicit_session_handoffs() {
+    let p = Project::new("handoff-question");
+    p.run(
+        "",
+        &[
+            "session-end",
+            "Next step is checking the staging deployment",
+        ],
+    );
+    let reply = p.hook("new", SUBMIT, "Can we resume?");
+    assert!(reply.contains("staging deployment"), "{reply}");
+}
+
+#[test]
+fn mcp_writer_describes_mutations_and_read_server_refuses_them() {
+    let p = Project::new("capabilities");
+    let mut server = Server::start(&p, "mcp-write");
+    let tools = server.ask("tools/list", json!({}));
+    let writers: Vec<_> = tools["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|t| t["annotations"]["readOnlyHint"] == false)
+        .map(|t| t["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        writers,
+        vec!["plutos_memory_check", "plutos_remember", "session_end"]
+    );
+    let mut reader = Server::start(&p, "mcp");
+    let denied = reader.call("plutos_remember", json!({"text":"Do not write this"}));
+    assert_eq!(denied["isError"], true);
+    assert_eq!(p.run("", &["check"])["records"], 0);
+}

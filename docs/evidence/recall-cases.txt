@@ -1,0 +1,190 @@
+# All examples are synthetic. Each block has a fact, positive questions, then a negative control.
+# Suite A
+Dosya yükleme sınırı 27 MB olarak belirlendi.
+Dosya yükleme sınırı kaç?
+dosya yukleme sinirimiz neydi
+Yükleme sınırını hatırlatır mısın?
+Dosyanın yükleme sınırını söyle
+Dosya yükleme sınırında neye karar verdik?
+Yükleme sınırımızı kaç MB belirlemiştik?
+Dosya silme sınırı var mı?
+
+Günlük bildirim limiti kullanıcı başına 14 adet.
+Günlük bildirim limiti nedir?
+GUNLUK BILDIRIM LIMITI KAC
+Bildirim limitimiz kaçtı?
+Günlük bildirimlerde limit neydi
+Bildirim limitini söyler misin
+Günde kaç bildirim gönderebiliyoruz?
+Günlük para çekme limiti nedir?
+
+Sipariş iptal süresi ödeme sonrası 23 dakikadır.
+Sipariş iptal süresi ne kadar?
+siparis iptal suresi kac dakika
+Siparişin iptal süresini hatırlat
+Siparişi iptal etmek için kaç dakika var?
+İptal süremizi kaç dakika seçmiştik?
+Sipariş iptali için ne kadar vaktim var
+Ödeme iptal ücreti ne kadar?
+
+Görsel önbellek süresi 41 dakika.
+Görsel önbellek süresi kaç dakika?
+gorsel onbellek suresi neydi
+Görsellerin önbellekte kalma süresi nedir?
+Önbellekte görseller kaç dakika kalıyor?
+Görsel önbelleğini ne kadar tutuyoruz
+Görsel önbellek süremizi tekrar söyle
+Görsel boyutu kaç piksel?
+
+Parola yenileme bağlantısı 19 dakika geçerli.
+Parola yenileme bağlantısı kaç dakika geçerli?
+parola yenileme baglantisi ne kadar gecerli
+Parola yenilemenin süresi neydi?
+Parolayı yenileme bağlantımız ne zaman bitiyor
+Yenileme bağlantısını kaç dakika geçerli yapmıştık?
+Şifre yenileme linki kaç dakika?
+Parola uzunluğu kaç karakterdi?
+
+Veritabanı yedekleme sıklığı 8 saatte bir.
+Veritabanı yedekleme sıklığı nedir?
+veritabani yedekleme sikligi neydi
+Veritabanını kaç saatte bir yedekliyoruz?
+Veritabanı yedeklemesi ne sıklıkta yapılıyor?
+Yedekleme sıklığını hatırlat
+Veritabanı yedeklerini ne sıklıkla alıyoruz
+Veritabanı bağlantı havuzu kaç?
+
+Misafir oturum süresi 39 dakika.
+Misafir oturum süresi kaç dakika?
+misafir oturum suresi kac
+Misafir oturumunun süresini söyler misin?
+Misafirin oturumu ne kadar sürüyor
+Misafir oturumlarını kaç dakikayla sınırladık?
+Misafir oturumlarını hatırlatsana
+Misafir sayısı en fazla kaç?
+
+Ücretsiz kargo eşiği 643 lira.
+Ücretsiz kargo eşiği kaç lira?
+ucretsiz kargo esigi neydi
+Ücretsiz kargoya geçiş eşiğini hatırlat
+Kargo hangi tutarda ücretsiz oluyor?
+Ücretsiz kargonun eşiğini söyle
+Kargoyu bedava yapmak için sepet kaç lira olmalı?
+Kargo takip numarası kaç hane?
+
+Haftalık rapor gönderimi salı gününe ayarlandı.
+Haftalık rapor gönderimi hangi gün?
+haftalik rapor gonderimi ne zaman
+Haftalık raporları ne zaman gönderiyoruz?
+Rapor gönderiminde hangi gün seçilmişti?
+Haftalık raporun gününü hatırlat
+Haftalık rapor hangi gün gidiyordu
+Haftalık toplantı hangi gün?
+
+Arama sonuçları sayfa başına 37 ürünle sınırlı.
+Arama sonuçları sayfa başına kaç ürün?
+arama sonuclari sayfa basina kac urun
+Aramanın sonuçlarını kaç ürünle sınırlandırmıştık?
+Arama sonucunda bir sayfada kaç ürün var?
+Sayfa başına kaç arama sonucu gösteriyoruz
+Arama sonuçlarındaki ürün sayısını söyle
+Arama geçmişi kaç gün saklanıyor?
+
+İade talebi süresi teslimden sonra 17 gün.
+İade talebi süresi kaç gün?
+iade talebi suresi neydi
+İade talebini kaç günde açabiliyoruz?
+İade taleplerinin süresini hatırlatır mısın
+Teslimden sonra iade için kaç gün var?
+İade talebinde son süre neydi
+İade kargo bedeli ne kadar?
+
+Ödeme deneme hakkı 6 kez.
+Ödeme deneme hakkı kaç kez?
+odeme deneme hakki neydi
+Ödeme denemelerinde kaç hakkımız var?
+Ödemeyi kaç kez deneyebiliyoruz?
+Ödeme denemesi hakkımızı hatırlat
+Ödeme denemelerini kaç kez yapıyoruz
+Ödeme yöntemi hangisi?
+
+# Unrelated controls
+Merhaba
+Selam, nasılsın?
+Güzel olmuş, teşekkürler
+Sence bugün hava nasıl?
+Akşam ne yiyelim?
+Bir soru sorabilir miyim?
+Kaç dakika kaldı?
+Bana bir şey hatırlatır mısın?
+Süre neydi?
+Kullanıcı başına ücret nedir?
+Haftalık izin kaç gün?
+Şimdi ne yapalım?
+Ödeme sonrası teşekkür ederim
+Dosya yükleme sınırı için teşekkürler
+Misafir oturum süresi tamamdır
+Günlük bildirim limiti iyi olmuş
+Ücretsiz kargo eşiği güzel olmuş
+Sipariş iptal süresini anladım
+
+# Suite B
+Personel giriş kodu 2846.
+Personelin giriş kodu neydi?
+personel giris kodunu hatirlatir misin
+Giriş kodumuz personel için kaçtı?
+Personel giriş saati kaçtı?
+
+Ziyaretçi giriş kodu 5521.
+Ziyaretçi giriş kodunu göster
+ziyaretci giris kodumuz neydi
+Ziyaretçiler için giriş kodu kaç?
+Ziyaretçi çıkış kodu nedir?
+
+Arşiv saklama süresi 31 gün.
+Arşivleri saklama süremiz ne kadar?
+arsiv saklama suresi kac gundu
+Arşiv ne kadar süre saklanıyor?
+Arşiv yükleme süresi kaç saniye?
+
+Günlük dışa aktarma kotası 173 kayıt.
+Günlük dışa aktarma kotamız kaç kayıt?
+gunluk disa aktarma kotasi neydi
+Dışa aktarma kotasını söyle
+Dışa aktarma ücreti kaç lira?
+
+Günlük içe aktarma kotası 124 kayıt.
+Günlük içe aktarma kotamız kaç kayıt?
+ice aktarma kotasini hatirlat
+İçe aktarma kotası ne kadardı?
+İçe aktarma hatası nedir?
+
+Sunucu bağlantı noktası 8187.
+Sunucunun bağlantı noktası nedir?
+sunucu baglanti noktasi neydi
+Sunucu bağlantı noktasını hatırlatsana
+Sunucu bağlantı zaman aşımı kaç saniye?
+
+Ekran yenileme hızı 95 Hz.
+Ekranın yenileme hızı kaç Hz?
+ekran yenileme hizimiz kac
+Ekran yenileme hızını söyle
+Ekran parlaklığı kaç?
+
+Kamera kayıt süresi 16 dakika.
+Kamera kayıt süremiz ne kadar?
+kameranin kayit suresi kac dakika
+Kamera kayıtlarını kaç dakika tutuyoruz?
+Kamera kayıt biçimi nedir?
+
+Kamera kayıt çözünürlüğü 1440p.
+Kamera kayıt çözünürlüğümüz kaç piksel?
+kameranin kayit cozunurlugu neydi
+Kamera kaydı çözünürlüğünü hatırlat
+Kamera kayıt ücreti kaç lira?
+
+Saha rezervasyon bedeli 138 lira.
+Saha rezervasyon bedelini hatırlat
+saha rezervasyon bedeli kac liraydi
+Sahanın rezervasyon bedeli nedir?
+Saha rezervasyon saati neydi?

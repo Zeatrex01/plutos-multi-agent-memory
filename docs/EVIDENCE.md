@@ -7,6 +7,44 @@ and Python 3 or Node.js.
 Program: Plutos 1.1.0. Unless a section says otherwise, the machine is a small Linux cloud machine: 4 cores
 of an Intel Xeon at 2.1 GHz, 15 GB of memory. Date: 23 December 2026.
 
+## Automatic recall and first reads
+
+Windows x64, release builds, 26 December 2026. These are local measurements on synthetic data.
+The Turkish prompts were used during development. They measure regressions on this set and cannot
+establish accuracy on other projects or languages.
+
+| Turkish prompt test | 1.2.0 | 1.2.1 |
+| --- | ---: | ---: |
+| Expected record first with the matching Turkish vocabulary | 38/102 | 95/102 |
+| Negative controls that returned a record with that vocabulary | 9/40 | 0/40 |
+| Expected record first with no extra vocabulary | 0/102 | 91/102 |
+
+Each prompt has a fresh reader ID. A uses 12 decisions and B uses 10, including closely related
+subjects. A hit requires the expected text in the first hint from `UserPromptSubmit`. Seven questions
+still missed with Turkish words, including indirect questions about backup frequency. Explicit recall
+and final model answers are separate tests.
+
+On 1.2.1 the first exact lookup over 5,000 separate JSON files took a median **3.04 s**
+(range 2.54 to 4.56 s). With the same records in a single registry the median was **80 ms**.
+After indexing, the median of the per-run medians was **15.60 ms** for separate files and **10.62 ms**
+for a registry. Each layout had seven runs with a fresh project and index, then 50 distinct
+numeric identifiers per run. All 700 warm lookups found the expected ID first. Times include
+CLI process startup and exclude fixture creation. The OS file cache was not flushed. The cost of
+first opens varies by storage, OS and other work on the computer.
+
+Replay with Python 3.10 or later and a local binary. Use the vocabulary supplied with each build.
+Omit `--words` to run without an extra vocabulary, add `--verbose` to show misses, and repeat the
+command for independent timing samples.
+
+```sh
+python docs/evidence/recall-check.py /path/to/plutos --words lite/words/tr.txt --speed
+```
+
+A separate live Codex CLI check used two fresh sessions with the same synthetic decision.
+Both returned 52 minutes. After the decision changed to 84 minutes, the resumed session with
+hooks returned 84. The control with hooks disabled on the follow-up retained 52. A new session
+returned 84. These were real model turns without tool calls, one controlled example.
+
 ## An agent acts on a decision that another agent replaced
 
 **The question.** An agent reads a decision and works from it. Then another agent replaces that decision.

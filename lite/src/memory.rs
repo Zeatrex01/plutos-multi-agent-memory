@@ -83,7 +83,10 @@ fn sources(root: &Path, archive: bool) -> Result<Vec<(PathBuf, fs::Metadata)>> {
     if let Some(p) = folder(root, false)? {
         dirs.push((p, false))
     }
+    // Handoff, archive, then brain. Each directory shares a prefix, so
+    // sort only its slice without copying a path for every sort key.
     for (d, cold) in dirs {
+        let start = paths.len();
         for f in fs::read_dir(d).map_err(err)?.take(LIMIT + 1) {
             let f = f.map_err(err)?;
             let p = f.path();
@@ -98,16 +101,80 @@ fn sources(root: &Path, archive: bool) -> Result<Vec<(PathBuf, fs::Metadata)>> {
                 paths.push((p, m))
             }
         }
+        paths[start..].sort_unstable_by(|a, b| a.0.as_os_str().cmp(b.0.as_os_str()));
     }
     if paths.len() > LIMIT {
         return Err(format!(
             "More than {LIMIT} memory files. Move old ones out of .plutos/brain."
         ));
     }
-    // Handoff files first, then the records by name: a record's name starts with its time.
-    let brain = root.join(".plutos");
-    paths.sort_by_cached_key(|(p, _)| (p.starts_with(&brain), p.as_os_str().to_owned()));
     Ok(paths)
+}
+/// Parse independent files concurrently, then merge in source order. SQLite
+/// writes stay on the caller thread. Small incremental updates need no workers.
+fn load_records(
+    paths: &[(PathBuf, fs::Metadata)],
+    added: &[usize],
+    rows: &mut Vec<Value>,
+    unread: &mut Vec<String>,
+) -> Result<()> {
+    let batch = |chunk: &[usize]| {
+        let mut records = Vec::new();
+        let mut errors = Vec::new();
+        for &i in chunk {
+            let path = &paths[i].0;
+            let start = records.len();
+            if let Err(e) = parse(path, &mut records) {
+                records.truncate(start);
+                errors.push(format!(
+                    "{}: {e}",
+                    path.file_name().unwrap_or_default().to_string_lossy()
+                ));
+            }
+        }
+        (records, errors)
+    };
+    if added.len() <= 64 {
+        let (mut data, mut errors) = batch(added);
+        rows.append(&mut data);
+        unread.append(&mut errors);
+        return Ok(());
+    }
+    // Windows first opens can stall independently. Let faster readers pick
+    // up more work, bounded even on workstations with many cores.
+    let cores = std::thread::available_parallelism().map_or(2, usize::from);
+    let cap = if cfg!(windows) {
+        (cores * 3).min(48)
+    } else {
+        cores.min(12)
+    };
+    let workers = added.len().div_ceil(64).min(cap);
+    let pending = Mutex::new(added.chunks(8).enumerate());
+    let read = || {
+        let mut done = Vec::new();
+        loop {
+            let next = pending.lock().unwrap().next();
+            let Some((index, chunk)) = next else { break };
+            done.push((index, batch(chunk)));
+        }
+        done
+    };
+    std::thread::scope(|scope| {
+        // The caller also drains the queue if the OS cannot start a reader.
+        let handles: Vec<_> = (1..workers)
+            .map_while(|_| std::thread::Builder::new().spawn_scoped(scope, read).ok())
+            .collect();
+        let mut done = read();
+        for handle in handles {
+            done.extend(handle.join().map_err(|_| "Memory reader failed")?);
+        }
+        done.sort_unstable_by_key(|item| item.0);
+        for (_, (mut data, mut errors)) in done {
+            rows.append(&mut data);
+            unread.append(&mut errors);
+        }
+        Ok(())
+    })
 }
 fn parse(path: &Path, rows: &mut Vec<Value>) -> Result<()> {
     let s = graph::read_small(path, 16_000_000)
@@ -246,14 +313,14 @@ fn index(root: &Path, archive: bool, force: bool) -> Result<Connection> {
         )
 }
 fn fill(mut db: Connection, root: &Path, archive: bool, force: bool) -> Result<Connection> {
-    let (paths, found): (Vec<_>, Vec<_>) = sources(root, archive)?.into_iter().unzip();
+    let paths = sources(root, archive)?;
     let version = format!("v6:{}:{archive}", root.display());
     let mut size = 0;
     let mut meta = Vec::with_capacity(paths.len());
     // One number for the whole listing: when it matches the last run, nothing changed and the
     // index is used as it is. This is every search but the first after a write.
     let mut hash = std::collections::hash_map::DefaultHasher::new();
-    for (path, m) in paths.iter().zip(&found) {
+    for (path, m) in &paths {
         if graph::link(m) || !m.is_file() {
             return Err("Unsafe memory source".into());
         }
@@ -306,7 +373,7 @@ fn fill(mut db: Connection, root: &Path, archive: bool, force: bool) -> Result<C
     let brain = root.join(".plutos");
     let mut rebuild = !current;
     let mut added = vec![];
-    for (i, path) in paths.iter().enumerate() {
+    for (i, (path, _)) in paths.iter().enumerate() {
         match known.remove(path.to_string_lossy().as_ref()) {
             Some(stamp) if stamp == stamps[i] => {}
             Some(_) => rebuild = true,
@@ -324,16 +391,7 @@ fn fill(mut db: Connection, root: &Path, archive: bool, force: bool) -> Result<C
     // One damaged file (a merge conflict, a half-synced copy) must not hide every other record.
     let mut unread = if rebuild { vec![] } else { self::unread(&tx)? };
     loop {
-        for &i in &added {
-            let mut found = vec![];
-            match parse(&paths[i], &mut found) {
-                Ok(()) => rows.append(&mut found),
-                Err(e) => unread.push(format!(
-                    "{}: {e}",
-                    paths[i].file_name().unwrap_or_default().to_string_lossy()
-                )),
-            }
-        }
+        load_records(&paths, &added, &mut rows, &mut unread)?;
         // What a proposal may replace depends on records indexed earlier, so it needs them all.
         if rebuild || !unsettled(&tx, &rows)? {
             break;
@@ -351,12 +409,15 @@ fn fill(mut db: Connection, root: &Path, archive: bool, force: bool) -> Result<C
         .map_err(err)?;
     }
     let hidden = apply(&tx, &rows, &mut unread, rebuild)?;
-    for &i in &added {
-        tx.execute(
-            "INSERT OR REPLACE INTO files VALUES(?1,?2)",
-            params![paths[i].to_string_lossy(), stamps[i]],
-        )
-        .map_err(err)?;
+    {
+        let mut insert = tx
+            .prepare("INSERT OR REPLACE INTO files VALUES(?1,?2)")
+            .map_err(err)?;
+        for &i in &added {
+            insert
+                .execute(params![paths[i].0.to_string_lossy(), stamps[i]])
+                .map_err(err)?;
+        }
     }
     tx.execute(
         "UPDATE manifest SET stamp=?1, hidden=hidden+?2, unread=?3, digest=?4",
@@ -482,6 +543,14 @@ fn apply(
             replaced.push(old)
         }
     }
+    // Compile each statement once per batch, not once per record.
+    let mut set_old = tx
+        .prepare("UPDATE links SET oldtext=?1 WHERE old=?2")
+        .map_err(err)?;
+    let mut item_insert = tx.prepare("INSERT INTO items VALUES(?1,?2)").map_err(err)?;
+    let mut meta_insert = tx
+        .prepare("INSERT INTO meta VALUES(?1,?2,?3,?4)")
+        .map_err(err)?;
     for r in rows {
         let id = r["id"].as_str().unwrap_or("");
         let file = r["file"].as_str().unwrap_or("");
@@ -489,13 +558,7 @@ fn apply(
         let text = r["text"].as_str().or_else(|| r["claim"].as_str());
         if !cold {
             // A record that reaches this computer after its replacement stays hidden too.
-            let old = tx
-                .execute(
-                    "UPDATE links SET oldtext=?1 WHERE old=?2",
-                    params![text, id],
-                )
-                .map_err(err)?
-                > 0;
+            let old = set_old.execute(params![text, id]).map_err(err)? > 0;
             if old
                 || matches!(
                     r["status"].as_str(),
@@ -548,24 +611,20 @@ fn apply(
             item["kind"] = json!("proposal");
             item["wouldReplace"] = json!(old)
         }
-        tx.execute(
-            "INSERT INTO items VALUES(?1,?2)",
-            params![
+        item_insert
+            .execute(params![
                 fold(&format!("{text} {id} {}", refs.join(" "))),
                 item.to_string()
-            ],
-        )
-        .map_err(err)?;
-        tx.execute(
-            "INSERT INTO meta VALUES(?1,?2,?3,?4)",
-            params![
+            ])
+            .map_err(err)?;
+        meta_insert
+            .execute(params![
                 tx.last_insert_rowid(),
                 id,
                 kind,
                 r["unixMs"].as_i64().unwrap_or(0)
-            ],
-        )
-        .map_err(err)?;
+            ])
+            .map_err(err)?;
     }
     // Records indexed earlier that this batch replaces leave the search. A rebuild has none:
     // every record met its replacement above.
