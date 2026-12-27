@@ -194,6 +194,9 @@ impl Term {
     /// usual prefix window (rapor + lar + ımız + ı). Keep this out of code
     /// search and duplicate detection. Require a four-letter stem.
     fn memory_weight(&self, token: &str, automatic: bool) -> f64 {
+        if automatic && self.word == "production" && token == "prod" {
+            return 1.0;
+        }
         if self.word.bytes().any(|b| b.is_ascii_digit()) {
             return if token == self.word { 1.0 } else { 0.0 };
         }
@@ -298,13 +301,17 @@ impl Term {
             // Match a verbal noun to a finite form with the same stem.
             // Do not accept unrelated pairs of verb endings.
             if shared >= 4
-                && matches!(
+                && (matches!(
                     (a, b),
                     (
                         "niyor" | "niyoruz" | "yebiliyoruz" | "yabiliyoruz",
                         "ma" | "me"
                     ) | ("iyoruz" | "uyoruz", "eme" | "ama")
-                )
+                ) || (automatic
+                    && matches!(
+                        (a, b),
+                        ("iyoduk" | "uyoduk" | "iyorduk" | "uyorduk", "eme" | "ama")
+                    )))
             {
                 return 0.8;
             }
@@ -360,6 +367,56 @@ pub fn copy(a: &str, b: &str) -> bool {
         large.iter().any(|other| term.weight(other) >= 0.75)
     };
     small.len() >= 3 && small.iter().filter(|w| same(w)).count() * 10 >= small.len() * 9
+}
+/// Tokenization splits 17:30 and 8.23 into separate numbers. A component
+/// of a clock or version is not evidence for a requested station or build.
+/// If the excerpt numbers the same subject, keep its binding as well:
+/// "device 21 limit 240" cannot answer a question about device 240.
+pub struct Numbers {
+    question: String,
+    values: Vec<String>,
+    subjects: Vec<(String, String)>,
+}
+impl Numbers {
+    fn values(text: &str) -> impl Iterator<Item = &str> {
+        let separator = |c| matches!(c, '.' | ':' | ',');
+        text.split(move |c: char| !c.is_ascii_digit() && !separator(c))
+            .map(move |s| s.trim_matches(separator))
+            .filter(|s| !s.is_empty())
+    }
+    fn labels(text: &str) -> impl Iterator<Item = (&str, &str)> {
+        tokens(text)
+            .zip(tokens(text).skip(1))
+            .filter(|(label, id)| {
+                label.len() >= 3
+                    && label.chars().all(char::is_alphabetic)
+                    && id.bytes().all(|b| b.is_ascii_digit())
+            })
+    }
+    fn new(input: &str) -> Self {
+        Self {
+            question: input.to_owned(),
+            values: Self::values(input).take(24).map(str::to_owned).collect(),
+            subjects: Self::labels(input)
+                .take(24)
+                .map(|(s, id)| (s.to_owned(), id.to_owned()))
+                .collect(),
+        }
+    }
+    pub fn present(&self, text: &str) -> bool {
+        self.values
+            .iter()
+            .all(|id| Self::values(text).any(|value| value == id))
+    }
+    pub fn matches(&self, excerpt: &str) -> bool {
+        self.present(excerpt)
+            && self.subjects.iter().all(|(subject, id)| {
+                let mut values = Self::labels(excerpt)
+                    .filter_map(|(label, value)| (label == subject).then_some(value))
+                    .peekable();
+                values.peek().is_none() || values.any(|value| value == id)
+            })
+    }
 }
 /// Adjacent nouns are not enough when a schedule answers the wrong
 /// question. Check the visible excerpt, including clocks with no "time" word.
@@ -440,6 +497,8 @@ pub struct Query {
     /// Short requests name a subject and its property. A query for an
     /// absent property must not return a different one from the same subject.
     require_all: bool,
+    /// Only the lifetime of a numbered automatic lookup. Never written to the index.
+    pub numbers: Option<Numbers>,
 }
 impl Query {
     pub fn new(text: &str) -> Self {
@@ -505,6 +564,21 @@ impl Query {
                     parts.next();
                     continue;
                 }
+                ("how", Some("big")) | ("much", Some("space")) => {
+                    parts.next();
+                    "size"
+                }
+                ("back" | "backing" | "backs" | "backed", Some("up")) => {
+                    parts.next();
+                    "backup"
+                }
+                ("prod", _) => "production",
+                ("izin", Some("vermistik" | "veriyoruz" | "veriliyor"))
+                    if input.contains("kac ") =>
+                {
+                    parts.next();
+                    continue;
+                }
                 ("what", Some("time")) => {
                     parts.next();
                     continue;
@@ -528,6 +602,13 @@ impl Query {
             }
         }
         let mut query = Self::build(subject.into_iter(), true);
+        if query
+            .terms
+            .iter()
+            .any(|t| t.word.bytes().any(|b| b.is_ascii_digit()))
+        {
+            query.numbers = Some(Numbers::new(input));
+        }
         let mut topics = query.terms.iter().filter(|term| !unit(&term.word));
         let count = topics.clone().count();
         // Use the intersection only where the final evidence check already
@@ -560,6 +641,7 @@ impl Query {
             terms,
             automatic,
             require_all: false,
+            numbers: None,
         }
     }
     pub fn is_empty(&self) -> bool {
@@ -589,6 +671,7 @@ impl Query {
                 .filter(|(_, word)| {
                     !specific
                         || **word == term.word
+                        || (term.word == "production" && **word == "prod")
                         || (vocabulary.specific.contains(**word)
                             && (word.strip_suffix('s') == Some(term.word.as_str())
                                 || term.word.strip_suffix('s') == Some(**word)))
@@ -626,6 +709,16 @@ impl Query {
         } else {
             0
         }
+    }
+    /// Give an explicit label plus identifier priority only for strict
+    /// questions. Both tokens come from the alphanumeric tokenizer.
+    pub fn numbered_phrase(&self) -> Option<(String, &str)> {
+        let numbers = self.numbers.as_ref()?;
+        let (label, id) = numbers.subjects.first()?;
+        if !self.require_all || !self.terms.iter().any(|t| t.word == *label) {
+            return None;
+        }
+        Some((format!("\"{label} {id}\""), &numbers.question))
     }
     /// Ordinary words allow endings. Numbers and mixed IDs must match exactly.
     pub fn candidates(&self) -> String {

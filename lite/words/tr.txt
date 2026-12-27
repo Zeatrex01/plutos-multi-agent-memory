@@ -549,3 +549,6 @@ hook bicim format
 hook gonder yolla
 hook deneme deniyor
 filler kere yapiyorduk yapmistik
+hook nolu numarali
+hook mail posta
+filler ya
