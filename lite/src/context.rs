@@ -345,7 +345,7 @@ pub fn read(root: &Path, reader: &str, brief: &Value) {
     }
 }
 fn hint(r: Value) -> Value {
-    let text: String = r["text"].as_str().unwrap_or("").chars().take(156).collect();
+    let text = crate::memory::hint_text(r["text"].as_str().unwrap_or(""));
     json!({"kind":r["kind"],"id":r["id"],"text":text,"verify":true})
 }
 fn resume_requested(folded: &str) -> bool {

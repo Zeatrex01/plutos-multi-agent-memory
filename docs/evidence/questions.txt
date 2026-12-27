@@ -526,3 +526,145 @@ Balıkçıl'ın bakım günü neydi?
 - Balıkçıl bakım maliyeti ne kadar?
 - Balıkçıl eğitim günü ne?
 - Turna bakım günü nedir?
+
+# Turkish qualifiers
+Mimoza test ortamında dosya yükleme sınırı 24 MB.
+Mimoza test ortamında dosya yükleme sınırı neydi?
+Mimoza'nın test ortamında dosya yükleme sınırını kaç MB yapmıştık?
+mimoza testte dosya yukleme siniri kacti ya
+- Mimoza geliştirme ortamında dosya yükleme sınırı ne?
+- Mimoza test ortamında dosya indirme sınırı kaç?
+
+Mimoza canlı ortamda dosya yükleme sınırı 80 MB.
+Mimoza canlı ortamda dosya yükleme sınırı kaç?
+Mimoza'nın canlı ortamındaki dosya yükleme sınırını hatırlatır mısın?
+mimozada canlıda dosya yükleme sınırı neydi bi baksana
+- Mimoza canlı ortamda dosya yükleme ücreti ne kadar?
+- Mimoza 2 canlı ortamda dosya yükleme sınırı kaç?
+
+Mimoza yedekleme günü pazartesi.
+Mimoza yedekleme günü hangisi?
+Mimoza'nın yedekleme gününü söyleyebilir misin?
+mimozayı hangi gün yedekliyoduk
+- Mimoza yedekleme saati kaç?
+- Melisa'nın yedekleme günü hangisi?
+
+Mimoza rapor teslim günü cuma.
+Mimoza rapor teslim günü neydi?
+Mimoza'nın rapor teslimi hangi gündü?
+mimoza raporu ne zaman teslim edicektik
+- Mimoza rapor teslim saati kaç?
+- Mimoza rapor teslim adresi neresi?
+
+Kestane masaüstü sürümünde önbellek boyutu 96 MB.
+Kestane masaüstü sürümünde önbellek boyutu nedir?
+Kestane'nin masaüstü sürümünde önbellek boyutunu kaç MB seçmiştik?
+kestane masaustunde onbellek boyutunu ne yapmistik
+- Kestane tablet sürümünde önbellek boyutu ne?
+- Kestane masaüstü sürümünde önbellek süresi neydi?
+
+Kestane mobil sürümünde önbellek boyutu 32 MB.
+Kestane mobil sürümünde önbellek boyutu nedir?
+Kestane'nin mobil sürümü için önbellek boyutu kaç MB?
+kestane mobilde önbelleğe ne kadar yer ayırmıştık
+- Kestane mobil sürümünde indirme boyutu nedir?
+- Kestane mobil sürümünde önbellek klasörü hangisi?
+
+Kavak 18 numaralı mağazanın kapanış saati 19.00.
+Kavak 18 numaralı mağazanın kapanış saati kaç?
+Kavak 18 numaralı mağazanın kapanış saatini hatırlatır mısın?
+kavak 18 nolu mağaza kaçta kapanıyodu
+- Kavak 19 numaralı mağazanın kapanış saati kaç?
+- Kavak 18 numaralı mağazanın açılış saati kaç?
+
+Kavak 81 numaralı mağazanın kapanış saati 20.00.
+Kavak 81 numaralı mağazanın kapanış saati kaç?
+Kavak 81 numaralı mağazanın kapanış saati neydi?
+kavak 81 numarali magazanin kapanis saati kacti
+- Kavak 8 numaralı mağazanın kapanış saati kaç?
+- Kavak 81 numaralı mağazanın kapanış günü hangisi?
+
+Poyraz arşiv saklama süresi 45 gün.
+Poyraz arşiv saklama süresi ne kadar?
+Poyraz'ın arşiv saklama süresini kaç gün belirlemiştik?
+poyrazda arşivi kaç gün tutuyoruz
+- Poyraz günlük saklama süresi ne kadar?
+- Poyraz arşiv saklama ücreti ne kadardı?
+
+Poyraz destek e-posta adresi destek@example.invalid.
+Poyraz destek e-posta adresi nedir?
+Poyraz'ın destek e-posta adresini hatırlatır mısın?
+poyraz destek maili neydi ya
+- Poyraz satış e-posta adresi nedir?
+- Poyraz destek telefon numarası kaçtı?
+
+# English qualifiers
+Quartz staging export limit is 320 rows.
+What is the Quartz staging export limit?
+Remind me of the export limit for Quartz staging.
+How many rows can we export on Quartz staging again?
+- What is the Quartz staging import limit?
+- What is the Quartz development export limit?
+
+Quartz production export limit is 980 rows.
+What is the Quartz production export limit?
+Can you tell me the export limit for Quartz production?
+What's the cap on rows when exporting from Quartz in prod?
+- What is the Quartz production export fee?
+- What is the Quartz 3 production export limit?
+
+The Quartz audit day is Tuesday.
+What is the Quartz audit day?
+Which day is the audit for Quartz?
+When do we audit Quartz again?
+- What is the Quartz audit budget?
+- When is the audit for Quartz Lite?
+
+The Quartz backup day is Thursday.
+What is the Quartz backup day?
+Tell me the backup day for Quartz.
+Hey, when are we backing up Quartz?
+- What is the Quartz backup time?
+- What is the Quartz backup size?
+
+The Lantern desktop cache size is 56 MB.
+What is the Lantern desktop cache size?
+How big is the cache for Lantern desktop?
+How much space did we give the desktop cache for Lantern?
+- What is the Lantern browser cache size?
+- What is the Lantern desktop installer size?
+
+The Lantern mobile cache size is 14 MB.
+What is the Lantern mobile cache size?
+Could you remind me of the cache size for Lantern mobile?
+What's the memory budget for the phone cache on Lantern?
+- What is the Lantern mobile cache duration?
+- What is the Lantern mobile icon size?
+
+The Ember station 27 closing time is 17:00.
+What is the Ember station 27 closing time?
+Remind me of the closing time for Ember station 27.
+When does Ember station 27 close again?
+- What is the Ember station 72 opening time?
+- What is the Ember station 28 closing time?
+
+The Ember station 72 closing time is 21:00.
+What is the Ember station 72 closing time?
+What's the closing time for station 72 at Ember?
+When do they shut station 72 at Ember?
+- What is the Ember station 7 closing time?
+- What is the Ember station 72 closing fee?
+
+The Acorn archive retention period is 65 days.
+What is the Acorn archive retention period?
+How many days is the archive retention period for Acorn?
+How long do we keep Acorn archives?
+- What is the Acorn log retention period?
+- What is the Acorn archive retention cost?
+
+The Acorn support email is help@example.invalid.
+What is the Acorn support email?
+Tell me the support email for Acorn.
+Where do I email Acorn for help?
+- What is the Acorn sales email?
+- What is the Acorn support number?

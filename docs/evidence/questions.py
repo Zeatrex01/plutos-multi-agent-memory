@@ -58,6 +58,21 @@ def groups():
     ]
     yield "Turkish scale", rows, [(q, ["selected"] if i < 6 else []) for i, q in enumerate(prompts)]
 
+    # Clock fragments collide with plain numeric IDs in a token index.
+    # Only station 19 has 21:45. The other 9,999 records all mention 19:30.
+    rows = [dict(id="row0", kind="decision", text="Pine station 19 closing time is 21:45.")]
+    rows.extend(dict(id=f"row{i}", kind="decision",
+                     text=f"Pine station {i + 100} closing time is 19:30.")
+                for i in range(1, 10000))
+    yield "Numbered stations", rows, [
+        ("What is the Pine station 19 closing time?", ["row0"]),
+        ("At what time does Pine station 19 close?", ["row0"]),
+        ("What is the closing time for Pine station 700?", ["row600"]),
+        ("What is the closing time for Pine station 30?", []),
+        ("What is the Pine station 45 closing time?", []),
+        ("What is the Pine station 21 closing time?", []),
+    ]
+
 
 def prepare(folder, rows, words):
     project = folder / "project"

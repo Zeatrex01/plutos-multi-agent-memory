@@ -1123,3 +1123,154 @@ fn a_softened_fourth_letter_survives_the_candidate_filter() {
             .contains(color)
     );
 }
+
+#[test]
+fn automatic_numbers_keep_their_identity() {
+    let p = Project::new("numeric-role");
+    let fact = "The Pine station 12 closing time is 19:45.";
+    let fact_tr = "Yonca 31 numaralı mağazanın kapanış saati 17.30.";
+    let limit = "Pine device 21 export limit is 240 rows.";
+    let version = "Pine build 8.23 release day is Friday.";
+    for record in [fact, fact_tr, limit, version] {
+        p.run("", &["remember", record]);
+    }
+    for (prompt, expected) in [
+        ("What is the closing time for Pine station 12?", fact),
+        ("Yonca 31 numaralı mağazanın kapanış saati kaç?", fact_tr),
+        ("What is the Pine device 21 export limit?", limit),
+        ("What is the Pine build 8.23 release day?", version),
+    ] {
+        let reply = p.hook(prompt, SUBMIT, prompt);
+        assert!(reply.contains(expected), "{prompt}: {reply}");
+    }
+    for prompt in [
+        "What is the closing time for Pine station 19?",
+        "What is the closing time for Pine station 45?",
+        "Yonca 17 numaralı mağazanın kapanış saati kaç?",
+        "Yonca 30 numaralı mağazanın kapanış saati kaç?",
+        "What is the Pine device 240 export limit?",
+        "What is the Pine build 8 release day?",
+        "What is the Pine build 23.8 release day?",
+    ] {
+        let reply = p.hook(prompt, SUBMIT, prompt);
+        assert!(!reply.contains("\"verify\":true"), "{prompt}: {reply}");
+    }
+}
+
+#[test]
+fn automatic_paraphrases_retain_the_requested_property() {
+    let p = Project::new("paraphrase-anchors");
+    let cache = "The Harbor desktop cache size is 65 MB.";
+    let archive = "The Harbor archive retention period is 20 days.";
+    let hours = "Harbor station 31 closing time is 22:10.";
+    let backup = "The Harbor backup day is Tuesday.";
+    let export = "Harbor production export limit is 640 rows.";
+    for record in [cache, archive, hours, backup, export] {
+        p.run("", &["remember", record]);
+    }
+    for (prompt, expected) in [
+        ("How big is the cache for Harbor desktop?", cache),
+        (
+            "How much space did we give the Harbor desktop cache?",
+            cache,
+        ),
+        ("How long do we keep Harbor archives?", archive),
+        ("What's the closing time for station 31 at Harbor?", hours),
+        ("When are we backing up Harbor?", backup),
+        (
+            "What's the cap on rows when exporting from Harbor in prod?",
+            export,
+        ),
+    ] {
+        let reply = p.hook(prompt, SUBMIT, prompt);
+        assert!(reply.contains(expected), "{prompt}: {reply}");
+        assert_eq!(reply.matches("\"verify\":true").count(), 1, "{reply}");
+    }
+    for prompt in [
+        "How big is the cache for Harbor mobile?",
+        "How big is the Harbor archive?",
+        "How long do we keep Harbor logs?",
+        "What is the opening time for station 31 at Harbor?",
+        "How big is the Harbor backup?",
+        "What is the cap on rows exported from Harbor staging?",
+    ] {
+        let reply = p.hook(prompt, SUBMIT, prompt);
+        assert!(!reply.contains("\"verify\":true"), "{prompt}: {reply}");
+    }
+}
+
+#[test]
+fn automatic_numbers_distinguish_the_target_before_truncating_results() {
+    let p = Project::new("crowded-clocks");
+    let fact = "Pine station 19 closing time is 21:30.";
+    let mut rows = vec![json!({"id":"correct","kind":"decision","text":fact})];
+    for i in 100..130 {
+        rows.push(json!({"id":format!("station{i}"),"kind":"decision",
+                         "text":format!("Pine station {i} closing time is 19:30.")}));
+    }
+    let docs = p.root.join("docs/handoff");
+    fs::create_dir_all(&docs).unwrap();
+    fs::write(
+        docs.join("CONTEXT.json"),
+        json!({"decisions":rows}).to_string(),
+    )
+    .unwrap();
+    let prompt = "What is the closing time for Pine station 19?";
+    let reply = p.hook("crowded", SUBMIT, prompt);
+    assert!(reply.contains(fact), "{reply}");
+    assert_eq!(reply.matches("\"verify\":true").count(), 1, "{reply}");
+}
+
+#[test]
+fn automatic_production_abbreviation_keeps_its_scope() {
+    let p = Project::new("production-short");
+    let fact = "Cobalt prod export limit is 80 rows.";
+    p.run("", &["remember", fact]);
+    p.run("", &["remember", "Cobalt product export limit is 40 rows."]);
+    for prompt in [
+        "What's the Cobalt prod export limit?",
+        "What is the Cobalt production export limit?",
+    ] {
+        let reply = p.hook(prompt, SUBMIT, prompt);
+        assert!(reply.contains(fact), "{reply}");
+        assert_eq!(reply.matches("\"verify\":true").count(), 1, "{reply}");
+    }
+}
+
+#[test]
+fn numbered_hints_can_fall_back_and_do_not_use_hidden_numbers() {
+    let p = Project::new("number-preview");
+    let true_note = "The Copper station number 17 closing time is 16:20.";
+    let wrong_note = "The Copper station 17 opening time is 08:30.";
+    let hidden = format!(
+        "The Copper station closing time is 18:30. {} Copper station 18",
+        "x".repeat(175)
+    );
+    let docs = p.root.join("docs/handoff");
+    fs::create_dir_all(&docs).unwrap();
+    fs::write(
+        docs.join("CONTEXT.json"),
+        json!({"decisions":[
+            {"id":"right","kind":"decision","text":true_note},
+            {"id":"wrong","kind":"decision","text":wrong_note},
+            {"id":"station-18","kind":"decision","text":hidden}
+        ]})
+        .to_string(),
+    )
+    .unwrap();
+    let reply = p.hook(
+        "fallback",
+        SUBMIT,
+        "What is the Copper station 17 closing time?",
+    );
+    assert!(
+        reply.contains(true_note) && !reply.contains(wrong_note),
+        "{reply}"
+    );
+    let bad = p.hook(
+        "hidden",
+        SUBMIT,
+        "What is the Copper station 18 closing time?",
+    );
+    assert!(!bad.contains("\"verify\":true"), "{bad}");
+}

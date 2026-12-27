@@ -18,6 +18,16 @@ const SESSIONS: usize = 20;
 /// How much of a record's text the index keeps, and how much of it a search shows.
 const FULL: usize = 32_000;
 const SHOWN: usize = 1200;
+/// Match only the part of a note that the automatic hook will show.
+pub fn hint_text(text: &str) -> &str {
+    const LIMIT: usize = 156;
+    if text.len() <= LIMIT {
+        return text;
+    }
+    text.char_indices()
+        .nth(LIMIT)
+        .map_or(text, |(i, _)| &text[..i])
+}
 fn err(e: impl std::fmt::Display) -> String {
     e.to_string()
 }
@@ -785,29 +795,75 @@ fn ranked(db: &Connection, query: &Query, limit: usize, live: bool) -> Result<Ve
     } else {
         (i64::MIN, 0)
     };
+    // A phrase such as "station 19" can have one posting while the number
+    // alone has thousands. Fall back for "station number 19", other word
+    // orders, or a phrase hit that does not answer the requested property.
+    if let Some((phrase, input)) = query.numbered_phrase() {
+        let preferred = ranked_rows(db, query, &phrase, oldest, total, limit)?;
+        if preferred.iter().any(|r| {
+            matches!(r["kind"].as_str(), Some("decision" | "claim"))
+                && query.topic_score(hint_text(r["text"].as_str().unwrap_or("")), &[], input) > 0
+        }) {
+            return Ok(preferred);
+        }
+    }
+    ranked_rows(db, query, &query.candidates(), oldest, total, limit)
+}
+fn ranked_rows(
+    db: &Connection,
+    query: &Query,
+    expression: &str,
+    oldest: (i64, i64),
+    total: usize,
+    limit: usize,
+) -> Result<Vec<Value>> {
     let mut stmt = db
         .prepare(
-            "SELECT items.body, items.data FROM items JOIN meta m ON m.row=items.rowid
-             WHERE items MATCH ?1 AND (m.kind!='session' OR (m.at, m.row)>=(?2, ?3))
-             ORDER BY m.at, m.row",
+            "SELECT items.body, items.data, m.at, m.row FROM items JOIN meta m ON m.row=items.rowid
+             WHERE items MATCH ?1 AND (m.kind!='session' OR (m.at, m.row)>=(?2, ?3))",
         )
         .map_err(err)?;
-    let mut bodies = vec![];
-    let mut data = vec![];
-    for row in stmt
-        .query_map(params![query.candidates(), oldest.0, oldest.1], |r| {
-            Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
-        })
-        .map_err(err)?
-    {
-        let (body, item) = row.map_err(err)?;
-        // A record's first line acts as its title when more text follows.
-        bodies.push(match body.split_once('\n') {
-            Some((title, rest)) => (title.to_string(), rest.to_string()),
-            None => (String::new(), body),
-        });
-        data.push(item);
+    let mut rows = stmt
+        .query(params![expression, oldest.0, oldest.1])
+        .map_err(err)?;
+    let mut matches = Vec::new();
+    while let Some(row) = rows.next().map_err(err)? {
+        if let Some(numbers) = &query.numbers {
+            // Reject clock fragments before copying or sorting thousands of rows.
+            // The FTS body also contains internal IDs. Only the visible text counts.
+            let body = row.get_ref(0).map_err(err)?.as_str().map_err(err)?;
+            if !numbers.present(body) {
+                continue;
+            }
+            #[derive(serde::Deserialize)]
+            struct Note<'a> {
+                #[serde(borrow, default)]
+                text: std::borrow::Cow<'a, str>,
+            }
+            let raw = row.get_ref(1).map_err(err)?.as_str().map_err(err)?;
+            let note: Note<'_> = serde_json::from_str(raw).map_err(err)?;
+            if !numbers.matches(&fold(hint_text(&note.text))) {
+                continue;
+            }
+        }
+        let at: i64 = row.get(2).map_err(err)?;
+        let id: i64 = row.get(3).map_err(err)?;
+        let body: String = row.get(0).map_err(err)?;
+        let item: String = row.get(1).map_err(err)?;
+        matches.push(((at, id), body, item));
     }
+    // Newer records win a tie. Preserve the previous SQL order among survivors.
+    matches.sort_unstable_by_key(|r| r.0);
+    let (bodies, data): (Vec<_>, Vec<_>) = matches
+        .into_iter()
+        .map(|(_, body, item)| {
+            let parts = match body.split_once('\n') {
+                Some((title, rest)) => (title.to_string(), rest.to_string()),
+                None => (String::new(), body),
+            };
+            (parts, item)
+        })
+        .unzip();
     query
         .best(&bodies, total, limit)
         .into_iter()
