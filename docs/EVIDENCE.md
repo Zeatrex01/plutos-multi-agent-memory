@@ -7,6 +7,54 @@ and Python 3 or Node.js.
 Program: Plutos 1.1.0. Unless a section says otherwise, the machine is a small Linux cloud machine: 4 cores
 of an Intel Xeon at 2.1 GHz, 15 GB of memory. Date: 23 December 2026.
 
+## Automatic recall in 1.2.3
+
+On Windows x64, 27 December 2026, we ran the same synthetic questions through two release builds of the
+local `UserPromptSubmit` hook. A correct first hint means the expected active record came first. For a
+control, any unrelated decision or claim counts as an error. These are regression tests used during
+development. They measure retrieval on these prompts, not accuracy on unseen projects or model answers.
+
+| Questions | 1.2.2 first | 1.2.3 first | False hints on controls, before → after |
+|---|---:|---:|---:|
+| 12 ways to ask about one launch among 10,000 records | 7/12 | 12/12 | 0 → 0 of 12 |
+| English, three small projects | 104/120 | 120/120 | 57 → 0 of 84 |
+| Turkish, three small projects | 93/120 | 119/120 | 7 → 0 of 84 |
+| Earlier Turkish regression set | 123/138 | 123/138 | 0 → 0 of 52 |
+| **Total** | **327/390** | **374/390** | **64 → 0 of 232** |
+
+The earlier Turkish set still has 15 misses. In the new sets, one Turkish question about how many invoice
+retries were allowed got no hint. A separate 10,000-record Turkish stress case reused some prompts. It
+rose from 0/6 to 6/6, with zero false hints on four controls in both builds. It is excluded from the total.
+
+### Time for a local question
+
+| Warm index, 10,000 records | Calls per build | Median in ms, 1.2.2 → 1.2.3 | p95 in ms, 1.2.2 → 1.2.3 |
+|---|---:|---:|---:|
+| English, all prompts | 288 | 31.11 → 11.39 | 36.23 → 14.60 |
+| English, answer present | 144 | 34.00 → 12.94 | 36.86 → 15.18 |
+| English, controls | 144 | 30.00 → 9.29 | 32.11 → 10.26 |
+| Turkish, all prompts | 120 | 31.73 → 12.52 | 34.65 → 15.05 |
+| Turkish, answer present | 72 | 31.93 → 13.06 | 36.81 → 15.83 |
+| Turkish, controls | 48 | 31.31 → 9.33 | 33.16 → 10.33 |
+
+Each run starts a fresh process and reader. The two builds have separate projects and caches. We warm
+the local index once per build, then alternate which build receives each question first. Times include
+process startup and any read receipt. They exclude setup, initial indexing and model calls. Each scale
+case ran 12 times. Results vary by computer and load.
+
+### Reproduce
+
+Run [questions.py](evidence/questions.py) with [questions.txt](evidence/questions.txt) using Python 3.10
+or newer. Substitute the two executables and their matching Turkish vocabulary files. English tests
+disable optional languages. The earlier [recall-check.py](evidence/recall-check.py) suite runs separately.
+
+```sh
+python docs/evidence/questions.py NEW --words NEW_TR --before OLD --before-words OLD_TR --repeat 4
+python docs/evidence/questions.py NEW --words NEW_TR --before OLD --before-words OLD_TR --scale-only --repeat 12
+python docs/evidence/recall-check.py OLD --words OLD_TR
+python docs/evidence/recall-check.py NEW --words NEW_TR
+```
+
 ## Qualified questions in 1.2.2
 
 Windows x64, 27 December 2026. [The replay script](evidence/recall-check.py) now includes a

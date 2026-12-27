@@ -1,4 +1,6 @@
 use crate::graph::{self, Graph, Result};
+use crate::memory::Prompt;
+use crate::rank::Query;
 use serde_json::{Value, json};
 use std::{
     collections::BTreeSet,
@@ -269,6 +271,9 @@ fn markers(p: &Path) -> bool {
     .any(|f| p.join(f).exists())
 }
 pub fn brief(g: &Graph, root: &Path, q: &str) -> Value {
+    brief_for(g, root, q, None)
+}
+fn brief_for(g: &Graph, root: &Path, q: &str, question: Option<(&Query, &mut Prompt)>) -> Value {
     let repo = repository(root);
     let state = git(repo);
     let hits = rank(g, q, false);
@@ -308,7 +313,11 @@ pub fn brief(g: &Graph, root: &Path, q: &str) -> Value {
         }
     }
     let scope = scope(root, repo);
-    let found = crate::memory::recall(scope, q, false, 3).and_then(|v| {
+    let found = match question {
+        Some((query, memory)) => memory.question(query, 3),
+        None => crate::memory::recall(scope, q, false, 3),
+    }
+    .and_then(|v| {
         if v.is_empty() && resume_requested(&crate::rank::fold(q)) {
             crate::memory::recall(scope, "", false, 1)
         } else {
@@ -351,7 +360,18 @@ fn question(q: &str) -> bool {
     let request = q.trim().trim_start_matches("please ");
     request.ends_with('?')
         || [
-            "check ", "show ", "look up ", "tell ", "what ", "which ", "how ", "where ",
+            "check ",
+            "show ",
+            "look up ",
+            "tell ",
+            "remind ",
+            "can you remind ",
+            "could you remind ",
+            "when ",
+            "what ",
+            "which ",
+            "how ",
+            "where ",
         ]
         .iter()
         .any(|prefix| request.starts_with(prefix))
@@ -389,7 +409,19 @@ fn subject(q: &str) -> Vec<&str> {
     while let Some(word) = terms.next() {
         if matches!(
             word,
-            "kac" | "kacti" | "kaca" | "kacta" | "ne" | "nedir" | "neydi" | "hangi" | "hangisi"
+            "kac"
+                | "kacti"
+                | "kaca"
+                | "kacta"
+                | "ne"
+                | "nedir"
+                | "neydi"
+                | "hangi"
+                | "hangisi"
+                | "neresi"
+                | "nerede"
+                | "hatirlatir"
+                | "hatirlatabilir"
         ) {
             if word == "hangi"
                 && let Some(attribute) = terms.next()
@@ -413,9 +445,7 @@ fn subject(q: &str) -> Vec<&str> {
     }
     Vec::new()
 }
-fn filter_hints(hints: &mut Vec<Value>, folded: &str) {
-    let query = crate::rank::Query::new(folded);
-    let focus = subject(folded);
+fn filter_hints(hints: &mut Vec<Value>, folded: &str, query: &Query, focus: &[&str]) {
     let resume = resume_requested(folded);
     let scores: Vec<_> = hints
         .iter()
@@ -423,7 +453,7 @@ fn filter_hints(hints: &mut Vec<Value>, folded: &str) {
             if r["kind"] == "warning" || (resume && r["kind"] == "session") {
                 None
             } else {
-                Some(query.topic_score(r["text"].as_str().unwrap_or(""), &focus))
+                Some(query.topic_score(r["text"].as_str().unwrap_or(""), focus, folded))
             }
         })
         .collect();
@@ -437,8 +467,9 @@ fn filter_hints(hints: &mut Vec<Value>, folded: &str) {
     });
     hints.truncate(2);
 }
-fn question_hints(memory: &Path, q: &str) -> Option<Value> {
-    let hints: Vec<_> = crate::memory::recall(memory, q, false, 5)
+fn question_hints(memory: &mut Prompt, query: &Query) -> Option<Value> {
+    let hints: Vec<_> = memory
+        .question(query, 5)
         .ok()?
         .into_iter()
         .filter(|r| matches!(r["kind"].as_str(), Some("decision" | "claim")))
@@ -446,8 +477,30 @@ fn question_hints(memory: &Path, q: &str) -> Option<Value> {
         .collect();
     Some(json!({"memoryHints":hints}))
 }
-fn is_task(q: &str) -> bool {
-    crate::rank::words().task.iter().any(|s| q.contains(s))
+fn is_task(q: &str, asking: bool) -> bool {
+    // Some task stems also occur in ordinary questions. Keep every other
+    // code signal in the same prompt, even when it includes a reminder.
+    crate::rank::words().task.iter().any(|stem| {
+        q.match_indices(stem).any(|(i, _)| {
+            if !asking {
+                return true;
+            }
+            match stem.as_str() {
+                "hatirla" => !q[i..].starts_with("hatirlat"),
+                "incele" => !q[i..].starts_with("inceleme"),
+                "review" => {
+                    let prefix = q[..i].trim_end();
+                    prefix.is_empty()
+                        || prefix.ends_with("you")
+                        || prefix.ends_with("please")
+                        || !q
+                            .split(|c: char| !c.is_alphanumeric())
+                            .any(|word| matches!(word, "when" | "date" | "day" | "time"))
+                }
+                _ => true,
+            }
+        })
+    })
 }
 /// Compaction can drop what the session knew, so the last summary and the newest decisions return.
 fn reminder(event: &Value) -> Result<Option<Value>> {
@@ -528,40 +581,53 @@ pub fn hook(event: &Value) -> Result<Option<Value>> {
     if folder(&root.join("src")) {
         root.push("src")
     }
-    let memory = scope(&root, repository(&root)).to_path_buf();
+    let mut memory = Prompt::new(scope(&root, repository(&root)));
     // A replaced decision reaches the session on its next message, whatever that message is about.
-    let changed = reader
-        .as_deref()
-        .and_then(|r| crate::memory::notice(&memory, r));
+    let changed = reader.as_deref().and_then(|r| memory.notice(r));
     let reply = |text: String| {
         Ok(Some(
             json!({"hookSpecificOutput":{"hookEventName":"UserPromptSubmit","additionalContext":text}}),
         ))
     };
     let folded = crate::rank::fold(&q);
-    let is_question = question(&folded);
+    let question = question(&folded).then(|| {
+        let focus = subject(&folded);
+        (Query::question(&folded, &focus), focus)
+    });
     let acknowledged = folded
         .trim_end_matches(['.', '!', ' '])
         .ends_with("icin tesekkurler");
-    let task = is_task(&folded) && !acknowledged;
+    let task = is_task(&folded, question.is_some()) && !acknowledged;
     let mut g = Graph::default();
     let mut data = if task {
         // Too many files for the code graph must not cost the session its memory.
         g.partial = g.refresh(&root).is_err() || g.partial;
-        brief(&g, &root, &q)
-    } else if is_question && let Some(data) = question_hints(&memory, &q) {
+        brief_for(
+            &g,
+            &root,
+            &q,
+            question.as_ref().map(|(query, _)| (query, &mut memory)),
+        )
+    } else if let Some(data) = question
+        .as_ref()
+        .and_then(|(q, _)| question_hints(&mut memory, q))
+    {
         data
     } else {
         return changed.map_or(Ok(None), reply);
     };
-    if is_question && let Some(hints) = data["memoryHints"].as_array_mut() {
-        filter_hints(hints, &folded);
+    if let Some((query, focus)) = &question
+        && let Some(hints) = data["memoryHints"].as_array_mut()
+    {
+        filter_hints(hints, &folded, query, focus);
         if !task && hints.is_empty() {
             return changed.map_or(Ok(None), reply);
         }
     }
-    if let Some(reader) = &reader {
-        read(&root, reader, &data)
+    if let Some(reader) = &reader
+        && let Some(rows) = data["memoryHints"].as_array()
+    {
+        let _ = memory.mark(reader, rows);
     }
     let mut shown = data.to_string();
     let stamp = graph::key(&format!("{}:{}:{}", root.display(), q, shown));

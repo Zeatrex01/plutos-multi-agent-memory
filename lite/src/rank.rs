@@ -3,6 +3,9 @@ use std::sync::OnceLock;
 
 /// Lowercase and drop Turkish diacritics, so either spelling finds the same note.
 pub fn fold(text: &str) -> String {
+    if text.is_ascii() {
+        return text.to_ascii_lowercase();
+    }
     text.chars()
         .flat_map(char::to_lowercase)
         .filter(|c| *c != '\u{307}')
@@ -29,6 +32,7 @@ pub struct Words {
     filler: HashSet<&'static str>,
     specific: HashSet<&'static str>,
     groups: Vec<Vec<&'static str>>,
+    hints: Vec<Vec<&'static str>>,
     /// Groups that only a search in code uses.
     kin: Vec<Vec<&'static str>>,
     /// What a word of another language is called in code. The longest first entry that starts a
@@ -86,6 +90,7 @@ pub fn words() -> &'static Words {
             filler: HashSet::new(),
             specific: HashSet::new(),
             groups: vec![],
+            hints: vec![],
             kin: vec![],
             mean: vec![],
             task: vec![],
@@ -104,6 +109,8 @@ pub fn words() -> &'static Words {
                 words.stop.extend(rest.split_whitespace());
             } else if let Some(rest) = line.strip_prefix("filler ") {
                 words.filler.extend(rest.split_whitespace());
+            } else if let Some(rest) = line.strip_prefix("hook ") {
+                words.hints.push(rest.split_whitespace().collect());
             } else if let Some(rest) = line.strip_prefix("specific ") {
                 words.specific.extend(rest.split_whitespace());
             } else if let Some(rest) = line.strip_prefix("task ") {
@@ -186,9 +193,17 @@ impl Term {
     /// A plural with a case or possessive suffix can be longer than the
     /// usual prefix window (rapor + lar + ımız + ı). Keep this out of code
     /// search and duplicate detection. Require a four-letter stem.
-    fn memory_weight(&self, token: &str) -> f64 {
+    fn memory_weight(&self, token: &str, automatic: bool) -> f64 {
         if self.word.bytes().any(|b| b.is_ascii_digit()) {
             return if token == self.word { 1.0 } else { 0.0 };
+        }
+        // English consonant + y plurals share their stem, not the final y.
+        let plural = |a: &str, b: &str| {
+            a.strip_suffix("ies")
+                .is_some_and(|s| s.len() >= 3 && b.strip_suffix('y') == Some(s))
+        };
+        if automatic && (plural(&self.word, token) || plural(token, &self.word)) {
+            return 0.9;
         }
         let weight = self.weight(token);
         if weight >= 0.75
@@ -210,6 +225,26 @@ impl Term {
                     .strip_prefix("lar")
                     .or_else(|| s.strip_prefix("ler"))
                     .unwrap_or(s);
+                if automatic
+                    && matches!(
+                        tail,
+                        "da" | "de"
+                            | "daki"
+                            | "deki"
+                            | "taki"
+                            | "teki"
+                            | "ndaki"
+                            | "ndeki"
+                            | "nda"
+                            | "nde"
+                            | "indaki"
+                            | "indeki"
+                            | "undaki"
+                            | "undeki"
+                    )
+                {
+                    return true;
+                }
                 matches!(
                     tail,
                     "" | "i"
@@ -326,14 +361,187 @@ pub fn copy(a: &str, b: &str) -> bool {
     };
     small.len() >= 3 && small.iter().filter(|w| same(w)).count() * 10 >= small.len() * 9
 }
-pub struct Query(Vec<Term>);
+/// Adjacent nouns are not enough when a schedule answers the wrong
+/// question. Check the visible excerpt, including clocks with no "time" word.
+fn matches_request(prompt: &str, text: &str, missing: usize) -> bool {
+    let has = |s: &str, options: &[&str]| tokens(s).any(|w| options.contains(&w));
+    let clock = || {
+        has(
+            text,
+            &[
+                "time", "hour", "noon", "midnight", "am", "pm", "saat", "saati",
+            ],
+        ) || text.as_bytes().windows(4).any(|v| {
+            v[0].is_ascii_digit()
+                && matches!(v[1], b':' | b'.')
+                && v[2..].iter().all(u8::is_ascii_digit)
+        })
+    };
+    if prompt.contains("what time") || has(prompt, &["saatini", "kacta"]) {
+        return clock();
+    }
+    let schedule = || {
+        clock()
+            || tokens(text).any(|word| {
+                unit(word)
+                    || matches!(
+                        word,
+                        "day"
+                            | "date"
+                            | "pazartesi"
+                            | "sali"
+                            | "carsamba"
+                            | "persembe"
+                            | "cuma"
+                            | "cumartesi"
+                            | "pazar"
+                    )
+                    || ["gun", "tarih", "dakika", "saat"]
+                        .iter()
+                        .any(|stem| inflected(word, stem))
+            })
+    };
+    if has(prompt, &["where", "nerede"]) && schedule() {
+        return has(
+            text,
+            &[
+                "address", "located", "location", "floor", "room", "adres", "adresi", "kat",
+                "katta", "konum", "konumu", "yeri",
+            ],
+        );
+    }
+    if has(prompt, &["who", "kim"]) && schedule() {
+        return has(
+            text,
+            &[
+                "owner",
+                "owned",
+                "by",
+                "team",
+                "contact",
+                "sorumlu",
+                "sorumlusu",
+                "ekip",
+                "tarafindan",
+            ],
+        );
+    }
+    missing == 0 || !(prompt.contains("ne zaman") || prompt.contains("hangi gun")) || schedule()
+}
+fn unit(word: &str) -> bool {
+    matches!(
+        word,
+        "minutes" | "hours" | "days" | "dakika" | "saat" | "gun" | "lira" | "kez"
+    )
+}
+pub struct Query {
+    terms: Vec<Term>,
+    automatic: bool,
+    /// Short requests name a subject and its property. A query for an
+    /// absent property must not return a different one from the same subject.
+    require_all: bool,
+}
 impl Query {
     pub fn new(text: &str) -> Self {
+        Self::build(tokens(&fold(text)), false)
+    }
+    /// A hook supplies context without being asked to search. Keep its
+    /// stricter matching and conversational vocabulary out of manual search,
+    /// code lookup, and the duplicate check before writes.
+    pub fn question(folded: &str, focus: &[&str]) -> Self {
+        let input = folded.split_once('?').map_or(folded, |(q, _)| q);
+        // Keep topic-leading clauses ("For billing, ..."). Discard only
+        // a conversational preamble that finishes before the question.
+        let input = input
+            .split_once(',')
+            .filter(|(lead, _)| {
+                matches!(
+                    lead.trim(),
+                    "refresh my memory"
+                        | "quick question"
+                        | "out of curiosity"
+                        | "just checking"
+                        | "by the way"
+                        | "hey"
+                        | "hi"
+                )
+            })
+            .map_or(input, |(_, question)| question);
+        let vocabulary = words();
+        let mut parts = tokens(input).peekable();
+        let mut subject = Vec::new();
+        let mut english = false;
+        let mut calendar = false;
+        while let Some(word) = parts.next() {
+            english |= matches!(
+                word,
+                "what"
+                    | "which"
+                    | "when"
+                    | "where"
+                    | "how"
+                    | "who"
+                    | "is"
+                    | "will"
+                    | "could"
+                    | "would"
+                    | "can"
+                    | "tell"
+                    | "remind"
+                    | "show"
+                    | "please"
+                    | "the"
+            );
+            calendar |= matches!(word, "day" | "date");
+            let word = match (word, parts.peek().copied()) {
+                ("go" | "goes" | "going" | "went", Some("live")) => {
+                    parts.next();
+                    "launch"
+                }
+                // Announcing a date for a product asks for its publication
+                // date. Asking when to announce it is a separate event.
+                ("announce", Some("for")) if calendar => "publish",
+                ("settle" | "settled" | "agree" | "agreed" | "decide" | "decided", Some("on")) => {
+                    parts.next();
+                    continue;
+                }
+                ("what", Some("time")) => {
+                    parts.next();
+                    continue;
+                }
+                ("ne", Some("zaman")) => {
+                    parts.next();
+                    continue;
+                }
+                ("yayina", Some(verb)) if verb.starts_with("gir") || verb.starts_with("cik") => {
+                    parts.next();
+                    "yayin"
+                }
+                _ if word.len() >= 11 && word.is_ascii() => word
+                    .strip_suffix("yacagiz")
+                    .or_else(|| word.strip_suffix("yecegiz"))
+                    .unwrap_or(word),
+                _ => word,
+            };
+            if !vocabulary.filler.contains(word) || unit(word) {
+                subject.push(word);
+            }
+        }
+        let mut query = Self::build(subject.into_iter(), true);
+        let mut topics = query.terms.iter().filter(|term| !unit(&term.word));
+        let count = topics.clone().count();
+        // Use the intersection only where the final evidence check already
+        // requires both anchors, an explicit subject or a short English phrase.
+        query.require_all = (2..=6).contains(&count)
+            && !input.contains(". ")
+            && (english || count == 2 || topics.all(|term| focus.contains(&term.word.as_str())));
+        query
+    }
+    fn build<'a>(input: impl Iterator<Item = &'a str>, automatic: bool) -> Self {
         let vocabulary = words();
         let mut seen = HashSet::new();
-        let folded = fold(text);
-        let terms = tokens(&folded)
-            .filter(|w| !vocabulary.stop.contains(w) && seen.insert(w.to_string()))
+        let terms = input
+            .filter(|w| !vocabulary.stop.contains(w) && seen.insert(*w))
             .take(24)
             .map(|w| Term {
                 word: w.to_string(),
@@ -341,22 +549,30 @@ impl Query {
                 related: vocabulary
                     .groups
                     .iter()
+                    .chain(vocabulary.hints.iter().filter(|_| automatic))
                     .filter(|group| group.iter().any(|entry| inflected(w, entry)))
                     .flatten()
                     .copied()
                     .collect(),
             })
             .collect();
-        Self(terms)
+        Self {
+            terms,
+            automatic,
+            require_all: false,
+        }
     }
     pub fn is_empty(&self) -> bool {
-        self.0.is_empty()
+        self.terms.is_empty()
     }
     /// Score only the excerpt the agent would actually see. A unit or a
     /// single common word is weak evidence, even on a strong FTS hit.
-    pub fn topic_score(&self, text: &str, focus: &[&str]) -> usize {
+    pub fn topic_score(&self, text: &str, focus: &[&str], prompt: &str) -> usize {
         let vocabulary = words();
-        let topic = |word: &str| word.chars().count() >= 3 && !vocabulary.filler.contains(word);
+        let topic = |word: &str| {
+            (word.chars().count() >= 3 || word.bytes().any(|b| b.is_ascii_digit()))
+                && !vocabulary.filler.contains(word)
+        };
         let folded = fold(text);
         let words: Vec<_> = tokens(&folded).filter(|w| topic(w)).collect();
         let mut seen = HashSet::new();
@@ -364,7 +580,7 @@ impl Query {
         let mut strong = false;
         let mut previous = None;
         let mut missing = 0;
-        for term in self.0.iter().filter(|t| topic(&t.word)) {
+        for term in self.terms.iter().filter(|t| topic(&t.word)) {
             // A related word can help search, but does not establish a named variant.
             let specific = vocabulary.specific.contains(term.word.as_str());
             let current = words
@@ -377,7 +593,7 @@ impl Query {
                             && (word.strip_suffix('s') == Some(term.word.as_str())
                                 || term.word.strip_suffix('s') == Some(**word)))
                 })
-                .map(|(i, word)| (i, term.memory_weight(word)))
+                .map(|(i, word)| (i, term.memory_weight(word, self.automatic)))
                 .filter(|(i, score)| *score > 0.0 && !seen.contains(i))
                 .max_by(|a, b| a.1.total_cmp(&b.1));
             if let Some((pos, score)) = current {
@@ -386,7 +602,8 @@ impl Query {
                 adjacent |= previous.is_some_and(|p| pos.abs_diff(p) == 1);
                 previous = Some(pos);
             } else {
-                if specific
+                if self.require_all
+                    || specific
                     || focus.contains(&term.word.as_str())
                     || term.word.bytes().any(|b| b.is_ascii_digit())
                 {
@@ -396,14 +613,15 @@ impl Query {
                 previous = None;
             }
         }
-        if strong && (seen.len() >= 3 || (seen.len() == 2 && (adjacent || missing == 0))) {
+        if strong
+            && matches_request(prompt, &folded, missing)
+            && (seen.len() >= 3 || (seen.len() == 2 && (adjacent || missing == 0)))
+        {
             // A unit can break a tie, but cannot qualify a record by itself.
-            let unit = self.0.iter().any(|term| {
-                matches!(
-                    term.word.as_str(),
-                    "minutes" | "hours" | "days" | "dakika" | "saat" | "gun" | "lira" | "kez"
-                ) && tokens(&folded).any(|word| word == term.word)
-            });
+            let unit = self
+                .terms
+                .iter()
+                .any(|term| unit(&term.word) && tokens(&folded).any(|word| word == term.word));
             2 * seen.len() + usize::from(unit)
         } else {
             0
@@ -411,46 +629,67 @@ impl Query {
     }
     /// Ordinary words allow endings. Numbers and mixed IDs must match exactly.
     pub fn candidates(&self) -> String {
-        let mut parts: Vec<String> = vec![];
-        for term in &self.0 {
-            // Keep numeric identifiers specific: four letters would expand
-            // every SKU or ticket number into its entire family.
-            if term.word.bytes().any(|b| b.is_ascii_digit()) {
-                parts.push(term.word.clone());
+        let mut clauses = Vec::new();
+        for term in &self.terms {
+            if self.require_all && unit(&term.word) {
                 continue;
             }
-            parts.push(term.word.chars().take(4).collect());
-            parts.extend(term.related.iter().map(|s| s.to_string()));
-        }
-        parts.sort();
-        parts.dedup();
-        let quoted: Vec<_> = parts
-            .iter()
-            .map(|p| {
-                if p.bytes().any(|b| b.is_ascii_digit()) {
-                    format!("\"{p}\"")
+            if term.word.bytes().any(|b| b.is_ascii_digit()) {
+                clauses.push(format!("\"{}\"", term.word));
+                continue;
+            }
+            // The fourth letter may soften before a Turkish suffix (renk /
+            // rengi). Do not let an intersection discard that row before the
+            // normal word scorer can check the ending.
+            let softened = self.require_all
+                && matches!(
+                    term.word.as_bytes().get(3),
+                    Some(b'k' | b'g' | b't' | b'd' | b'p' | b'b')
+                );
+            let prefix: String = term
+                .word
+                .chars()
+                .take(if softened { 3 } else { 4 })
+                .collect();
+            let mut parts = vec![format!("\"{prefix}\"*")];
+            parts.extend(term.related.iter().map(|s| {
+                if s.bytes().any(|b| b.is_ascii_digit()) {
+                    format!("\"{s}\"")
                 } else {
-                    format!("\"{p}\"*")
+                    format!("\"{s}\"*")
                 }
-            })
-            .collect();
-        quoted.join(" OR ")
+            }));
+            parts.sort();
+            parts.dedup();
+            if self.require_all {
+                clauses.push(format!("({})", parts.join(" OR ")));
+            } else {
+                clauses.extend(parts);
+            }
+        }
+        clauses.sort();
+        clauses.dedup();
+        clauses.join(if self.require_all { " AND " } else { " OR " })
     }
     /// Indexes of the best rows. `rows` holds (title, body); `total` is the size of the whole
     /// collection. Rows that share only a minor part of the query are left out.
     pub fn best(&self, rows: &[(String, String)], total: usize, limit: usize) -> Vec<usize> {
         let mut known: HashMap<String, Vec<f64>> = HashMap::new();
-        let mut found = vec![0usize; self.0.len()];
+        let mut found = vec![0usize; self.terms.len()];
         let mut hits = vec![];
         for (title, body) in rows {
-            let mut strongest = vec![0f64; self.0.len()];
-            let mut amount = vec![0f64; self.0.len()];
+            let mut strongest = vec![0f64; self.terms.len()];
+            let mut amount = vec![0f64; self.terms.len()];
             let mut length = 0f64;
             for (part, boost) in [(title, 2.0), (body, 1.0)] {
                 for token in tokens(&fold(part)) {
                     length += 1.0;
                     if !known.contains_key(token) {
-                        let weights = self.0.iter().map(|t| t.memory_weight(token)).collect();
+                        let weights = self
+                            .terms
+                            .iter()
+                            .map(|t| t.memory_weight(token, self.automatic))
+                            .collect();
                         known.insert(token.to_string(), weights);
                     }
                     for (i, w) in known[token].iter().enumerate() {
@@ -473,7 +712,7 @@ impl Query {
             .collect();
         let whole: f64 = rarity.iter().sum();
         // Long prompts mention many things; two well matched words are enough there.
-        let needed = (whole * 0.3).min(2.0 * whole / self.0.len().max(1) as f64);
+        let needed = (whole * 0.3).min(2.0 * whole / self.terms.len().max(1) as f64);
         let mut scored: Vec<(f64, usize)> = vec![];
         for (row, (strongest, amount, length)) in hits.iter().enumerate() {
             let covered: f64 = strongest.iter().zip(&rarity).map(|(w, r)| w * r).sum();

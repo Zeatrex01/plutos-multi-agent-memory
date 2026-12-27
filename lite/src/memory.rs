@@ -671,8 +671,61 @@ pub fn recall(root: &Path, q: &str, archive: bool, limit: usize) -> Result<Vec<V
         return Ok(vec![]);
     }
     let db = index(root, archive, false)?;
-    let mut found = select(&db, q, limit, !archive)?;
-    let bad = unread(&db)?;
+    with_warnings(&db, select(&db, q, limit, !archive)?)
+}
+
+/// Keep the same local index for the change notice, question and read receipt.
+/// A new prompt rechecks the filesystem. Never share a transaction across steps.
+pub struct Prompt<'a> {
+    root: &'a Path,
+    db: Option<Connection>,
+}
+impl<'a> Prompt<'a> {
+    pub fn new(root: &'a Path) -> Self {
+        Self { root, db: None }
+    }
+    fn connect(&mut self) -> Result<Option<&mut Connection>> {
+        if self.db.is_none() && has(self.root) {
+            self.db = Some(index(self.root, false, false)?);
+        }
+        Ok(self.db.as_mut())
+    }
+    pub fn question(&mut self, query: &Query, limit: usize) -> Result<Vec<Value>> {
+        let Some(db) = self.connect()? else {
+            return Ok(vec![]);
+        };
+        with_warnings(db, ranked(db, query, limit, true)?)
+    }
+    pub fn notice(&mut self, reader: &str) -> Option<String> {
+        let (changed, rest) = changes(self.connect().ok()??, reader, 3).ok()?;
+        (!changed.is_empty()).then(|| format_notice(&changed, rest))
+    }
+    pub fn mark(&mut self, reader: &str, shown: &[Value]) -> Result<()> {
+        let ids = shown
+            .iter()
+            .filter(|r| matches!(r["kind"].as_str(), Some("decision" | "claim" | "proposal")))
+            .filter_map(|r| r["id"].as_str())
+            .filter(|id| !id.is_empty());
+        let mut ids = ids.peekable();
+        if ids.peek().is_none() {
+            return Ok(());
+        }
+        let Some(db) = self.connect()? else {
+            return Ok(());
+        };
+        let at = now()?;
+        for id in ids {
+            db.execute(
+                "INSERT OR IGNORE INTO seen VALUES(?1,?2,?3)",
+                params![reader, id, at],
+            )
+            .map_err(err)?;
+        }
+        Ok(())
+    }
+}
+fn with_warnings(db: &Connection, mut found: Vec<Value>) -> Result<Vec<Value>> {
+    let bad = unread(db)?;
     if !bad.is_empty() {
         found.push(json!({"kind":"warning","text":format!("{} memory file(s) or record(s) skipped. {}",bad.len(),bad.iter().take(3).cloned().collect::<Vec<_>>().join("; "))}));
     }
@@ -712,7 +765,9 @@ fn select(db: &Connection, q: &str, limit: usize, live: bool) -> Result<Vec<Valu
     if q.trim().is_empty() {
         return newest(db, "session", limit);
     }
-    let query = Query::new(q);
+    ranked(db, &Query::new(q), limit, live)
+}
+fn ranked(db: &Connection, query: &Query, limit: usize, live: bool) -> Result<Vec<Value>> {
     if query.is_empty() {
         return Ok(vec![]);
     }
@@ -939,34 +994,12 @@ pub fn begin(root: &Path) -> Result<()> {
 }
 /// Notes which decisions and facts a session was shown.
 pub fn mark(root: &Path, reader: &str, shown: &[Value]) -> Result<()> {
-    let ids: Vec<_> = shown
-        .iter()
-        .filter(|r| matches!(r["kind"].as_str(), Some("decision" | "claim" | "proposal")))
-        .filter_map(|r| r["id"].as_str())
-        .filter(|id| !id.is_empty())
-        .collect();
-    if ids.is_empty() || !has(root) {
-        return Ok(());
-    }
-    let db = index(root, false, false)?;
-    let at = now()?;
-    for id in ids {
-        db.execute(
-            "INSERT OR IGNORE INTO seen VALUES(?1,?2,?3)",
-            params![reader, id, at],
-        )
-        .map_err(err)?;
-    }
-    Ok(())
+    Prompt::new(root).mark(reader, shown)
 }
 /// The replaced decisions this reader was shown and has not heard about, at most `limit` of them,
 /// each with what stands in its place now, and how many more wait for the next call. Every reader
 /// stands alone: what one session read or was told says nothing about another.
-pub fn changes(root: &Path, reader: &str, limit: usize) -> Result<(Vec<Value>, usize)> {
-    if !has(root) {
-        return Ok((vec![], 0));
-    }
-    let mut db = index(root, false, false)?;
+fn changes(db: &mut Connection, reader: &str, limit: usize) -> Result<(Vec<Value>, usize)> {
     // One reader asking twice at the same moment is told once: the second call waits here.
     let tx = db
         .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
@@ -1082,12 +1115,14 @@ pub fn anonymous() -> String {
 /// What changed in the decisions this session read, as one short note that carries the new text.
 /// Three at a time: the rest follow with the next message, so none is marked as told unseen.
 pub fn notice(root: &Path, reader: &str) -> Option<String> {
-    let (changed, rest) = changes(root, reader, 3).ok().filter(|c| !c.0.is_empty())?;
+    Prompt::new(root).notice(reader)
+}
+fn format_notice(changed: &[Value], rest: usize) -> String {
     let cut = |v: &Value| -> String { v.as_str().unwrap_or("").chars().take(240).collect() };
     let mut lines = vec![
         "Plutos: a decision this session read was replaced. Work from the new text and recheck what you based on the old one.".to_string(),
     ];
-    for c in &changed {
+    for c in changed {
         let now = c["now"].as_array().unwrap();
         lines.push(format!(
             "Old {}: {}",
@@ -1111,7 +1146,7 @@ pub fn notice(root: &Path, reader: &str) -> Option<String> {
             "{rest} more changed; they follow with your next message."
         ))
     }
-    Some(lines.join("\n"))
+    lines.join("\n")
 }
 pub fn guide(root: &Path) -> Result<Value> {
     let file = folder(root, true)?.unwrap().join("GUIDE.txt");
