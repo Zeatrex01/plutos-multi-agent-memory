@@ -11,7 +11,7 @@ API key, no AI model.
 
 | What | Result |
 |---|---|
-| Automatic recall on 102 Turkish prompts with the Turkish vocabulary | **95/102** correct first hints, **0/40** false hints on controls ([test and limits](docs/EVIDENCE.md#automatic-recall-and-first-reads)) |
+| Automatic recall on synthetic English and Turkish questions | **374/390** correct first hints, **0/232** false hints on controls ([compare with 1.2.2](docs/EVIDENCE.md#automatic-recall-in-123)) |
 | An agent works from a decision while another agent changes the memory | Claude Code and Codex each answered right in **10 of 10** real sessions: the decision they read was replaced in 8, an unrelated one in 2 |
 | Search in a memory of 19,000 records | **0.06 s**; the session hook adds 0.04 to 0.07 s to a message |
 | Finding the note that holds the answer (LongMemEval-S, 500 questions) | In the first five results for **96.8%** |

@@ -538,3 +538,14 @@ mean kusan equip wear
 mean yercekimi gravity
 mean surtunme friction
 mean ivme acceleration
+
+# Only automatic hints use these alternatives.
+hook gun tarih
+filler hangisi hangisiydi hatirlatir hatirlatabilir nin nun yi yu kimin lazim olarak hatirlat hatirlatsana soyle soyler veriyor
+hook yayin yayinla yayinlan yayinliyor cikis cikiyor cikacak
+hook inceleme inceliyor
+hook sinir limit
+hook bicim format
+hook gonder yolla
+hook deneme deniyor
+filler kere yapiyorduk yapmistik

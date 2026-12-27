@@ -1,0 +1,528 @@
+# Calendar (10,000 decisions)
+The Atlas launch day is Monday.
+What is the Atlas launch day?
+When is the Atlas launch?
+Which day will Atlas launch?
+What day does Atlas launch?
+When do we launch Atlas?
+Which day should we announce for Atlas?
+What is the launch day for Atlas?
+Tell me the launch day for Atlas.
+Can you remind me when Atlas goes live?
+What's the release date for Atlas?
+On which day are we launching Atlas?
+What is our Atlas launch day?
+- What is the Orbit launch day?
+- What is the release date for Orbit?
+- When is the Atlas preview?
+- What is the Atlas launch time?
+- What is the Atlas launch budget?
+- What is the Atlas 2 launch date?
+- What day do we retire Atlas?
+- When should we announce Atlas?
+- Which day will Atlas go offline?
+- Can you tell me the deadline for Atlas?
+- Which day will Orbit go live?
+- What is the release date for the Atlas beta?
+
+# English
+The Delta launch day is Tuesday.
+What day is the Delta launch?
+When does Delta ship?
+Please remind me when Delta goes live.
+which date will Delta launch
+Delta's release date?
+Could you tell me the day we launch Delta?
+- Which day will Delta shut down?
+- What is the Delta launch venue?
+- When is the Delta announcement?
+- Tell me the launch day for Desert.
+
+The Delta review day is Thursday.
+When is the Delta review?
+Which day will we review Delta?
+Please tell me the review day for Delta.
+What is Delta's review date?
+remind me of the Delta review day
+What date did we set for the Delta review?
+- What is the Delta review budget?
+- Which day is the internal Delta review?
+- What is the Delta review location?
+- What time is the Delta review?
+
+The Indigo release date is Saturday.
+When is the Indigo release?
+When will Indigo launch?
+which day does Indigo go live
+What's the release date for Indigo?
+Could you remind me of Indigo's launch date?
+When are we releasing Indigo?
+- When will Indigo go offline?
+- When is the Indigo review?
+- What is the Indigo release version?
+- When will Indigo 3 ship?
+
+The staging upload limit is 28 MB.
+What is the staging upload limit?
+Remind me of the staging upload limit
+What's the upload limit for staging?
+Can you check the staging upload limit?
+how much can we upload on staging
+Please show me the limit on uploads for staging.
+- What is the staging download limit?
+- What's the upload limit for development?
+- Which format does the staging upload use?
+- What is the staging upload cost?
+
+The production upload limit is 17 MB.
+What is the upload limit in production?
+How large is the production upload limit?
+Please tell me the production upload limit.
+could you remind me of the production upload limit
+Is there a production upload limit?
+production upload limit?
+- What is the production upload timeout?
+- What is the production video upload limit?
+- How many files can production export?
+- What is the production download limit?
+
+Weekly invoices are sent on Friday.
+When are weekly invoices sent?
+Which day are the weekly invoices sent?
+What day do we send weekly invoices?
+When will we send the weekly invoices?
+Remind me when weekly invoices are sent
+on which day are the weekly invoices sent?
+- When are monthly invoices sent?
+- When are weekly receipts sent?
+- What is the weekly invoice amount?
+- Tell me the weekly invoice format.
+
+Guest access expires after 13 hours.
+When does guest access expire?
+How many hours until guest access expires?
+Could you remind me when guest access expires?
+tell me when guest access expires
+When will guest access expire?
+Guest access expires when?
+- When does staff access expire?
+- What is the guest access code?
+- What is the guest access price?
+- What is the guest access URL?
+
+The finance export format is CSV.
+What is the finance export format?
+Which format do we use for the finance export?
+please show me the finance export format
+What's the export format for finance?
+Remind me of our finance export format.
+What format does finance export?
+- What is the finance import format?
+- What's the export format for marketing?
+- What is the finance export schedule?
+- What is the finance export size?
+
+The archive retention period is 35 days.
+What's the archive retention period?
+Please tell me our archive retention period.
+How long do we retain the archive?
+How many days is the archive retention period?
+Can you remind me of the archive retention period?
+what is the retention period for archives
+- What is the archive storage limit?
+- How long is the mailbox retention period?
+- What is the archive retention price?
+- Which format does the archive use?
+
+Ticket BR1752 needs billing approval.
+Which approval does ticket BR1752 need?
+Who needs to approve BR1752 for billing?
+What does ticket BR1752 need?
+please check ticket BR1752
+What's the approval for ticket BR1752?
+Remind me of the ticket BR1752 approval
+- Which approval does ticket BR1753 need?
+- What is the ticket BR1752 deadline?
+- What does ticket BR175 need?
+- What's the priority of ticket BR1752?
+
+# Turkish
+Bora yayın günü pazartesi.
+Bora yayın günü hangisi?
+Bora hangi gün yayına giriyor?
+Bora ne zaman çıkıyor?
+bora yayin gununu hatirlatsana
+Bora'nın yayın tarihi neydi?
+Bora'yı hangi gün yayınlayacağız?
+- Bora yayın ücreti neydi?
+- Bora yayın saati kaç?
+- Poyraz hangi gün yayına çıkıyor?
+- Bora toplantı günü neydi?
+
+Bora inceleme günü çarşamba.
+Bora'nın incelemesi hangi gün?
+Bora inceleme tarihi neydi?
+Bora inceleme gününü söyler misin?
+bora inceleme gunu neydi
+Hangi gün Bora incelemesi var?
+Bora'yı ne zaman inceliyoruz?
+- Bora inceleme yeri neresi?
+- Bora inceleme saati kaç?
+- Bora inceleme süresi ne kadar?
+- Bora inceleme ücreti neydi?
+
+Lodos çıkış tarihi cuma.
+Lodos çıkış tarihi nedir?
+Lodos hangi gün çıkıyor?
+lodos ne zaman yayinlanacak
+Lodos'un çıkış gününü hatırlat
+Lodos ne zaman yayına giriyor?
+Lodos çıkış tarihini söyler misin
+- Lodos inceleme günü hangisi?
+- Lodos çıkış ücreti ne kadar?
+- Lodos 2 ne zaman yayına giriyor?
+- Lodos çıkış saati kaçtı?
+
+Deneme ortamı yükleme sınırı 24 MB.
+Deneme ortamında yükleme sınırı neydi?
+deneme ortami yukleme sinirini hatirlat
+Test ortamındaki yükleme limiti ne kadar?
+Yükleme sınırımız kaç MB deneme ortamında?
+Deneme ortamının yükleme sınırını söyle
+Deneme ortamında ne kadar yükleyebiliyoruz?
+- Deneme ortamında indirme sınırı kaç?
+- Geliştirme ortamı yükleme sınırı neydi?
+- Deneme ortamında yükleme süresi ne kadar?
+- Deneme ortamında yükleme biçimi ne?
+
+Canlı ortam yükleme sınırı 35 MB.
+Canlı ortamda yükleme sınırı neydi?
+canli ortam yukleme siniri kac
+Canlı ortamın yükleme sınırını söyler misin
+Canlı ortamdaki yükleme limiti ne kadar?
+Canlı ortamda kaç MB yükleyebiliyoruz?
+Yükleme sınırı kaçtı canlı ortamda?
+- Canlı ortam yükleme ücreti kaç?
+- Canlı ortamda indirme sınırı kaç?
+- Canlı ortam yükleme saati kaç?
+- Canlı ortam yükleme süresi neydi?
+
+Haftalık faturalar perşembe günü gönderiliyor.
+Haftalık faturalar hangi gün gönderiliyor?
+haftalik faturalar ne zaman gonderiliyor
+Faturaları haftalık olarak ne zaman gönderiyoruz?
+Haftalık faturaları ne zaman yolluyoruz?
+Haftalık faturaların gönderim gününü hatırlat
+Hangi gün gönderiyoruz haftalık faturaları?
+- Aylık faturalar ne zaman gönderiliyor?
+- Haftalık raporlar ne zaman gönderiliyor?
+- Haftalık fatura ücreti kaç?
+- Haftalık fatura biçimi neydi?
+
+Misafir erişim süresi 14 saat.
+Misafir erişimi kaç saat?
+misafir erisim suresi ne kadardi
+Misafirlerin erişim süresi neydi?
+Misafir erişim süremizi hatırlatır mısın?
+Misafirin erişimi ne kadar sürüyor?
+Misafir erişim süresini söyler misin
+- Personel erişim süresi kaç saat?
+- Misafir erişim kodu nedir?
+- Misafir erişim ücreti nedir?
+- Misafir erişim adresi ne?
+
+Finans dışa aktarma biçimi XLSX.
+Finans dışa aktarma biçimi neydi?
+finans disa aktarma bicimini hatirlat
+Finans için hangi biçimde dışa aktarıyoruz?
+Finans dışa aktarma formatını söyler misin?
+Finansta dışa aktarma biçimi ne?
+Hangi formatta dışa aktarıyoruz finans verisini?
+- Finans içe aktarma biçimi neydi?
+- Pazarlama dışa aktarma biçimi ne?
+- Finans dışa aktarma saati nedir?
+- Finans dışa aktarma sınırı kaç?
+
+Arşiv saklama süresi 45 gün.
+Arşiv saklama süresi neydi?
+arsivi kac gun sakliyoruz
+Arşivleri ne kadar süre saklıyoruz?
+Arşivin saklama süresini hatırlat
+Arşiv saklama süremiz kaç gün?
+Kaç gün saklanıyor arşiv?
+- Arşiv boyutu kaç MB?
+- Posta saklama süresi neydi?
+- Arşiv saklama ücreti ne kadar?
+- Arşiv hangi formatta tutuluyor?
+
+Talep TR2481 için yönetici onayı gerekiyor.
+Talep TR2481 için hangi onay gerekiyor?
+TR2481 için kimin onayı lazım?
+talep tr2481 icin gereken onay ne
+TR2481 talebinin onayını hatırlat
+TR2481 talebi için hangi onay gerekli?
+TR2481 onayını kim veriyor?
+- Talep TR2482 için hangi onay gerekiyor?
+- Talep TR2481 tarihi neydi?
+- TR248 talebi için hangi onay lazım?
+- Talep TR2481 önceliği nedir?
+
+# English follow-up
+The backoffice release date is 18 April.
+What's the release date for backoffice?
+When do we release the backoffice?
+Which date did we choose for the backoffice launch?
+Can you remind me when backoffice goes live
+Will you tell me the release date for the backoffice?
+- What's the release date for the storefront?
+- What is our backoffice release window?
+- When did we announce the backoffice release?
+- What is the backoffice app release date?
+
+The backoffice migration day is Friday.
+When will the backoffice migration happen?
+What was the backoffice migration date?
+Backoffice migration day?
+Please tell me which day we're doing the backoffice migration.
+When's our backoffice migration?
+- When is the backoffice database migration?
+- Which hour will the backoffice migration start?
+- What's the cost of the backoffice migration?
+- Do you have the migration day for storefront?
+
+The refund review period is 14 days.
+What is the refund review period?
+What's our review period for refunds?
+How many days is the refund review period?
+Could you remind me of the review period for refunds?
+Can you tell me how long the refund review period is?
+- What is the review period for chargebacks?
+- How much is the refund review fee?
+- What is the refund hold period?
+- Can you check the refund review policy in Canada?
+
+Supplier invoices use the PDF format.
+What format do supplier invoices use?
+What's the format for supplier invoices?
+Which format are supplier invoices in?
+Tell me the supplier invoice format
+Can you please show me our supplier invoice format?
+- What format do client invoices use?
+- When are supplier invoices due?
+- What is the supplier invoice limit?
+- Which currency do supplier invoices use?
+
+Backups in region EU4 run every 8 hours.
+How often do backups run in region EU4?
+Remind me how often we run backups in EU4.
+How many hours between backups in EU4?
+What did we decide about backups in region EU4?
+could you remind me about EU4 backups
+- What is the cost of backups in EU4?
+- What time does the EU4 backup start?
+- How often do backups run in EU42?
+- What is the limit for EU4 backups?
+
+The trial workspace storage limit is 5 GB.
+How much storage does the trial workspace have?
+What is the storage limit for trial workspaces?
+Show me the trial workspace storage limit
+What's the trial workspace storage cap?
+What did we set as the trial workspace storage limit?
+- What's the paid workspace storage limit?
+- What's the trial workspace storage price?
+- What's the trial workspace member limit?
+- Which region is the trial workspace in?
+
+The service desk closes at 17:00.
+When does the service desk close?
+Tell me when the service desk closes.
+What time does the service desk close?
+Can you remind me when the service desk closes
+When will the service desk close?
+- What time does the service desk open?
+- Where is the service desk?
+- When does the kitchen close?
+- Can you tell me the service desk extension?
+
+Report T81 is owned by the design team.
+Who owns report T81?
+Which team owns report T81?
+What team is report T81 owned by?
+Remind me who owns report T81.
+Who did we assign report T81 to?
+- Who owns report T8?
+- What is the format for report T81?
+- Who owns report T82?
+- What's the deadline for report T81?
+
+# Turkish follow-up
+Bülten yayın tarihi 6 Mayıs.
+Bültenin yayın tarihi neydi?
+bulten ne zaman yayinlanacak
+Bülten hangi gün çıkacak?
+Bülteni ne zaman yayınlıyoruz?
+Bana bültenin yayın gününü hatırlatır mısın?
+- Bülten hangi saatte çıkacak?
+- Derginin yayın tarihi ne?
+- Bülten yayın ücreti ne kadar?
+- Bülten hangi dilde yayınlanacak?
+
+Bülten inceleme günü salı.
+Bülten incelemesi ne zaman?
+Bülteni ne zaman inceliyoruz?
+Bültenin inceleme gününü hatırlatsana
+Hangi gün bülten incelemesi var?
+bulten inceleme tarihi neydi
+- Toplantı inceleme günü neydi?
+- Bültenin inceleme saati kaç?
+- İnceleme ücreti ne kadar?
+- Bülteni kim inceliyor?
+
+İade inceleme süresi 14 gün.
+İade incelemesi kaç gün sürüyor?
+İade inceleme süresini hatırlat
+iade incelememiz ne kadar suruyordu
+İadelerin inceleme süresi neydi?
+Kaç günde iade inceliyoruz?
+- İade inceleme ücreti kaç lira?
+- İade onay süresi kaç gün?
+- Değişim inceleme süresi ne?
+- İade inceleme saatini söyler misin?
+
+Tedarikçi faturaları PDF biçiminde alınır.
+Tedarikçi faturaları hangi biçimde alınıyor?
+Tedarikçinin fatura biçimi neydi?
+tedarikci faturalarinin formati ne
+Tedarikçi faturalarını hangi formatta alıyoruz?
+Tedarikçi fatura biçimini hatırlat
+- Müşteri faturaları hangi biçimde?
+- Tedarikçi faturaları hangi para biriminde?
+- Tedarikçi faturası ne zaman ödeniyor?
+- Tedarikçi faturası için limit kaç?
+
+Ege bölgesi yedekleme sıklığı 8 saatte bir.
+Ege bölgesini kaç saatte bir yedekliyoruz?
+Ege bölgesi yedekleme sıklığını hatırlat
+ege bolgesinin yedekleme sikligi neydi
+Ege bölgesinde yedekleme ne sıklıkta yapılıyor?
+Ege bölgesi yedeklemesini ne sıklıkla alıyoruz?
+- Marmara bölgesi yedekleme sıklığı neydi?
+- Ege bölgesi yedekleme maliyeti ne kadar?
+- Ege bölgesi yedekleme yeri neresi?
+- Ege bölgesi yedekleme dosyası kaç MB?
+
+Deneme hesabı depolama sınırı 7 GB.
+Deneme hesabında depolama sınırı kaç?
+Deneme hesabının depolama limitini hatırlatır mısın?
+deneme hesabinda ne kadar depolama var
+Deneme hesabının depolama sınırı nedir?
+Deneme hesabı kaç GB depolama alıyor?
+- Kurumsal hesabın depolama sınırı kaç?
+- Deneme hesabı yükleme limiti kaç?
+- Deneme hesabı depolama ücreti ne?
+- Deneme hesabının kullanıcı sınırı kaç?
+
+Destek masası kapanış saati 17.00.
+Destek masası saat kaçta kapanıyor?
+Destek masasının kapanış saatini söyler misin?
+Destek masası kapanış saati nedir?
+destek masasi kacta kapaniyor
+Destek masası ne zaman kapanır?
+- Destek masası açılış saati kaç?
+- Destek masası nerede?
+- Danışmanın kapanış saati kaç?
+- Destek masası telefon numarası kaç?
+
+Rapor K62 için ekip lideri onayı gerekiyor.
+Rapor K62 için hangi onay gerekiyor?
+K62 raporuna kimin onayı lazım?
+K62 raporunun onayını kim veriyor?
+rapor k62 icin gereken onay neydi
+K62 rapor onayını hatırlatır mısın?
+- Rapor K621 için hangi onay lazım?
+- Rapor K62 hangi gün hazır olacak?
+- K63 raporu için kimin onayı gerekiyor?
+- Rapor K62 hangi formatta?
+
+# English conversation
+The Harbor rollout window is September.
+What was the rollout window for Harbor again?
+Can you tell me our Harbor rollout window?
+Would you mind reminding me of the window for Harbor rollout?
+Which month did we choose for the Harbor rollout?
+Remind me of Harbor's rollout window.
+- When do we roll out Harbor 2?
+- What's the Harbor rollout cost?
+- What was the rollout window for Meadow?
+
+The image cache lifetime is 27 minutes.
+How many minutes is the image cache lifetime?
+Could you give me the current image cache lifetime?
+What's the lifetime of the image cache?
+Do you remember the image cache lifetime?
+Refresh my memory, what was our image cache lifetime?
+- How big is our image cache?
+- Tell me the image cache directory.
+- What is the lifetime of the audio cache?
+
+The invoice retry count is 4.
+What's the invoice retry count now?
+Invoice retry count?
+Could you tell me what we decided on the invoice retry count?
+For invoices, how many retries did we choose?
+What did we settle on for the invoice retry count?
+- What is the payment retry count?
+- What is the invoice retry delay?
+- What is the upload retry count?
+
+The Redwood maintenance day is Sunday.
+Which day is Redwood maintenance?
+Can you remind me of the maintenance day for Redwood?
+What's Redwood's maintenance date?
+When will we do maintenance on Redwood?
+On what day will we perform Redwood maintenance?
+- When is Redwood training?
+- What time does Redwood maintenance begin?
+- What is the maintenance day for Birch?
+
+# Turkish conversation
+Kuzgun teslim tarihi 9 Eylül.
+Kuzgun teslim tarihi neydi ya?
+kuzgunu ne zaman teslim ediyorduk
+Kuzgun teslim gününü hatırlatır mısın?
+Kuzgun'un teslim tarihi ne?
+Kuzgun için hangi teslim tarihini seçmiştik?
+- Kuzgun toplantı tarihi neydi?
+- Serçe teslim tarihi ne?
+- Kuzgun teslim ücreti ne kadar?
+
+Görsel önbellek ömrü 27 dakika.
+Görsel önbellek ömrü kaç dakika?
+gorsel onbellegin omru neydi
+Görsel önbellek ömrünü bir hatırlatsana
+Görselleri önbellekte kaç dakika tutuyoduk
+Görsel önbellek için ne kadar ömür belirledik?
+- Görsel önbellek boyutu kaç?
+- Video önbellek ömrü ne kadar?
+- Görsel önbelleğin dizini nerede?
+
+Fatura tekrar deneme sayısı 4.
+Fatura tekrar deneme sayısı kaçtı?
+faturalari kac kere tekrar deniyoruz
+Faturanın tekrar deneme sayısını hatırlat
+Fatura için kaç denemeye izin vermiştik?
+Kaç deneme yapıyorduk fatura için?
+- Ödeme tekrar deneme sayısı kaçtı?
+- Fatura deneme aralığı kaç dakika?
+- Fatura tutarı kaçtı?
+
+Balıkçıl bakım günü pazar.
+Balıkçıl bakım günü ne zaman?
+balikcil bakim tarihini soyler misin
+Balıkçıl için hangi gün bakım yapacağız?
+Bakım günü neydi Balıkçıl'da?
+Balıkçıl'ın bakım günü neydi?
+- Balıkçıl bakım maliyeti ne kadar?
+- Balıkçıl eğitim günü ne?
+- Turna bakım günü nedir?

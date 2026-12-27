@@ -927,3 +927,199 @@ fn mcp_writer_describes_mutations_and_read_server_refuses_them() {
     assert_eq!(denied["isError"], true);
     assert_eq!(p.run("", &["check"])["records"], 0);
 }
+
+#[test]
+fn conversational_questions_keep_the_subject_and_the_requested_property() {
+    let p = Project::new("conversational");
+    let fact = "The Cedar launch day is Wednesday.";
+    let other = "The Amber launch day is Friday.";
+    let review = "The Cedar review day is Tuesday.";
+    let size = "Amber upload limit is 25 MB.";
+    for text in [fact, other, review, size] {
+        p.run("", &["remember", text]);
+    }
+    for (prompt, want) in [
+        ("Which day will Cedar launch?", fact),
+        ("Please tell me the launch day for Amber.", other),
+        ("What's the release date for Cedar?", fact),
+        ("Could you remind me when Cedar goes live?", fact),
+        ("when will Amber go live", other),
+        ("When is the Cedar review?", review),
+        ("Remind me of the Amber upload limit", size),
+    ] {
+        let reply = p.hook(prompt, SUBMIT, prompt);
+        assert!(reply.contains(want), "{prompt}: {reply}");
+        assert_eq!(
+            reply.matches("\"verify\":true").count(),
+            1,
+            "{prompt}: {reply}"
+        );
+    }
+    for prompt in [
+        "What is the Birch launch day?",
+        "What's the release date for Cedar 2?",
+        "What is the Cedar launch budget?",
+        "Which day is the Amber review?",
+        "Which day will Cedar retire?",
+        "What is the Cedar announcement date?",
+        "What is the launch time for Cedar?",
+        "When is the Cedar beta launch?",
+        "What is the Cedar upload limit?",
+        "Can you remind me of the Amber download limit?",
+        "Do we have a live recording of Cedar?",
+    ] {
+        let reply = p.hook(prompt, SUBMIT, prompt);
+        assert!(!reply.contains("\"verify\":true"), "{prompt}: {reply}");
+    }
+}
+
+#[test]
+fn question_words_do_not_outweigh_names_in_frequent_terms() {
+    let p = Project::new("common-terms");
+    let fact = "The Cedar launch day is Wednesday.";
+    let mut rows: Vec<_> = (0..400)
+        .map(|i| {
+            let text = if i % 2 == 0 {
+                format!("The Cedar review day for milestone {i} is Thursday.")
+            } else {
+                format!("The launch day for project {i} is Tuesday.")
+            };
+            json!({"id":format!("row{i}"),"kind":"decision","text":text})
+        })
+        .collect();
+    rows[31] = json!({"id":"chosen","kind":"decision","text":fact});
+    let docs = p.root.join("docs/handoff");
+    fs::create_dir_all(&docs).unwrap();
+    fs::write(
+        docs.join("CONTEXT.json"),
+        json!({"decisions":rows}).to_string(),
+    )
+    .unwrap();
+    for prompt in [
+        "Which day will Cedar launch?",
+        "Tell me the launch day for Cedar.",
+        "What's the release date for Cedar?",
+        "When does Cedar go live?",
+        "Which day should we announce for Cedar?",
+    ] {
+        let reply = p.hook(prompt, SUBMIT, prompt);
+        assert!(reply.contains(fact), "{prompt}: {reply}");
+        assert_eq!(
+            reply.matches("\"verify\":true").count(),
+            1,
+            "{prompt}: {reply}"
+        );
+    }
+    for prompt in [
+        "What is the Flint launch day?",
+        "When should we announce Cedar?",
+    ] {
+        let reply = p.hook(prompt, SUBMIT, prompt);
+        assert!(!reply.contains("\"verify\":true"), "{prompt}: {reply}");
+    }
+}
+
+#[test]
+fn location_or_owner_questions_do_not_get_a_schedule() {
+    let p = Project::new("property");
+    let closing = "The help counter closes at 18:45.";
+    let date = "Yazı inceleme günü salı.";
+    let place = "The ticket booth location is floor 3. It opens at 09:00.";
+    let owner = "The dispatch owner is Jules. Dispatch day is Thursday.";
+    for fact in [closing, date, place, owner] {
+        p.run("", &["remember", fact]);
+    }
+    for (prompt, expected) in [
+        ("What time does the help counter close?", closing),
+        ("Where is the ticket booth?", place),
+        ("Who is the dispatch owner?", owner),
+    ] {
+        assert!(
+            p.hook(prompt, SUBMIT, prompt).contains(expected),
+            "{prompt}"
+        );
+    }
+    for prompt in [
+        "Where is the help counter?",
+        "Who runs the help counter?",
+        "Yazı inceleme saatini söyler misin?",
+        "Yazı inceleme nerede?",
+    ] {
+        assert!(
+            !p.hook(prompt, SUBMIT, prompt).contains("\"verify\":true"),
+            "{prompt}"
+        );
+    }
+}
+
+#[test]
+fn a_reminder_or_a_review_date_does_not_request_a_code_scan() {
+    let p = Project::new("question-scope");
+    let vocab = p.base.join("words-tr.txt");
+    fs::write(&vocab, "task incele hatirla dosya\n").unwrap();
+    let date = "Kuzey inceleme günü cuma.";
+    let review = "The Beacon review day is Friday.";
+    for fact in [date, review] {
+        p.run("", &["remember", fact]);
+    }
+    for (prompt, fact) in [
+        ("Kuzey inceleme günü neydi?", date),
+        ("Kuzey inceleme gününü hatırlatır mısın?", date),
+        ("Which day is the Beacon review?", review),
+    ] {
+        let mut cmd = p.command("");
+        cmd.env("PLUTOS_WORDS", &vocab);
+        let reply = p.hook_command(cmd, prompt, SUBMIT, prompt);
+        assert!(
+            reply.contains(fact) && !reply.contains("\"paths\":"),
+            "{prompt}: {reply}"
+        );
+    }
+    for prompt in [
+        "Review this file please?",
+        "Dosyayı incele, hata ne?",
+        "Can you review the Beacon module?",
+    ] {
+        let mut cmd = p.command("");
+        cmd.env("PLUTOS_WORDS", &vocab);
+        assert!(
+            p.hook_command(cmd, prompt, SUBMIT, prompt)
+                .contains("\"paths\":"),
+            "{prompt}"
+        );
+    }
+}
+
+#[test]
+fn polite_requests_keep_the_qualifier_after_the_preamble() {
+    let p = Project::new("polite-request");
+    let fact = "The campaign retry count is 3.";
+    p.run("", &["remember", fact]);
+    for prompt in [
+        "Could you give me the current campaign retry count?",
+        "How many retries did we choose for the campaign?",
+        "Refresh my memory, what's the campaign retry count now?",
+        "Would you mind reminding me of the campaign retry count?",
+    ] {
+        assert!(p.hook(prompt, SUBMIT, prompt).contains(fact), "{prompt}");
+    }
+    for prompt in [
+        "Could you give me the campaign retry delay?",
+        "For billing, what is the retry count?",
+        "Do you remember the internal campaign retry count?",
+    ] {
+        assert!(!p.hook(prompt, SUBMIT, prompt).contains(fact), "{prompt}");
+    }
+}
+
+#[test]
+fn a_softened_fourth_letter_survives_the_candidate_filter() {
+    let p = Project::new("softened");
+    let color = "Menü rengi mor.";
+    p.run("", &["remember", color]);
+    assert!(p.hook("color", SUBMIT, "Menü hangi renk?").contains(color));
+    assert!(
+        !p.hook("other", SUBMIT, "Menü render süresi neydi?")
+            .contains(color)
+    );
+}
