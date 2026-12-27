@@ -5,6 +5,10 @@ Example: python docs/evidence/questions.py PLUTOS --words lite/words/tr.txt
 Optionally add --before OLD --before-words OLD_TR --repeat 4. Each pair uses
 the same prompt. Alternate the order, with separate projects and indexes.
 Omitting a vocabulary disables it. --verbose prints non-exact answers.
+Use --cases PATH for a text fixture with new subjects. Each section is an
+independent project. Start a section with '# Turkish ...' to use --words.
+Each block starts with a fact, followed by questions. Prefix a control with
+'- ' and separate blocks with a blank line.
 Scores count distinct cases once. Timings include process startup, not setup.
 """
 import argparse
@@ -18,8 +22,9 @@ import tempfile
 from time import perf_counter_ns
 
 
-def groups():
-    data = Path(__file__).with_name("questions.txt").read_text(encoding="utf-8-sig")
+def groups(cases_file=None):
+    path = cases_file or Path(__file__).with_name("questions.txt")
+    data = path.read_text(encoding="utf-8-sig")
     for section in data.split("# ")[1:]:
         title, body = section.strip().split("\n", 1)
         rows, cases = [], []
@@ -29,7 +34,7 @@ def groups():
             rows.append(dict(id=key, kind="decision", text=fact))
             for q in questions:
                 cases.append((q.removeprefix("- "), [] if q.startswith("- ") else [key]))
-        if title.startswith("Calendar"):
+        if cases_file is None and title.startswith("Calendar"):
             # Same dense fixture as the handoff test. Both topic words are common.
             days = "Monday Tuesday Wednesday Thursday Friday".split()
             for i in range(10000):
@@ -44,6 +49,9 @@ def groups():
                 rows.append(dict(id=f"item-{i}", kind="decision", text=text))
             rows.insert(3187, rows.pop(0))
         yield title, rows, cases
+
+    if cases_file is not None:
+        return
 
     # Same two common terms, with Turkish suffixes and both kinds of near-miss.
     rows = []
@@ -164,7 +172,9 @@ if __name__ == "__main__":
     parser.add_argument("--before", type=Path)
     parser.add_argument("--before-words", type=Path)
     parser.add_argument("--repeat", type=int, default=1)
-    parser.add_argument("--scale-only", action="store_true")
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--scale-only", action="store_true")
+    selection.add_argument("--cases", type=Path)
     parser.add_argument("--verbose", action="store_true")
     args = parser.parse_args()
     for key in ("binary", "words", "before", "before_words"):
@@ -175,9 +185,13 @@ if __name__ == "__main__":
     if args.before_words and not args.before:
         parser.error("--before-words requires --before")
     results = {}
-    for title, records, prompts in groups():
+    for title, records, prompts in groups(args.cases):
+        if title in results or not prompts:
+            parser.error("Each section needs a distinct title and at least one question.")
         if args.scale_only and len(records) < 10000:
             continue
         with tempfile.TemporaryDirectory(prefix="plutos-questions-") as tmp:
             results[title] = compare(args, title, Path(tmp), records, prompts)
+    if not results:
+        parser.error("No question sections found.")
     print(json.dumps(results, indent=2))

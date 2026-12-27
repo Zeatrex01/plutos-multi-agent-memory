@@ -1274,3 +1274,370 @@ fn numbered_hints_can_fall_back_and_do_not_use_hidden_numbers() {
     );
     assert!(!bad.contains("\"verify\":true"), "{bad}");
 }
+
+#[test]
+fn automatic_phrases_keep_the_subject_device_and_requested_property() {
+    let p = Project::new("automatic-phrases");
+    let face = "Kum odeme ekraninin yazi tipi Noto.";
+    let color = "Kum odeme ekraninin yazi rengi gri.";
+    let speed = "Kum karakter hareket hizi saniyede 6 metre.";
+    let jump = "Kum karakter ziplama yuksekligi 2 metre.";
+    let size = "The Cove mobile cache size is 21 MB.";
+    let age = "The Cove mobile cache lifetime is 24 hours.";
+    let other = "The Cove desktop cache size is 58 MB.";
+    for fact in [face, color, speed, jump, size, age, other] {
+        p.run("", &["remember", fact]);
+    }
+    for (prompt, expected) in [
+        ("Kum kasasindaki fontu hatirlat", face),
+        ("Kum oyuncusunun sicrama yuksekligi ne?", jump),
+        ("Kum oyuncusu saniyede kac metre yol aliyor?", speed),
+        ("What is the phone cache memory budget for Cove?", size),
+        ("How much memory can the Cove desktop cache use?", other),
+        ("What is the Cove phone cache lifetime?", age),
+        ("Kum giris ekraninda hangi font var?", ""),
+        ("Kum kasasindaki font boyutu ne?", ""),
+        ("Kum asansoru saniyede kac metre yol aliyor?", ""),
+        ("Kum oyuncusunun donus hizi ne?", ""),
+        ("Kum karakteri kac defa ziplayabilir?", ""),
+        (
+            "What is the memory budget for the tablet cache on Cove?",
+            "",
+        ),
+        ("What is the disk budget for the Cove mobile cache?", ""),
+        ("What is the phone cache memory budget for Canton?", ""),
+    ] {
+        let mut cmd = p.command("");
+        if prompt.starts_with("Kum") {
+            cmd.env(
+                "PLUTOS_WORDS",
+                Path::new(env!("CARGO_MANIFEST_DIR")).join("words/tr.txt"),
+            );
+        }
+        let reply = p.hook_command(cmd, prompt, SUBMIT, prompt);
+        assert_eq!(
+            reply.matches("\"verify\":true").count(),
+            usize::from(!expected.is_empty()),
+            "{prompt}: {reply}"
+        );
+        assert!(reply.contains(expected), "{prompt}: {reply}");
+    }
+}
+
+#[test]
+fn a_rate_or_limit_must_describe_the_requested_quantity() {
+    let p = Project::new("question-dimensions");
+    for note in [
+        "Bora karakter donus hizi saniyede 56 derece.",
+        "Bora kaplama cozunurlugu ust siniri 512 piksel.",
+        "The Coral mobile cache size is 240 entries.",
+        "The Echo desktop cache size on disk is 51 MB.",
+    ] {
+        p.run("", &["remember", note]);
+    }
+    for q in [
+        "Bora oyuncusu saniyede kac metre gidiyor?",
+        "Bora dokularinin boyutu en fazla kac MB?",
+        "What is the Coral phone cache memory budget?",
+        "What is the RAM budget of the Echo desktop cache?",
+    ] {
+        let mut cmd = p.command("");
+        if q.starts_with("Bora") {
+            cmd.env(
+                "PLUTOS_WORDS",
+                Path::new(env!("CARGO_MANIFEST_DIR")).join("words/tr.txt"),
+            );
+        }
+        let reply = p.hook_command(cmd, q, SUBMIT, q);
+        assert!(!reply.contains("\"verify\":true"), "{q}: {reply}");
+    }
+}
+
+#[test]
+fn ordinary_questions_do_not_request_a_graph_for_nouns() {
+    let p = Project::new("no-graph-for-nouns");
+    let vocab = Path::new(env!("CARGO_MANIFEST_DIR")).join("words/tr.txt");
+    for (prompt, needs_code) in [
+        ("Oyuncunun ziplama yuksekligi ne kadar?", false),
+        ("Urunler ne siklikla guncelleniyor?", false),
+        ("What is the mobile cache memory budget?", false),
+        ("Urun resminin dosya turu ne?", false),
+        ("Test ortaminda veritabani hangisi?", false),
+        ("Oyuncunun hareket kodunu duzeltir misin?", true),
+        ("Dosya turu icin testi guncelle, sorun ne?", true),
+        ("Can you debug the cache memory budget?", true),
+        ("What should I change in memory.rs?", true),
+        ("Can you test the database?", true),
+        ("Can you test environment variable parsing?", true),
+        ("What is the memory limit of the phone cache?", false),
+    ] {
+        let mut cmd = p.command("");
+        cmd.env("PLUTOS_WORDS", &vocab);
+        let reply = p.hook_command(cmd, prompt, SUBMIT, prompt);
+        assert_eq!(
+            reply.contains("\"paths\":"),
+            needs_code,
+            "{prompt}: {reply}"
+        );
+    }
+}
+
+#[test]
+fn automatic_units_filter_siblings_before_ranking() {
+    let p = Project::new("crowded-cache");
+    let fact = "The Vale phone cache size is 33 MB.";
+    let mut rows = vec![json!({"id":"valid","kind":"decision","text":fact})];
+    for i in 100..130 {
+        rows.push(json!({"id":format!("other{i}"),"kind":"decision",
+                         "text":format!("The Vale mobile cache size is {i} entries.")}));
+    }
+    let docs = p.root.join("docs/handoff");
+    fs::create_dir_all(&docs).unwrap();
+    fs::write(
+        docs.join("CONTEXT.json"),
+        json!({"decisions":rows}).to_string(),
+    )
+    .unwrap();
+    let reply = p.hook(
+        "size-check",
+        SUBMIT,
+        "What is the memory budget for the Vale mobile cache?",
+    );
+    assert!(reply.contains(fact), "{reply}");
+    assert_eq!(reply.matches("\"verify\":true").count(), 1, "{reply}");
+}
+
+#[test]
+fn automatic_aliases_preserve_explicit_names_units_and_roles() {
+    let p = Project::new("alias-qualifiers");
+    let facts = [
+        "The Kite app cache size is 22 MB.",
+        "The Kite browser cache size is 81 MB.",
+        "The Owl client cache size is 17 MB.",
+        "The Owl server cache size is 37 MB.",
+        "The Cedar mobile cache size is 85 MB.",
+        "The Cedar mobile cache size is 400 files.",
+        "The Cedar mobile cache size is 60 images.",
+        "Sahil menu2 rengi turuncu.",
+        "Sahil menubar rengi bordo.",
+        "Sahil menu baslik yazi tipi Noto.",
+        "Sahil menu metin yazi tipi Ubuntu.",
+        "Sahil karakter ziplama mesafesi 4 metre.",
+        "Sahil karakter ziplama yuksekligi 120cm.",
+    ];
+    let rows: Vec<_> = facts
+        .iter()
+        .enumerate()
+        .map(|(i, text)| json!({"kind":"decision","id":format!("row{i}"),"text":text}))
+        .collect();
+    let d = p.root.join("docs/handoff");
+    fs::create_dir_all(&d).unwrap();
+    fs::write(
+        d.join("CONTEXT.json"),
+        json!({"decisions":rows}).to_string(),
+    )
+    .unwrap();
+    for (prompt, index) in [
+        ("What is the Kite app cache size?", 0),
+        ("What is the Owl client cache size?", 2),
+        ("What is the Cedar mobile cache size in MB?", 4),
+        ("Sahil menu2 rengi ne?", 7),
+        ("Sahil menubar rengi ne?", 8),
+        ("Sahil menu metin yazi tipi ne?", 10),
+        ("Sahil karakter ziplama mesafesi kac metre?", 11),
+        ("Sahil karakter ziplama yuksekligi kac metre?", 12),
+    ] {
+        let mut cmd = p.command("");
+        cmd.env(
+            "PLUTOS_WORDS",
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("words/tr.txt"),
+        );
+        let reply = p.hook_command(cmd, prompt, SUBMIT, prompt);
+        assert_eq!(
+            reply.matches("\"verify\":true").count(),
+            1,
+            "{prompt}: {reply}"
+        );
+        assert!(reply.contains(facts[index]), "{prompt}: {reply}");
+    }
+}
+
+#[test]
+fn time_cost_and_size_are_not_interchangeable() {
+    let p = Project::new("measurements");
+    for note in [
+        "Lale tanitim afisinin boyutu 601 KB.",
+        "Lale yillik raporu 45 sayfa.",
+        "Lale sunuculari 12 dakikada bir taraniyor.",
+        "Lale tanitim filminin cozunurlugu 1080p.",
+        "Elm monthly invoices are 17 pages.",
+        "The Linden cache size is 720 entries.",
+        "Lale katalog taramasi 11 dakika suruyor.",
+    ] {
+        p.run("", &["remember", note]);
+    }
+    for (question, expected) in [
+        ("Lale tanitim afisinin boyutu kac KB?", "601 KB"),
+        ("Lale tanitim afisinin boyutu kac piksel?", ""),
+        ("Lale tanitim filminin cozunurlugu kac piksel?", "1080p"),
+        ("Lale yillik raporu kac lira?", ""),
+        ("Lale yillik raporu kac dakika?", ""),
+        ("Lale sunucularinin taranmasi kac dakika suruyor?", ""),
+        ("How many hours are Elm monthly invoices?", ""),
+        ("How many pages are Elm monthly invoices?", "17 pages"),
+        ("What is the Linden cache capacity?", "720 entries"),
+        ("What is the memory budget of the Linden cache?", ""),
+        ("Lale katalog taramasi kac dakikada bir?", ""),
+        ("Lale katalog taramasi kac dakika suruyor?", "11 dakika"),
+    ] {
+        let mut cmd = p.command("");
+        cmd.env(
+            "PLUTOS_WORDS",
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("words/tr.txt"),
+        );
+        let reply = p.hook_command(cmd, question, SUBMIT, question);
+        assert_eq!(
+            reply.matches("\"verify\":true").count(),
+            usize::from(!expected.is_empty()),
+            "{question}: {reply}"
+        );
+        assert!(reply.contains(expected), "{question}: {reply}");
+    }
+}
+
+#[test]
+fn external_phrases_require_adjacent_words_and_do_not_erase_ids() {
+    let p = Project::new("external-phrases");
+    let dict = p.root.join("glossary.txt");
+    fs::write(&dict, "alias contact help_desk supportdesk*\n").unwrap();
+    let fact = "The Pine help desk is downstairs.";
+    p.run("", &["remember", fact]);
+    for (q, found) in [
+        ("Where is the Pine contact?", true),
+        ("Where is the Pine supportdesk?", true),
+        ("Where is the Pine supportdesk2?", false),
+        ("Where is the Pine help reception desk?", false),
+    ] {
+        let mut cmd = p.command("");
+        cmd.env("PLUTOS_WORDS", &dict);
+        let answer = p.hook_command(cmd, q, SUBMIT, q);
+        assert_eq!(answer.contains(fact), found, "{q}: {answer}");
+    }
+}
+
+#[test]
+fn long_questions_keep_devices_actions_and_explicit_types() {
+    let p = Project::new("confirmation");
+    let notes = [
+        "The Finch phone cache remains valid for 39 minutes.",
+        "The Finch tablet cache remains fresh for 6 hours.",
+        "The Finch tablet archive cache storage limit is 7 MB.",
+        "Koz Cicegi'nin odeme sayfasinin yazi tipi Lora.",
+        "Koz Cicegi giris belgesi PDF olarak gonderilir.",
+        "Koz Cicegi giris sayfasinin zemin rengi krem.",
+    ];
+    for note in notes {
+        p.run("", &["remember", note]);
+    }
+    for (q, answer) in [
+        (
+            "How long does the Finch phone cache stay fresh?",
+            "39 minutes",
+        ),
+        (
+            "How long does the Finch tablet cache stay fresh?",
+            "6 hours",
+        ),
+        (
+            "Can I change the Finch tablet archive cache storage limit in settings?",
+            "",
+        ),
+        (
+            "Is the Finch tablet archive cache storage limit 7 MB?",
+            "7 MB",
+        ),
+        ("Koz Cicegi'nda odeme ekranindaki fontun adi ne?", "Lora"),
+        ("Koz Cicegi’nda odeme ekranindaki fontun adi ne?", "Lora"),
+        ("Koz Cicegi giris belgesi hangi formatta?", "PDF"),
+        ("Koz Cicegi giris belgesi CSV olarak gonderilir mi?", ""),
+        ("Koz Cicegi giris sayfasi varsayilan olarak kapali mi?", ""),
+    ] {
+        let mut cmd = p.command("");
+        if q.starts_with("Koz") {
+            cmd.env(
+                "PLUTOS_WORDS",
+                Path::new(env!("CARGO_MANIFEST_DIR")).join("words/tr.txt"),
+            );
+        }
+        let reply = p.hook_command(cmd, q, SUBMIT, q);
+        assert_eq!(
+            reply.matches("\"verify\":true").count(),
+            usize::from(!answer.is_empty()),
+            "{q}: {reply}"
+        );
+        assert!(reply.contains(answer), "{q}: {reply}");
+    }
+}
+
+#[test]
+fn a_similar_number_in_the_wrong_project_is_not_evidence() {
+    let p = Project::new("project-anchors");
+    let notice = "Alder media transfer requests expire after 18 days.";
+    let limit = "Kiraz bayilerinin yazdirma siniri 18 sayfa.";
+    p.run("", &["remember", notice]);
+    p.run("", &["remember", limit]);
+    for (q, expected) in [
+        (
+            "After how many days do Alder media transfer requests expire?",
+            notice,
+        ),
+        (
+            "After how many days do Birch media transfer requests expire?",
+            "",
+        ),
+        (
+            "After how many days do Alder refund transfer requests expire?",
+            "",
+        ),
+        ("Kiraz bayilerinin yazdirma siniri kac sayfa?", limit),
+        ("Kavak bayilerinin yazdirma siniri kac sayfa?", ""),
+        ("Kiraz bayilerinin tarama siniri kac sayfa?", ""),
+        ("Kiraz bayilerinin yazdirma ucreti ne kadar?", ""),
+    ] {
+        let mut cmd = p.command("");
+        if !q.starts_with("After") {
+            cmd.env(
+                "PLUTOS_WORDS",
+                Path::new(env!("CARGO_MANIFEST_DIR")).join("words/tr.txt"),
+            );
+        }
+        let reply = p.hook_command(cmd, q, SUBMIT, q);
+        assert_eq!(
+            reply.matches("\"verify\":true").count(),
+            usize::from(!expected.is_empty()),
+            "{q}: {reply}"
+        );
+        assert!(reply.contains(expected), "{q}: {reply}");
+    }
+}
+
+#[test]
+fn the_quantity_must_count_the_requested_noun() {
+    let p = Project::new("counted-nouns");
+    let fact = "Atlas egitim kampinda otuz bisiklet var.";
+    p.run("", &["remember", fact]);
+    for (q, found) in [
+        ("Atlas egitim kampinda kac bisiklet var?", true),
+        ("Atlas egitim kampinda kac ogrenci var?", false),
+        ("Atlas egitim kampinda kac arac bulunuyor?", false),
+        ("Atlas egitim kampinda kac gun kaliyoruz?", false),
+    ] {
+        let mut cmd = p.command("");
+        cmd.env(
+            "PLUTOS_WORDS",
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("words/tr.txt"),
+        );
+        let reply = p.hook_command(cmd, q, SUBMIT, q);
+        assert_eq!(reply.contains(fact), found, "{q}: {reply}");
+    }
+}

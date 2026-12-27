@@ -135,3 +135,21 @@ kin undo revert restore rollback reset
 kin wrap surround enclose
 kin parent ancestor owner
 kin child descendant nested
+
+# alias NAME FORMS groups equivalent terms only in automatic hints.
+# An underscore joins adjacent words. A final * permits a word ending.
+alias typeface font fonts type_face
+alias cache caches caching cached
+alias mobile phone phones handset handsets mobile_phone cell_phone
+alias tablet tablets
+alias desktop desktop_computer desktop_computers desktops
+alias lifetime lifespan expiration expiry ttl duration validity_period
+alias megabytes megabyte mb mib
+alias gigabytes gigabyte gb gib
+hook client app
+hook lifetime expire expires expiration expiry valid fresh freshness stale validity
+filler know exactly supposed stated specify specified
+filler wondering specifically originally previously
+hook format pdf webp jpeg png jpg gif bmp svg avif tiff csv xml json txt zip xlsx xls docx doc mp3 mp4 mov wav flac ogg m4a aac opus vorbis aiff wma srt
+specific pdf webp jpeg png jpg gif bmp svg avif tiff csv xml json txt zip xlsx xls docx doc mp3 mp4 mov wav flac ogg m4a aac opus vorbis aiff wma srt
+specific left remaining

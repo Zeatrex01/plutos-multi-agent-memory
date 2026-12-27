@@ -112,7 +112,13 @@ In vocabulary files, `filler` marks question words and units that cannot establi
 Use `specific` for a qualifier that must appear in an automatic hint. For example, add
 `specific retail wholesale` to your word file to keep the two channels apart. List each spelling
 you use in lowercase without accents. Include singular and plural forms if both occur.
-Direct searches still consider related terms.
+Use `alias` for expressions with the same meaning in automatic hints. For example,
+`alias contact help_desk helpdesk` matches a project contact under either spelling.
+An underscore joins two adjacent words. A trailing `*` allows a letter ending on a
+stem of at least three letters. Keep identifiers and distinct product variants separate.
+These aliases leave direct searches, duplicate detection and stored records unchanged.
+A question that specifies a unit can reject records in the wrong dimension. Plutos
+retrieves the original wording and does not convert the value.
 Results that share only a minor part of the query are left out, so an empty answer is possible; try other
 words then.
 

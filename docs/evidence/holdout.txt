@@ -1,0 +1,221 @@
+# Turkish Pazar Feneri
+Pazar Feneri hafta içi aynı gün teslimat için son sipariş saatini 14.20 olarak belirledi.
+Hafta içi aynı gün teslimat için en geç saat kaçta sipariş alınır?
+Salı günü verdiğim siparişin o gün gelmesi için kaçı geçirmemeliyim?
+Hafta içi bugün teslim seçeneği kaçta kapanıyordu?
+Aynı gün teslimatta pazartesiden cumaya uyguladığımız saat sınırını hatırlıyor musun?
+- Hafta içi aynı gün teslimatın ek ücreti ne kadar?
+- Pazar günü aynı gün teslimat için son sipariş saati kaç?
+- Hafta içi ilk teslimat kaçta yapılıyor?
+
+Cumartesi günleri aynı gün teslimat için siparişler en geç 11.45'te kabul edilir.
+Cumartesi aynı gün teslimatın son sipariş saati kaç?
+Cumartesileri kaçtan sonra siparişi o gün için almıyoruz?
+cumartesi ayni gun teslim icin siparisi kaca kadar verebilirim?
+Cumartesi vereceğim sipariş aynı akşam elimde olsun istiyorum. Son sipariş saati neydi?
+- Cumartesi aynı gün teslimat hangi mahalleleri kapsıyor?
+- Cumartesi mağazadan sipariş teslim alma saati kaça kadar?
+- Cumartesi kuryenin son dağıtım turu kaçta başlıyor?
+
+Pazar Feneri'nde üye girişinde art arda 6 kez yanlış kod girilince hesap kilitlenir.
+Kaç yanlış giriş kodundan sonra üyenin hesabı kilitleniyor?
+Girişte kodu peş peşe kaç kez hatalı yazarsam hesabım kilitlenir?
+Üye girişinde hesabı kilitleyen başarısız deneme sayısı neydi?
+Hesap kilidi kaçıncı yanlış kodda devreye giriyor?
+- Üye giriş kodu kaç haneden oluşuyor?
+- Yeni bir giriş kodu istemek için kaç saniye beklemeliyim?
+- Hatalı girişlere ilişkin bildirim kime gidiyor?
+
+Üye girişinde yanlış kod yüzünden oluşan hesap kilidi 18 dakika sürer.
+Yanlış kod nedeniyle hesap ne kadar süre kilitli kalıyor?
+Üye girişine konan geçici kilit kaç dakika sonra kalkıyordu?
+kodu yanlis girdim hesabim kilitlendi, tekrar giris icin ne kadar bekleyecegim?
+Kilitlenen üye hesabının yeniden açılması ne kadar sürüyor?
+- Üye giriş kodunun kendisi kaç dakika geçerli?
+- Hangi yetkili üye hesabının kilidini elle kaldırabilir?
+- Girişten sonra oturumum ne kadar açık kalır?
+
+# Turkish Sarnıç Dalgıcı
+Sarnıç Dalgıcı'nda ekipmansız dalgıç su altında 42 saniye nefes tutabilir.
+Ekipmansız dalgıcın nefes tutma süresi ne kadar?
+Hiç ekipman takmazsam su altında kaç saniye kalabiliyorum?
+Dalgıç hiçbir ekipman kullanmadan kendi nefesiyle suyun altında ne kadar dayanıyordu?
+Oyuncu ekipman almadan dalınca nefesi kaç saniyede tükeniyor?
+- Dalgıcın nefesi yüzeye çıkınca kaç saniyede doluyor?
+- Ekipmansız dalgıcın yüzme hızı kaç metre bölü saniye?
+- Nefes tükenince saniyede kaç can gidiyor?
+
+Sarnıç Dalgıcı'ndaki yedek hava tüpü tek başına 95 saniyelik hava sağlar.
+Yedek hava tüpünün süresi kaç saniye?
+Dalışta yedek tüpe geçtim, bu tüpün havası ne kadar gider?
+Yedek tüp tek başına ne kadar zaman kazandırıyor?
+yedek hava tupu kac saniyede bitiyor?
+- Yedek hava tüpünü doldurmak kaç saniye sürüyor?
+- Yedek tüpü satın almak için kaç jeton gerekiyor?
+- Ana hava tüpünün sağladığı süre nedir?
+
+Dalgıcın başlangıç çantasında 7 eşya yuvası bulunur.
+Başlangıç çantası kaç yuvalı?
+Oyuna ilk girdiğimde çantamda kaç eşyalık yer var?
+Dalgıca en başta verdiğimiz çantada kaç göz vardı?
+Çantayı hiç büyütmeden kaç eşya yuvası kullanabiliyoruz?
+- İlk yükseltmeyle çantaya kaç yuva ekleniyor?
+- Başlangıç çantasında hangi eşyalar hazır geliyor?
+- Dalgıcın çantası en fazla kaç kilo taşıyabiliyor?
+
+Dalış ekranında düşük hava uyarısı kehribar renginde yanıp söner.
+Dalış ekranındaki düşük hava uyarısının rengi neydi?
+Hava azaldığında dalış ekranında hangi renk yanıp sönüyor?
+Tüpte az hava kaldı uyarısına ne renk vermiştik?
+dalista hava azalinca uyariyi hangi renkte goruyorum?
+- Düşük hava uyarısı yüzde kaçta başlıyor?
+- Hava azalınca hangi ses çalıyor?
+- Dalış ekranında düşük can uyarısı ne renk?
+
+# Turkish Ekin Sahnesi
+Ekin Sahnesi'nin açık hava gösterimlerinde seyirci kapasitesi 340 kişidir.
+Açık hava gösterimleri kaç kişilik?
+Dışarıda yapılan gösterilere en fazla kaç seyirci alabiliyoruz?
+Ekin Sahnesi açık havada kaç izleyici ağırlayabiliyor?
+Açık havadaki seyirci sayısına nasıl bir üst sınır koymuştuk?
+- Açık hava gösterimlerinde kaç kişilik yer basına ayrıldı?
+- Açık hava gösterimine katılım için alt yaş sınırı kaç?
+- Geçen açık hava gösterimine kaç seyirci geldi?
+
+Ekin Sahnesi'nin kapalı salonunda seyirci kapasitesi 126 kişidir.
+Kapalı salonun seyirci kapasitesini söyler misin?
+İçeride gösterim yaparsak en çok kaç kişi izleyebiliyor?
+Ekin Sahnesi'nin kapalı salonuna kaç izleyici sığıyor?
+kapali salonda seyirci kontenjani ne kadar?
+- Kapalı salonda kaç sıra koltuk var?
+- Kapalı salonda hafta sonu bileti kaç lira?
+- Salonda sahnenin genişliği kaç metre?
+
+Ekin Sahnesi'nde öğrenci bileti almak için güncel öğrenci belgesi istenir.
+Öğrenci bileti için hangi belge gerekiyor?
+Öğrenci bileti alabilmek için ne göstermem lazım?
+Öğrenci olduğumu bilet alırken nasıl belgeliyorum?
+Gişede öğrenci bileti isteyenlerden hangi evrakı istiyorduk?
+- Öğrenci bileti alırken belgeyi hangi dosya biçiminde yüklemek gerekiyor?
+- Öğrenci biletinde yüzde kaç indirim uygulanıyor?
+- Öğrenci belgesi en fazla kaç gün önce düzenlenmiş olmalı?
+
+Ekin Sahnesi bilet iade başvurularını gösterimin başlamasına 9 saat kalana kadar kabul eder.
+Bilet iadesini gösterime en geç kaç saat kala isteyebilirim?
+Gösteri başlamadan en az ne kadar önce iade talebinde bulunmak gerekiyor?
+İade başvurusunun son zamanı gösterimden kaç saat evveldi?
+bileti iade etmek icin gosteriye en az ne kadar kalmali?
+- Bilet iadesi onaylandıktan sonra param kaç günde yatar?
+- İade başvurusunu hangi adrese göndereceğim?
+- Biletimi başka bir güne almak için kaç saat önceden haber vermeliyim?
+
+# English Switchback Atlas
+Switchback Atlas keeps street map tiles in the browser cache for 16 hours.
+How long do street map tiles stay in the browser cache?
+What's the browser cache TTL for street tiles?
+When do cached street map tiles expire in my browser?
+How many hours did we give the street layer in the browser cache again?
+- How much disk space can the browser cache use for street tiles?
+- How long does the CDN cache the street map tiles?
+- Which file format do we use for the street tiles?
+
+In the browser cache, satellite imagery expires after 5 days.
+What's the expiration period for satellite imagery in the browser cache?
+How many days can my browser keep a cached satellite image?
+When does the browser consider a satellite image stale?
+How long did we decide the browser should cache the satellite layer?
+- How often do we get new satellite images from the provider?
+- How many satellite images can the browser cache hold at once?
+- What's the browser cache lifetime of the terrain layer?
+
+Switchback Atlas restricts offline map downloads to 12 regions per device.
+How many regions can I download for offline use on one device?
+What's the per-device limit on offline regions?
+Can you remind me of the cap on downloaded regions for a single device?
+If I want to use the maps without internet, how many regions can I save on my tablet?
+- What's the total size limit in GB for offline map downloads?
+- How many devices can share an offline subscription?
+- How long does a downloaded region work without an internet connection?
+
+The route export menu in Switchback Atlas defaults to GPX.
+Which format is selected by default for route exports?
+What file type is preselected in the export menu for a route?
+If I leave the route export settings alone, what format will I get?
+What did we pick as our default route export format?
+- What format is selected by default when exporting a screenshot?
+- How many routes can be exported in one batch?
+- Which coordinate system do our route exports use?
+
+# English Juniper Press
+Juniper Press prints the front cover of its field journal on 280 gsm card.
+What's the paper weight for the field journal's front cover?
+What gsm did we settle on for the journal's front cover stock?
+How heavy is the card we use on the front of the field journal, in grams per square metre?
+I'm ordering the front cover stock for the journal. What weight should I ask for?
+- How thick is the field journal's front cover in millimeters?
+- Which finish do we use on the journal's front cover?
+- What's the weight of a finished field journal in grams?
+
+The inside pages of the Juniper Press field journal use 105 gsm paper.
+What weight paper goes inside the field journal?
+What's the GSM of the paper for the interior pages?
+I'm reordering paper for the pages you write on in the field journal. Which weight did we choose?
+What paper weight did we choose for the journal text block again?
+- How many inside pages are there in a field journal?
+- Is the paper inside the journal recycled?
+- What color is the paper for the field journal's inside pages?
+
+The field journal has a finished trim size of 132 by 198 mm.
+What is the trim size of the field journal?
+Once it's been cut to size, how wide and tall is the journal?
+Do you remember the final trim dimensions for the field journal in millimeters?
+What measurements should I enter for the finished journal size in the print order?
+- What's the untrimmed sheet size for a field journal?
+- How much bleed do we allow around the trim line?
+- How wide is the binding on the finished journal?
+
+Juniper Press has set a minimum print run of 450 copies for the field journal.
+How many copies are required for the smallest field journal print run?
+What's our minimum run for printing the journal?
+If we print a small batch of field journals, what's the fewest we can make in one run?
+What lower limit did we agree on for the number of journals per print run?
+- How many copies did we actually print in the first run?
+- What does the printer charge for a minimum run of journals?
+- What is the minimum order for customers buying journals wholesale?
+
+# English Lantern Booth
+Lantern Booth starts a four-second countdown before the first photo in a strip.
+How long is the countdown before the first photo?
+How much time do we give people to pose for the very first shot in a strip?
+What's the initial photo timer set to in Lantern Booth?
+When the first countdown starts, how many seconds do I have before the camera takes a picture?
+- How many photos are in a finished strip?
+- What color are the numbers in the first countdown?
+- Which button starts the countdown for the first photo?
+
+Lantern Booth waits 8 seconds between consecutive photos in a strip.
+How long is the delay between shots on the same strip?
+After the first picture, how much time do I have to pose for the next one?
+What interval did we set between photos in the booth?
+How many seconds apart are the individual shots in a strip?
+- How long does the booth wait between separate customer sessions?
+- Can someone pause the timer between shots?
+- How many seconds does it take to print a photo strip?
+
+Lantern Booth places the retake button in the bottom left corner of the preview screen.
+Where is the retake button on the preview screen?
+Which corner of the preview did we use for the retake control?
+I'm on the preview and want to take the picture again. Where do I tap?
+On the preview screen, where did we put the button for redoing a shot?
+- Where on the preview screen is the print button?
+- What does the retake button say in Spanish?
+- How many retakes are allowed per session?
+
+Lantern Booth deletes unclaimed digital photo strips from its server after 36 hours.
+How long do we keep unclaimed photo strips on the server?
+When does the server remove a digital strip that nobody has claimed?
+What's our retention period for unclaimed strips in server storage?
+If nobody claims a digital photo strip, how many hours does it stay on the server?
+- How long does the server store claimed photo strips?
+- What is the maximum file size of a digital photo strip?
+- Where does the booth send the link to claim a photo strip?
