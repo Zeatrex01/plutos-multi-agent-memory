@@ -1,4 +1,5 @@
 mod phrases;
+pub(crate) mod relations;
 use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
 
@@ -35,11 +36,12 @@ pub struct Words {
     groups: Vec<Vec<&'static str>>,
     hints: Vec<Vec<&'static str>>,
     phrases: phrases::Phrases,
+    relations: Vec<&'static str>,
     /// Groups that only a search in code uses.
-    kin: Vec<Vec<&'static str>>,
+    kin: Vec<&'static str>,
     /// What a word of another language is called in code. The longest first entry that starts a
     /// word wins: `sayfa` is a page although `say` is count.
-    mean: Vec<Vec<&'static str>>,
+    mean: Vec<&'static str>,
     /// Prompt words that mark project work; `_` stands for a space.
     pub task: Vec<String>,
     /// Heading tags that hide a note.
@@ -94,6 +96,7 @@ pub fn words() -> &'static Words {
             groups: vec![],
             hints: vec![],
             phrases: phrases::Phrases::default(),
+            relations: vec![],
             kin: vec![],
             mean: vec![],
             task: vec![],
@@ -116,6 +119,8 @@ pub fn words() -> &'static Words {
                 words.hints.push(rest.split_whitespace().collect());
             } else if let Some(rest) = line.strip_prefix("alias ") {
                 words.phrases.add(rest);
+            } else if let Some(rest) = line.strip_prefix("relate ") {
+                words.relations.push(rest);
             } else if let Some(rest) = line.strip_prefix("specific ") {
                 words.specific.extend(rest.split_whitespace());
             } else if let Some(rest) = line.strip_prefix("task ") {
@@ -127,9 +132,9 @@ pub fn words() -> &'static Words {
             } else if let Some(rest) = line.strip_prefix("code ") {
                 words.code.push(rest.split_whitespace().collect());
             } else if let Some(rest) = line.strip_prefix("kin ") {
-                words.kin.push(rest.split_whitespace().collect());
+                words.kin.push(rest);
             } else if let Some(rest) = line.strip_prefix("mean ") {
-                words.mean.push(rest.split_whitespace().collect());
+                words.mean.push(rest);
             } else if !line.starts_with('#') && !line.is_empty() {
                 words.groups.push(line.split_whitespace().collect());
             }
@@ -156,6 +161,19 @@ impl Term {
     /// The words of a question about code, each with the words code uses for the same thing.
     pub fn for_code(question: &str) -> Vec<Self> {
         let vocabulary = words();
+        // Only code lookups need to split the translation and synonym rows.
+        // A short-lived prompt process usually does neither.
+        type Rows = Vec<Vec<&'static str>>;
+        static TRANSLATIONS: OnceLock<Rows> = OnceLock::new();
+        static SYNONYMS: OnceLock<Rows> = OnceLock::new();
+        let parse = |lines: &[&'static str]| -> Rows {
+            lines
+                .iter()
+                .map(|line| line.split_whitespace().collect())
+                .collect()
+        };
+        let means = TRANSLATIONS.get_or_init(|| parse(&vocabulary.mean));
+        let kin = SYNONYMS.get_or_init(|| parse(&vocabulary.kin));
         let mut seen = HashSet::new();
         // `saveThing` asks for save and thing.
         let mut split = String::new();
@@ -168,7 +186,7 @@ impl Term {
             .take(24)
             .map(|w| {
                 // Another language first: `sil` is delete, and delete is also clear and drop.
-                let lines = vocabulary.mean.iter().chain(&vocabulary.code);
+                let lines = means.iter().chain(&vocabulary.code);
                 let lines = lines.filter(|line| match line[0].len() {
                     0..=2 => w == line[0],
                     3 => inflected(w, line[0]),
@@ -180,7 +198,7 @@ impl Term {
                     .flat_map(|line| line[1..].iter().copied())
                     .collect();
                 let own: Vec<&str> = std::iter::once(w).chain(meant.iter().copied()).collect();
-                let near = vocabulary.groups.iter().chain(&vocabulary.kin);
+                let near = vocabulary.groups.iter().chain(kin);
                 let near = near.filter(|group| {
                     group
                         .iter()
@@ -778,6 +796,7 @@ impl Query {
             && (!self.aliases || missing <= seen.len() || seen.len() >= 4)
             && self.measure.accepts(&folded)
             && matches_request(prompt, &folded, missing)
+            && relations::compatible(prompt, &folded, missing)
             && (seen.len() >= 3 || (seen.len() == 2 && (adjacent || missing == 0)))
         {
             // A unit can break a tie, but cannot qualify a record by itself.

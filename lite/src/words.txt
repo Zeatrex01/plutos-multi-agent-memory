@@ -153,3 +153,101 @@ filler wondering specifically originally previously
 hook format pdf webp jpeg png jpg gif bmp svg avif tiff csv xml json txt zip xlsx xls docx doc mp3 mp4 mov wav flac ogg m4a aac opus vorbis aiff wma srt
 specific pdf webp jpeg png jpg gif bmp svg avif tiff csv xml json txt zip xlsx xls docx doc mp3 mp4 mov wav flac ogg m4a aac opus vorbis aiff wma srt
 specific left remaining
+
+# Relate expressions for a second pass over unanswered questions only.
+# Keep content words, units and opposite constraints distinct.
+relate span how_long
+relate duration retention_period elapsed expiry expiration ttl lifetime lifespan duration* timeout*
+relate frequency how_often cadence interval* frequency recurring every
+relate clock what_time clock_time
+relate count how_many number_of quantity total_number
+relate seconds second seconds secs sec
+relate minutes minute minutes mins min
+relate hours hour hours hrs hr
+relate days day days
+relate weeks week weeks
+relate months month months
+relate years year years
+relate money price* pricing cost costs paid payment fees fee charge charges dollars euros usd eur
+relate percent percentage* percent*
+relate mass gsm ton tons ounces ounce weight weigh weighs heavy kilograms kilogram grams gram pounds lb lbs kg
+relate width wide
+relate height tall
+relate depth deep
+relate thickness thick
+relate length lengths distance* dimensions measurements metres meters meter metre mm cm km centimet* millimet*
+relate bytes byte bytes megabyte* gigabyte* kilobyte* mb mib gb gib kb kib
+relate area square_metre* square_meter*
+relate rate frequency_hz khz mhz rpm
+relate voltage volt volts millivolts
+relate amperage amps ampere amperes
+relate wattage watts watt kilowatts
+relate temperature hot celsius fahrenheit degrees temperature*
+relate volume litres liters litre liter gallons ml
+relate speed fast velocity pace
+relate filetype file_format file_type format formats extension
+relate color colour* color* hue
+relate person whose who whom
+relate place where location located address
+relate date date calendar_day
+relate people persons attendees spectators audience
+relate maximum upper_limit at_most highest highest_number maximum max most largest
+relate minimum minimum_number lower_limit at_least minimum min_required smallest lowest fewest
+relate capacity capacities quota space_for fits fit accommodate*
+relate restrict restrict* limit limits cap capped bound bounds
+relate default default* preselected
+relate begin initial* first starting start starts
+relate finish final* finished last
+relate end expires expire expired expiration_date stale ends ending
+relate keep keeps retained retain* retention preserve* holds hold held stay stays staying lasts lasted lasting
+relate validity valid validity
+relate below less_than under
+relate above more_than over
+relate delay delay* wait waiting waits apart gap waiting_time
+relate remove remove* delete* discard* purge* erase*
+relate allow permitted allowed allow* accept* eligible
+relate require required requires requirement* mandatory need needed
+relate each per every_single
+relate command commands
+relate file files
+relate photo shots shot photos photograph* picture* image images imagery
+relate front frontal
+relate inside inner interior internal
+relate outside external exterior
+relate connection connectivity connecting
+relate power energy
+relate replace replacement* replace*
+relate refund refund* reimburs*
+relate approval approve* approving authorization
+relate application request* application*
+relate storage store stored storing stores
+relate mobile phone phones handset mobile_phone
+relate cache cached caching caches
+relate contact reach contacts
+relate open opening opens
+relate close closing closed closes
+relate name called named
+relate again once_more
+relate document documents documentation paperwork
+relate weekday weekdays working_days business_days
+relate offline without_internet disconnected
+relate timer countdown
+relate window time_limit time_window
+relate control button buttons controls
+relate wrong incorrect invalid erroneous mistyped
+relate consecutive successive
+relate low running_low depleted
+relate flash flash* blink*
+relate skip individual take takes taken
+relate again redo redoing repeat repeated
+relate ready available
+relate device devices hardware
+relate cut trim trimmed cutting
+relate skip decide_on settle_on settled_on consider consider* put goes go once according_to we_have we_had would_like tell_me can_you could_you do_you if_i what_about we_decided
+relate skip then itself someone somewhere anyone anybody own now here yourself
+relate skip option somebody into any some been their very so same single still myself
+relate skip pick picked got get give use using used make selected let want there those these
+
+relate person in_charge responsible_for
+relate person whose_job
+relate entry entry entrance enter entering

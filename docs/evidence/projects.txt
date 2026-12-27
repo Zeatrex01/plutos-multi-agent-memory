@@ -1,0 +1,463 @@
+# Turkish Altyazı düzenleyicisi
+Altyazı düzenleyicisinde tek satıra en fazla 38 karakter sığacak.
+Altyazıda satır başına karakter sınırımız kaç?
+Bir altyazı satırı en çok kaç karakter içerebiliyor?
+Satır uzunluğu denetimini ekleyeceğim. Altyazı için hangi karakter sınırını koymuştuk?
+- Tek bir altyazı kutusunda en fazla kaç satır olabilir?
+- Altyazıda saniye başına izin verilen karakter sayısı kaç?
+
+İçe aktarılan altyazıların süreleri çakışırsa ilgili kayıtlar inceleme kuyruğuna alınır.
+İçe aktarırken zamanları çakışan altyazılara ne yapıyoruz?
+Dosyadan gelen altyazıların gösterim aralıkları örtüşüyorsa bu kayıtlar nereye gidiyor?
+Dosyayı açtım, bazı altyazılar zaman olarak üst üste binmiş. Böyle kayıtları nasıl ele alacaktık?
+- Çakışan altyazıları inceleme kuyruğundan kim çıkarabilir?
+- Kaç milisaniyelik çakışmayı görmezden geliyoruz?
+
+Altyazılarda konuşmacının adını köşeli ayraç içine yazıyoruz.
+Konuşmacı adını altyazıda nasıl gösteriyoruz?
+Altyazıda konuşan kişinin adını hangi işaretlerin arasına alıyoruz?
+Diyaloğun başına konuşanın adını ekleyeceğim. Hangi tür ayraç seçmiştik?
+- Aynı altyazıda iki konuşmacının adlarını hangi işaretle ayırıyoruz?
+- Altyazıda konuşmacı adları en fazla kaç karakter olabiliyor?
+
+Altyazı önizlemesinde okunması güç satırların altı dalgalı çizgiyle çizilir.
+Önizlemede okunması zor altyazıları nasıl işaretliyoruz?
+Okunaklılığı düşük bir satırı önizleme ekranında hangi görsel ipucundan tanırım?
+Önizlemede bazı satırların altında dalgalı çizgi var. Bu neyi anlatıyordu?
+- Okunması güç satırların altındaki çizginin rengi ne?
+- Önizlemede yazım hatalarını hangi işaretle gösteriyoruz?
+
+# Turkish Üç boyutlu oda tasarımı
+Oda tasarım aracında mobilyalar zeminde beşer santimetrelik adımlarla kaydırılır.
+Mobilyanın zemindeki hareket adımı kaç santim?
+Yerleşim aracında bir mobilyayı tek adım kaydırınca ne kadar ilerliyor?
+Koltukları zeminde sürükleme işine geldim. Hareket aralığını kaç santime ayarlayacaktık?
+- Mobilyaları dikey yönde kaç santimlik adımlarla taşıyoruz?
+- Mobilyayı döndürürken bir adım kaç derece?
+
+Oda tasarımında dolap kapaklarının dönüş noktası menteşe tarafındaki dik kenardır.
+Dolap kapağının dönüş ekseni nereye yerleşiyor?
+Kapak açılırken modelin hangi kenarı sabit kalıyor?
+Dolabı hazırlıyorum. Kapakların dönme merkezini nereye koyayım?
+- Dolap kapakları en fazla kaç derece açılıyor?
+- Oda kapısının dönüş ekseni nerede olacak?
+
+Oda planında bir mobilya kapı açıklığını kapatırsa nesnenin çevresinde kesik çizgi belirir.
+Kapı açıklığını engelleyen mobilyayı planda nasıl gösteriyoruz?
+Planda kapının önünü kapattığımı hangi görsel uyarıdan anlayacağım?
+Bir koltuğu kapının önüne çektim. Böyle bir durumda koltuğun çevresine ne çiziyorduk?
+- Kapıyı kapatan mobilyanın çevresindeki çizgi kaç piksel kalınlığında?
+- Pencereleri kapatan mobilyalar için planda hangi uyarıyı gösteriyoruz?
+
+Yeni bir odanın tavan yüksekliği başlangıçta 275 santimetredir.
+Yeni odalarda varsayılan tavan yüksekliği ne?
+Sıfırdan bir oda oluşturunca zeminle tavan arası kaç santim geliyor?
+Başlangıç ölçülerini giriyorum, odanın tavanı için hangi yüksekliği seçmiştik?
+- Yeni odalarda tavanı en fazla kaç santime yükseltebiliriz?
+- Yeni odanın başlangıçtaki duvar kalınlığı kaç santim?
+
+# Turkish Gönüllü eşleştirme portalı
+Portalda eşit puan alan gönüllüler arasında göreve daha yakın olan önce önerilir.
+Gönüllülerin puanları eşit çıkarsa kimi önce öneriyoruz?
+Aynı puandaki adayların öneri sırasını hangi ölçüt belirliyor?
+İki gönüllü aynı puanı aldı. Listede hangisini üste taşımalıyım?
+- Hem puanı hem uzaklığı aynı olan iki gönüllüyü nasıl sıralıyoruz?
+- Görev yerine uzaklığın puanlamadaki ağırlığı ne kadar?
+
+Bir gönüllüye aynı anda en fazla üç açık görev teklifi gönderilebilir.
+Bir gönüllünün aynı anda kaç açık teklifi olabilir?
+Kişi başına bekleyen görev daveti sınırı ne?
+Bekleyen teklifleri sınırlayacağım. Bir gönüllü için üst sınırı kaç koymuştuk?
+- Gönüllü bir ayda toplam kaç görev teklifi alabilir?
+- Tek bir görev için aynı anda kaç gönüllüye teklif gönderebiliriz?
+
+Gönüllü bir teklifi geri çevirince sistem sıradaki adaya davet yollar.
+Bir teklif reddedildiğinde sistem ne yapıyor?
+Görev davetini kabul etmeyen bir gönüllüden sonra teklif kime gider?
+Reddedilen teklifler için akışı yazıyorum. Portalın atacağı sonraki adım neydi?
+- Reddedilen tekliften kaç dakika sonra sıradaki adaya davet gider?
+- Gönüllü teklifi yanıtsız bırakırsa sistem ne yapıyor?
+
+Görev ilanını yayına almadan önce bölge sorumlusu onaylar.
+Yeni görev ilanını kim onaylıyor?
+İlanı görünür hâle getirmek için kimin onayından geçmemiz gerekiyor?
+Görev metnim hazır. Yayımlamadan önce hangi görevliye göndereyim?
+- Yayındaki görev ilanını düzenledikten sonra değişikliği kim onaylıyor?
+- Bölge sorumlusunun yeni ilanı onaylaması için ne kadar süresi var?
+
+# Turkish Yazma eserlerin sayısallaştırılması
+Yazma eser taramalarında metin tanıma güveni yüzde 86'nın altına düşen sözcükler elle kontrol edilir.
+Hangi güven yüzdesinin altındaki sözcükleri elle denetliyoruz?
+Hangi güven eşiğinin altında kalan kelimeler insan kontrolüne gidiyor?
+Metin tanımada kuşkulu kelimeleri ayıracağım, elle kontrol sınırımız yüzde kaçtı?
+- Güven eşiğinin altında kalan sözcükleri hangi görevli inceliyor?
+- Sayfanın tamamını yeniden taramak için kaç düşük güvenli sözcük gerekiyor?
+
+Yazmalardaki kenar notlarını ana metinden ayrı bir açıklama katmanına aktarıyoruz.
+Sayfa kenarındaki notları nereye aktarıyoruz?
+Ana metnin dışındaki el yazısı notlarını sayısal kopyada nasıl saklıyoruz?
+Kenarına bir şeyler yazılmış bir sayfa var. Bu notları hangi katmana ekleyeyim?
+- Kenar notlarındaki kısaltmaları nasıl açıyoruz?
+- Satır aralarındaki düzeltmeleri hangi katmanda saklıyoruz?
+
+Yazma eserlerde boş yapraklar sayfa sırasını korumak için sayısal kopyada tutulur.
+Boş yaprakları sayısal kopyada neden tutuyoruz?
+Hiç yazı olmayan sayfaları da aktararak neyi korumaya çalışıyoruz?
+Taramaların arasında boş sayfalar var. Bunları saklama gerekçemizi hatırlatır mısın?
+- Boş yaprakları tarama listesinde hangi simgeyle işaretliyoruz?
+- Bir sayfanın boş sayılması için izin verilen iz oranı nedir?
+
+Taranmış her yaprağın arka yüzünü dosya adında küçük bir b harfiyle belirtiyoruz.
+Yaprağın arka yüzü için dosya adında hangi işareti kullanıyoruz?
+Tarama dosyasının adından sayfanın arkasını nasıl ayırt ederim?
+Arka yüzleri adlandırıyorum. Dosya adına hangi harfi ekleyecektik?
+- Ön yüzü belirtmek için dosya adında hangi harf kullanılıyor?
+- Dosya adında yaprak numarasına kaç basamak ayırıyoruz?
+
+# Turkish Köy yolları için yön tabelaları
+Köy yollarındaki yön tabelaları için yağlanmış meşe tahtası seçildi.
+Yön tabelalarını hangi malzemeden yapıyoruz?
+Yol ayrımlarındaki levhalar için nasıl bir ahşapta karar kıldık?
+Tabelaların malzeme listesini çıkarıyorum. Hangi tür tahtayı yazayım?
+- Yön tabelalarında kullanacağımız tahtanın kalınlığı kaç santim?
+- Yol tabelalarının taşıyıcı direklerini hangi malzemeden yapıyoruz?
+
+Bir yön tabelasına en fazla üç yer adı yazılır.
+Tek yön tabelasında yer adı sınırı kaç?
+Aynı levhada en çok kaç farklı varış noktası gösterebiliriz?
+Yol ayrımı için taslağı çizdim. Her tabelada en çok kaç isim olsun demiştik?
+- Tek bir yer adı için en fazla kaç harf kullanılabilir?
+- Bir yol ayrımında en fazla kaç yön tabelası olabiliyor?
+
+Yerleşim adlarını boyamadan önce köyün yerel tarih topluluğu yazımlarını doğrular.
+Tabelaya girecek yer adlarının yazımını kim kontrol ediyor?
+Boyaya geçmeden önce yerleşim isimlerini hangi topluluğa doğrulatıyoruz?
+İsim listesini tamamladım. Boyamadan önce doğru yazdığımdan emin olmak için kime danışayım?
+- Yer adlarının yazımı için hangi kaynak kitabı esas alıyoruz?
+- Tabeladaki uzaklık bilgilerini boyamadan önce kim doğruluyor?
+
+Çeşme yönünü gösteren levhalara bir su damlası çizilir.
+Çeşme tabelasında hangi simge var?
+Bir levhanın çeşmeye giden yolu gösterdiğini hangi çizimden anlayacağız?
+Çeşmenin yönünü işaretliyorum. Okun yanına ne çizeyim?
+- Çeşmeyi simgeleyen şekli hangi renge boyuyoruz?
+- Köy kuyusunun yönünü göstermek için hangi simgeyi kullanıyoruz?
+
+# Turkish Sözlü tarih belgeseli
+Belgeselin açılışında eski çarşının kepenklerini kaldıran esnafı göreceğiz.
+Belgeselin açılışında hangi görüntü var?
+İzleyiciye ilk sahnede hangi anı gösteriyoruz?
+Kurgunun başına hangi çekimi koyacaktık, hatırlatır mısın?
+- Belgeselin açılış görüntüsü kaç saniye ekranda kalacak?
+- Belgeselin kapanışında hangi görüntü var?
+
+Her söyleşide anlatıcıya en fazla beş ana soru yönelteceğiz.
+Bir anlatıcıya kaç ana soru sorabiliriz?
+Görüşme başına temel soru sayısını kaçla sınırlamıştık?
+Yeni söyleşiye hazırlanıyorum. Ana soru listesini en fazla kaç maddede tutayım?
+- Her söyleşide kaç ek soru sorabiliriz?
+- Bir anlatıcıyla yapacağımız söyleşiye kaç dakika ayırıyoruz?
+
+İki anlatıcı aynı olay için farklı tarihler verirse iki anlatımı yan yana sunacağız.
+Anlatıcılar aynı olayı farklı tarihlere yerleştirirse ne yapıyoruz?
+Bir olayın tarihi konusunda çelişen anıları belgeselde nasıl ele alacağız?
+Görüşmelerde iki farklı tarih çıktı. Kurguya bu uyuşmazlığı nasıl yansıtayım?
+- İki farklı tarihin doğruluğunu hangi arşivden kontrol edeceğiz?
+- Anlatıcılar olayın geçtiği yer konusunda anlaşamazsa ne yapacağız?
+
+Çekimler bittikten sonra bölüm başlıklarını söyleşilerde geçen kısa sözlerden seçiyoruz.
+Belgeselde bölüm başlıklarını nereden seçiyoruz?
+Her bölüme isim verirken hangi malzemeden yararlanıyoruz?
+Görüşmeleri bitirdim, bölüm adlarını bulmak için neye bakacaktım?
+- Bir bölüm başlığı en fazla kaç kelimeden oluşabilir?
+- Bölüm başlıklarının son hâlini kim onaylıyor?
+
+# Turkish Kısa öykü seçkisi
+Seçkiye gönderilen öykülerin uzunluğu 1800 sözcüğü aşmamalı.
+Seçkide öykü başına üst sınır kaç sözcük?
+Bir öykü en çok kaç kelime olursa başvuru koşulunu karşılıyor?
+Başvuru duyurusunu yazıyorum. Öykü başına en fazla kaç sözcük diyelim?
+- Seçkiye katılmak için bir öykü en az kaç sözcük olmalı?
+- Yazarın kısa tanıtım metni en fazla kaç sözcük olabilir?
+
+İlk okumada her öykü yazarının adı yerine bir rumuzla dolaşıma girer.
+İlk okuma sırasında yazar adı yerine ne kullanıyoruz?
+Okurların ilk turda yazarın kim olduğunu anlamaması için ne yapılıyor?
+İlk tur dosyalarını düzenliyorum. Yazar bilgisi alanına ne koymalıydım?
+- İlk okumada kullanılan rumuzları kim belirliyor?
+- İkinci okumada yazarın adı nasıl gösterilecek?
+
+Her öyküye ilişkin ilk değerlendirmeyi iki ayrı okur yazar.
+Bir öykü için ilk değerlendirmeyi kaç okur hazırlıyor?
+İlk turda aynı metin kaç farklı kişinin incelemesinden geçiyor?
+Okuma görevlerini dağıtacağım. Her öyküye kaç kişiyi atayayım?
+- Bir okur ilk turda en fazla kaç öykü inceleyebilir?
+- İki okurun görüşleri ayrılırsa son kararı kim verir?
+
+Seçkinin içindeki öyküler olayların geçtiği mevsime göre sıralanacak.
+Seçkide öykülerin sırasını ne belirliyor?
+Metinleri okura hangi ölçüte göre dizerek sunacağız?
+İçindekiler sayfasını hazırlıyorum, öyküleri neye bakarak sıralayayım?
+- Aynı mevsimde geçen öyküler kendi aralarında nasıl sıralanıyor?
+- Seçkinin ilk öyküsü hangi mevsimde geçecek?
+
+# Turkish Park banklarının yenilenmesi
+Parkın göl kenarındaki bankları suya bakacak biçimde yerleştiriyoruz.
+Göl kıyısındaki bankları hangi yöne çeviriyoruz?
+Parkın göl kenarında oturanların karşısına ne gelsin istemiştik?
+Kıyıdaki bankları plana ekliyorum. Ön taraflarını nereye döndüreyim?
+- Göl kıyısındaki banklar suya kaç metre uzaklıkta olacak?
+- Çocuk alanındaki bankları hangi yöne çeviriyoruz?
+
+Ana yürüme yolunda iki bankın arasında 32 metre bırakıyoruz.
+Ana yoldaki bankların arası kaç metre?
+Parkın ana yürüyüş yolunda ne sıklıkla bir bank olacak?
+Ana patikaya oturma yerlerini işaretliyorum. İki bank arasında ne kadar boşluk bırakayım?
+- Yan yürüyüş yollarında bankların arası kaç metre olacak?
+- Ana yürüme yoluna toplam kaç bank yerleştiriyoruz?
+
+Sökülen bankların sağlam tahtalarından kuş evleri yapılacak.
+Eski bankların sağlam tahtalarını nasıl değerlendireceğiz?
+Sökümden çıkan kullanılabilir ahşap parçalarından ne üretiyoruz?
+Eski banklardan epey sağlam tahta çıktı. Bunları hangi iş için ayırmıştık?
+- Sökülen bankların metal ayakları nasıl değerlendirilecek?
+- Eski tahtalardan yapılan kuş evlerini kim boyayacak?
+
+Yeni bankların konumlarını beyaz çakıl taşlarıyla geçici olarak işaretliyoruz.
+Yeni bankların yerlerini sahada neyle işaretliyoruz?
+Montaj öncesinde bankların konacağı noktaları hangi geçici işaretten tanıyacağım?
+Plandaki bank yerlerini araziye geçireceğim. Noktaları belli etmek için ne götüreyim?
+- Geçici bank işaretlerini sahadan kim kaldıracak?
+- Sökülmesi gereken bankları neyle işaretliyoruz?
+
+# English Shared print queue
+The queue pauses a print job after four unsuccessful attempts.
+How many failed attempts put a print job on hold?
+What's the failure count that makes the queue pause a job?
+I'm adding the stop condition to the print worker. At what failure count should we pause a job?
+- How long does the queue wait between attempts to print a job?
+- How many failed jobs will pause the entire printer queue?
+
+A job with an unsupported paper size goes to the manual setup list.
+Where do print jobs with unsupported paper sizes go?
+How does the queue handle a request for a sheet size the printer can't use?
+This document needs a size our printer doesn't support. Which list should the worker send it to?
+- Which paper sizes does the print queue support?
+- Where do jobs with an unsupported color setting go?
+
+Only the person who submitted a print job can change its copy count.
+Who can change how many copies a queued job prints?
+Which user has permission to change the number of copies for a job?
+I'm wiring up the copy count control. Which user gets to edit that value?
+- Who can change the paper size of a queued job?
+- What's the highest copy count a user can request?
+
+The print queue shows current progress as completed sheets out of total sheets.
+How do we display progress for an active print job?
+What two figures show how far along the printer is?
+I'm building the progress column. What exactly should it show while the job is running?
+- How often do we refresh the progress column?
+- How is progress displayed for a batch of separate print jobs?
+
+# English Branching dialogue editor
+The dialogue editor marks an unreachable scene with a hollow diamond.
+Which symbol identifies an unreachable scene?
+How can a writer spot a scene that no branch can reach?
+I see a hollow diamond beside a scene in the editor. What does that mean?
+- What color is the icon for an unreachable scene?
+- Which symbol marks a scene with no outgoing branches?
+
+Writers can attach up to six choices to a single line of dialogue.
+What's the maximum number of choices on one dialogue line?
+How many different replies can a writer offer at a single prompt?
+I'm adding the choice buttons. At what count should we stop allowing new replies on that line?
+- What's the character limit on each reply?
+- How many dialogue lines can a single scene contain?
+
+Deleting a scene sends its incoming links to an unresolved links panel.
+What happens to links pointing at a deleted scene?
+Where can writers find incoming connections whose destination was removed?
+I've just deleted a scene. Where should the editor send the branches that used to lead to it?
+- What happens to the outgoing links of a deleted scene?
+- How long do entries stay in the unresolved links panel?
+
+The dialogue preview starts from the scene the writer currently has selected.
+Where does the dialogue preview begin?
+How does the editor pick the opening scene for a preview?
+I'm implementing the preview button. Which scene should play first when I click it?
+- Where does the preview start when no scene is selected?
+- What keyboard shortcut starts the dialogue preview?
+
+# English Survey chart builder
+The chart builder leaves a gap where a monthly survey result is missing.
+How do we plot a missing monthly survey result?
+What should the graph look like in a month with no survey reading?
+There's no survey value for April. What should I draw there on the chart?
+- How do we plot a month with a confirmed value of zero?
+- What message appears when every monthly survey result is missing?
+
+We round response percentages to one decimal place in the chart labels.
+How many decimal places go in the percentage labels?
+What precision did we choose for response percentages shown on the chart?
+I'm formatting the survey graph. How many digits after the decimal should a percentage show?
+- How many decimal places do we keep in the source data?
+- How do we format the raw number of responses in the labels?
+
+The chart legend orders the regions from highest to lowest response count.
+How are regions sorted in the legend?
+What determines which region comes first in the survey chart key?
+I'm putting the legend together. Which way should I order the regions?
+- How are regions tied on response count ordered in the legend?
+- What determines the order of the questions below the chart?
+
+Clicking a region in the legend highlights its line and dims the others.
+What happens when someone clicks a region in the legend?
+How does the plot change when a user selects a single region in the key?
+I'm adding interaction to the legend. What should a click on a region do to the lines?
+- What happens on a second click on the same region?
+- How much do we reduce the opacity of the other lines?
+
+# English Collaborative whiteboard
+The whiteboard combines pen strokes into one undo step when the pauses between them are shorter than 650 milliseconds.
+What's the pause threshold for grouping strokes into a single undo step?
+How short does the gap between pen strokes have to be for undo to treat them as one action?
+I'm writing the undo logic. What time cutoff did we settle on for combining strokes?
+- How many undo steps can the board keep?
+- Which pause threshold groups eraser strokes into one undo step?
+
+New sticky notes take their background color from the last sticky note the user created.
+How does a new sticky note get its background color?
+Which earlier note supplies the fill color for the next one?
+I'm adding a sticky to the board. Where should the app copy its background color from?
+- Which color does the very first sticky note use?
+- Where does a new sticky note get its text color?
+
+The whiteboard places pasted drawings at the center of the visible area.
+Where do pasted drawings appear on the board?
+Which part of the current view anchors a drawing from the clipboard?
+I just pasted a sketch after panning across the canvas. Where should it land on screen?
+- What scale should pasted drawings use?
+- Where do drawings dragged in from a file appear?
+
+Only the board owner can rename a shared whiteboard.
+Who can rename a shared board?
+Which role is allowed to edit the title of a collaborative whiteboard?
+I'm hooking up the rename action. Who should see it enabled on a shared board?
+- Who can rename a sticky note on a shared board?
+- How long can the title of a shared whiteboard be?
+
+# English Reusable gift box design
+The gift box lid closes with a cotton ribbon threaded through two slots.
+How does the lid on the reusable gift box fasten?
+What keeps the top of the box closed?
+I'm sketching the lid. What kind of closure did we choose for it?
+- How wide is the ribbon used to close the gift box?
+- How far apart should the slots in the lid be?
+
+The inner tray holds eight small jars.
+How many jars fit in the inner tray?
+What capacity did we choose for the jar insert?
+I'm laying out the tray. How many separate spaces do I need for the small jars?
+- How tall can each jar in the tray be?
+- How many spare trays fit in the shipping carton?
+
+The inside of the lid carries a line drawing of a fig branch.
+What illustration goes inside the lid?
+Which subject did we choose for the outline sketch under the box top?
+The illustrator needs the brief. What should they draw on the inner face of the lid?
+- What color ink do we use for the drawing inside the lid?
+- Which illustration goes on the outside of the lid?
+
+After the jars are gone, the empty box is intended to become a sewing kit.
+What second use did we design the gift box for?
+How do we expect people to reuse the box once the jars have been taken out?
+I'm writing the reuse suggestion on the insert. What should I tell people to turn the box into?
+- Which sewing supplies do we suggest putting in the empty box?
+- What second use did we choose for the empty jars?
+
+# English Traveling puppet production
+The fox puppet has a tail made of braided wool.
+What material are we using for the fox puppet's tail?
+How did we decide to make the tail on the fox?
+I'm gathering materials for the puppets. What do I need for the fox's tail?
+- How long should the fox puppet's tail be?
+- What material are we using for the fox puppet's ears?
+
+The puppeteer behind the owl also narrates the story.
+Who narrates the puppet show?
+Which character does the storyteller operate?
+I'm dividing up the speaking parts. Who gets the narration as a second role?
+- Who takes over the owl if its regular puppeteer is away?
+- Who operates the lights during the narration?
+
+We use a folded paper fan to make the sound of wings during the owl's entrance.
+How do we create the wing sound when the owl comes on?
+Which prop produces the flapping noise as the owl appears?
+I'm preparing the effects for the owl's first entrance. What should I use to imitate its wings?
+- Who operates the prop that makes the wing sound?
+- How do we create the sound of the owl landing?
+
+The touring version of the show has a running time of 34 minutes.
+How long is the touring version of the puppet show?
+What's the duration of a performance when we take the production on the road?
+I'm filling in the tour program. How many minutes should I list for the show itself?
+- How long is the full version of the show at our home venue?
+- How much time do we allow for setup before a touring performance?
+
+# English Regional cookbook
+The cookbook groups recipes by their main ingredient.
+How are the recipes organized in the cookbook?
+What determines which section a dish belongs in?
+I'm sorting the recipe cards into chapters. What should I group them by?
+- How do we order the recipes within each ingredient group?
+- Which ingredient group comes first in the book?
+
+Each recipe introduction is limited to 90 words.
+What's the word limit for a recipe introduction?
+How much space in words do we give the short story before each recipe?
+I'm trimming the opening note for this dish. How many words can I keep?
+- What's the word limit on an individual cooking step?
+- How many sentences should a recipe introduction contain?
+
+When a dish has several local names, the contributor's preferred name becomes the heading.
+Which name goes in the heading when a dish has several local names?
+Whose preference settles the title of a recipe with multiple regional names?
+I've got three different names for the same dish. How do I choose the main one?
+- Where do we put the other local names for a dish?
+- How do we choose a title if the contributor has no preferred name?
+
+The recipe testers record changes on a separate tasting sheet.
+Where should testers document changes to a recipe?
+What do we use to keep the testers' revisions separate from the original instructions?
+I'm testing a recipe and have a few adjustments. Where am I supposed to write them down?
+- Who approves the changes recorded on a tasting sheet?
+- How many testers review each recipe before publication?
+
+# English Apprentice welcome program
+The welcome program pairs each apprentice with a mentor from a different department.
+Which department should a new apprentice's mentor come from?
+How do we use department assignments to decide whether a mentor is a match?
+I'm making the mentor assignments. What rule applies to the two people's departments?
+- How many apprentices can a single mentor take on?
+- How do we choose between two eligible mentors from different departments?
+
+Apprentices spend their first morning shadowing the reception team.
+What do apprentices do on their first morning?
+Which team do new apprentices follow around before lunch on day one?
+I'm filling in the welcome schedule. What should I put down for the opening morning?
+- How long does the first morning's reception visit last?
+- Which team do apprentices shadow on their second morning?
+
+The welcome program ends with a seven-minute demonstration by each apprentice.
+How long is each apprentice's final demonstration?
+How many minutes does each person get to show what they learned at the end?
+I'm timing the closing session. What length should I allow for one apprentice's demo?
+- How much time is set aside for questions after each demonstration?
+- What should the apprentices demonstrate in the closing session?
+
+The training coordinator collects anonymous feedback after the welcome program.
+Who gathers anonymous feedback after the program?
+Whose job is it to collect the apprentices' comments without their names?
+We're wrapping up the welcome program. Who should I put in charge of gathering the anonymous responses?
+- How do apprentices submit their anonymous feedback?
+- Who writes the summary of the anonymous responses?

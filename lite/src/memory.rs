@@ -11,6 +11,8 @@ use std::{
     time::UNIX_EPOCH,
 };
 
+mod receipts;
+
 /// The most memory files one project may hold.
 const LIMIT: usize = 200_000;
 /// Session summaries a normal search still looks at; older ones are found with `history`.
@@ -273,7 +275,9 @@ fn prepare(db: Connection, ready: bool) -> Result<Connection> {
 fn open(cache: &Path, name: &str) -> Result<Connection> {
     // The number changes with the table layout.
     let p = cache.join(format!("brain5-{name}.sqlite"));
-    fs::create_dir_all(cache).map_err(err)?;
+    if !cache.is_dir() {
+        fs::create_dir_all(cache).map_err(err)?;
+    }
     let db = Connection::open(&p).map_err(err)?;
     // The corruption check already reads the schema. Avoid repeating one
     // CREATE statement (and a read lock) per object on every warm lookup.
@@ -714,34 +718,106 @@ impl<'a> Prompt<'a> {
         let Some(db) = self.connect()? else {
             return Ok(vec![]);
         };
-        with_warnings(db, ranked(db, query, limit, true)?)
+        // Count, rank and read warning metadata from one short snapshot.
+        let tx = db.transaction().map_err(err)?;
+        let found = with_warnings(&tx, ranked(&tx, query, limit, true)?)?;
+        tx.commit().map_err(err)?;
+        Ok(found)
+    }
+    /// A strictly bounded second pass. It only runs when the usual search
+    /// cannot supply an automatic hint. Never guess from a truncated pool.
+    pub fn related(&mut self, input: &str, query: &Query) -> Result<Option<Value>> {
+        let Some(question) = crate::rank::relations::Question::from(input) else {
+            return Ok(None);
+        };
+        let Some(db) = self.connect()? else {
+            return Ok(None);
+        };
+        // Collect only row IDs until the entire candidate pool fits. This
+        // also bounds the amount of memory used for long JSON records.
+        const LIMIT: usize = 64;
+        let snapshot = db.transaction().map_err(err)?;
+        let mut select = snapshot
+            .prepare(
+                "SELECT items.rowid FROM items CROSS JOIN meta m ON m.row=items.rowid
+            WHERE items MATCH ?1 AND m.kind IN ('decision','claim') LIMIT ?2",
+            )
+            .map_err(err)?;
+        let mut narrow = false;
+        let ids = loop {
+            let Some(expr) = question.candidates(narrow) else {
+                return Ok(None);
+            };
+            let ids = select
+                .query_map(params![expr, LIMIT + 1], |row| row.get::<_, i64>(0))
+                .map_err(err)?
+                .collect::<rusqlite::Result<Vec<_>>>()
+                .map_err(err)?;
+            if ids.len() <= LIMIT {
+                break ids;
+            }
+            if narrow {
+                return Ok(None);
+            }
+            narrow = true;
+        };
+        if ids.is_empty() {
+            return Ok(None);
+        }
+        let mut stmt = snapshot
+            .prepare("SELECT data FROM items WHERE rowid=?1")
+            .map_err(err)?;
+        let mut pool = crate::rank::relations::Matches::default();
+        for id in ids {
+            let mut rows = stmt.query([id]).map_err(err)?;
+            let Some(row) = rows.next().map_err(err)? else {
+                return Ok(None);
+            };
+            let raw = row.get_ref(0).map_err(err)?.as_str().map_err(err)?;
+            #[derive(serde::Deserialize)]
+            struct Body<'a> {
+                #[serde(borrow, default)]
+                text: std::borrow::Cow<'a, str>,
+            }
+            let body: Body<'_> = serde_json::from_str(raw).map_err(err)?;
+            let excerpt = hint_text(&body.text);
+            if query.check_excerpt() && !query.accepts_excerpt(&fold(excerpt)) {
+                continue;
+            }
+            question.consider(excerpt, raw, narrow, &mut pool);
+        }
+        pool.choice().map(short).transpose()
     }
     pub fn notice(&mut self, reader: &str) -> Option<String> {
         let (changed, rest) = changes(self.connect().ok()??, reader, 3).ok()?;
         (!changed.is_empty()).then(|| format_notice(&changed, rest))
     }
-    pub fn mark(&mut self, reader: &str, shown: &[Value]) -> Result<()> {
+    pub fn mark(&mut self, reader: &str, shown: &[Value], batch: bool) -> Result<()> {
         let ids = shown
             .iter()
             .filter(|r| matches!(r["kind"].as_str(), Some("decision" | "claim" | "proposal")))
             .filter_map(|r| r["id"].as_str())
-            .filter(|id| !id.is_empty());
-        let mut ids = ids.peekable();
-        if ids.peek().is_none() {
+            .filter(|id| !id.is_empty())
+            .collect::<Vec<_>>();
+        if ids.is_empty() {
             return Ok(());
         }
         let Some(db) = self.connect()? else {
             return Ok(());
         };
         let at = now()?;
+        if batch && receipts::stage(db, reader, &ids, at).unwrap_or(false) {
+            return Ok(());
+        }
+        let tx = db.transaction().map_err(err)?;
         for id in ids {
-            db.execute(
+            tx.execute(
                 "INSERT OR IGNORE INTO seen VALUES(?1,?2,?3)",
                 params![reader, id, at],
             )
             .map_err(err)?;
         }
-        Ok(())
+        tx.commit().map_err(err)
     }
 }
 fn with_warnings(db: &Connection, mut found: Vec<Value>) -> Result<Vec<Value>> {
@@ -1048,11 +1124,13 @@ pub fn show(root: &Path, id: &str) -> Result<Option<Value>> {
 /// Read marks older than 30 days are dropped.
 fn prune(db: &Connection) -> Result<()> {
     let old = now()? - 30 * 86_400_000;
+    let tx = db.unchecked_transaction().map_err(err)?;
     for table in ["seen", "told"] {
-        db.execute(&format!("DELETE FROM {table} WHERE at<?1"), [old])
+        tx.execute(&format!("DELETE FROM {table} WHERE at<?1"), [old])
             .map_err(err)?;
     }
-    Ok(())
+    receipts::prune(&tx, old);
+    tx.commit().map_err(err)
 }
 /// A session starts: a good moment to drop old read marks.
 pub fn begin(root: &Path) -> Result<()> {
@@ -1063,21 +1141,16 @@ pub fn begin(root: &Path) -> Result<()> {
 }
 /// Notes which decisions and facts a session was shown.
 pub fn mark(root: &Path, reader: &str, shown: &[Value]) -> Result<()> {
-    Prompt::new(root).mark(reader, shown)
+    Prompt::new(root).mark(reader, shown, false)
 }
 /// The replaced decisions this reader was shown and has not heard about, at most `limit` of them,
 /// each with what stands in its place now, and how many more wait for the next call. Every reader
 /// stands alone: what one session read or was told says nothing about another.
 fn changes(db: &mut Connection, reader: &str, limit: usize) -> Result<(Vec<Value>, usize)> {
-    // A new reader cannot have seen a superseded decision. Avoid reserving
-    // the writer in this common case. Check and acknowledge actual changes
-    // together under the existing transaction.
+    // Without replacements there can be no notices. Do not reserve a
+    // writer or load receipts until a link actually exists.
     let possible: bool = db
-        .query_row(
-            "SELECT EXISTS(SELECT 1 FROM seen WHERE reader=?1) AND EXISTS(SELECT 1 FROM links)",
-            [reader],
-            |row| row.get(0),
-        )
+        .query_row("SELECT EXISTS(SELECT 1 FROM links)", [], |row| row.get(0))
         .map_err(err)?;
     if !possible {
         return Ok((Vec::new(), 0));
@@ -1086,6 +1159,7 @@ fn changes(db: &mut Connection, reader: &str, limit: usize) -> Result<(Vec<Value
     let tx = db
         .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
         .map_err(err)?;
+    receipts::resolve(&tx, reader)?;
     let old: Vec<(String, Option<String>)> = {
         let mut stmt = tx
             .prepare(

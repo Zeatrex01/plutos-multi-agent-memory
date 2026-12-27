@@ -32,6 +32,9 @@ fn matches(word: &str, form: &str) -> bool {
 
 impl Phrases {
     pub(super) fn add(&mut self, line: &'static str) {
+        self.insert(line, true);
+    }
+    pub(super) fn insert(&mut self, line: &'static str, alternatives: bool) {
         let mut parts = line.split_whitespace();
         let Some(name) = parts.next() else { return };
         let valid = |s: &str| !s.is_empty() && s.chars().all(char::is_alphabetic);
@@ -54,7 +57,10 @@ impl Phrases {
                 first,
                 second,
             });
-            self.variants.entry(name).or_default().push(raw);
+            let variants = self.variants.entry(name).or_default();
+            if alternatives {
+                variants.push(raw);
+            }
         }
     }
 
@@ -435,7 +441,14 @@ impl Measure {
                 let unit = w.trim_start_matches(|c: char| c.is_ascii_digit());
                 matches!(
                     unit,
-                    "saniye" | "saniyedir" | "second" | "seconds" | "sec" | "secs" | "sn"
+                    "saniye"
+                        | "saniyedir"
+                        | "saniyelik"
+                        | "second"
+                        | "seconds"
+                        | "sec"
+                        | "secs"
+                        | "sn"
                 ) || (w.len() > unit.len() && unit == "s")
             }),
             Self::Duration { elapsed } => {
@@ -465,12 +478,15 @@ impl Measure {
                             | "saniyedir"
                             | "saat"
                             | "saattir"
+                            | "saatlik"
+                            | "saniyelik"
                             | "saatte"
                             | "gun"
                             | "gundur"
                             | "gunde"
                             | "dakika"
                             | "dakikadir"
+                            | "dakikalik"
                             | "dakikada"
                     ) || (w.len() > unit.len() && matches!(unit, "s" | "h" | "d" | "sn" | "dk"))
                 })

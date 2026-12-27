@@ -654,3 +654,101 @@ filler hatirlasana diyorduk hatirlayamadim veriliyor kullansak yaparken
 filler vermistik kararlastirilan secmistim verdik sectik seciyoruz kullandik bulunan bulundugu
 filler tercihi hakkinda ogrenmek istiyorum biliyorsun planlamistik tasarladik tasarlamistik verdigimiz
 filler acilinca
+
+# Equivalence in the evidence pass. English keys denote shared concepts.
+relate duration suresi* sure sureler* suruyor* surer surdu* zaman_asim* omru* gecerlilik_sures*
+relate frequency ne_siklik* siklik* siklig* aralik* aralig* periyot* periyod* tekrar_aralig*
+relate clock kacta kacti_saat hangi_saat* kactan saat_kac* saatinde saatini saati
+relate count kac kacti kacinc* sayisi* sayiyi* miktari
+relate seconds saniye* sn
+relate minutes dakika* dk
+relate hours saat saattir saatte saatlik*
+relate days gun gundur gunde gunum gunumuz
+relate date gunu gununde gunleri
+relate daily gunluk*
+relate weeks hafta
+relate weekly haftalik*
+relate months ay aylar*
+relate monthly aylik*
+relate years yil yilda yildir sene*
+relate money fiyat* bedel* ucret* tutar* maliyet* lira* para odeme_tutar*
+relate percent yuzde* orani
+relate mass agirlik* agirlig* kilo kiloyu kiloluk* kilogram* gram grami* gramlik*
+relate width genisli*
+relate height yukseklik* yukseklig* yuksel*
+relate depth derinli*
+relate thickness kalinli*
+relate length uzunluk* uzunlug* mesafe* kilometre* santimetre* milimetre* metre*
+relate voltage voltaj* gerilim*
+relate amperage amper*
+relate temperature sicaklik* sicaklig* derece*
+relate volume litre*
+relate speed hiz hizi* hizda* hizimiz* hizla
+relate bytes kilobayt* bayt* megabayt* gigabayt*
+relate command komut*
+relate file dosya dosyasi* dosyayi dosyalar* dosyanin
+relate filetype bicim* dosya_bicim* dosya_tur* dosya_tip* format* uzanti*
+relate color renk* reng*
+relate person kim kimdi kimin kime kimi kimde* kimden* yetkili*
+relate place nerede* nerde* nereye* neresi* nerden* hangi_kat* konum* adres* hangi_yer*
+relate date tarih* hangi_gun*
+relate people kisi* seyirci* izleyici*
+relate maximum ust_sinir* en_fazla en_cok en_yuksek azami* maksimum*
+relate minimum alt_sinir* en_az asgari* minimum*
+relate capacity kapasite* kontenjan* sigiyor* sigar* sigabili* agirlayabil*
+relate restrict sinir* kisit* limit*
+relate default varsayilan*
+relate begin ilk basinda baslangic* baslangi* basta
+relate finish son sonuncu*
+relate keep tutma* tutabil* saklan* saklama* saklar* kaliyor* kalabili* kalir*
+relate validity gecerlilig* gecerli*
+relate below altinda altindaki
+relate above uzerinde ustunde
+relate delay bekle* gecikme*
+relate remove kaldir* sili* silme*
+relate allow izin_ver* kabul_ed* kabul_et* izinli alabili* kullanabili*
+relate require gerekiyor* istenir* zorunlu* lazim* gerekli* istenen*
+relate each basina* her_bir
+relate photo fotograf* resim* gorsel*
+relate inside icerde* iceride* kapali*
+relate outside disarida* disarda* acik_hava*
+relate connection baglanti*
+relate power enerji*
+relate replace degistir* degisim*
+relate refund iade* geri_odeme*
+relate approval onay onaydan onayli* onaylan* onayi*
+relate application basvuru* talep* taleb*
+relate mobile telefon* mobil*
+relate contact iletisim* ulasabil*
+relate name adi adini isim* ismi*
+relate again tekrar yeniden
+relate document belge* evrak* dokuman*
+relate weekday hafta_ici* pazartesiden_cumaya
+relate weekend hafta_sonu*
+relate sunday pazar_gun*
+relate minimum en_erken
+relate maximum en_gec
+relate timer sayac* geri_sayim*
+relate window zaman_dilim*
+relate control dugme* buton* tus*
+relate wrong yanlis* hatali* gecersiz*
+relate consecutive pes_pese art_arda ust_uste
+relate low dusuk* azaldi* azalinc* azalir*
+relate flash yanip_son*
+relate finish bitis* sona_er* sonu*
+relate before oncesi* evvel*
+relate remain kalana kala kaldi kalmali*
+relate begin basla* basli*
+relate event gosteri gosteriler* gosteriye gosterime* gosterim*
+relate device cihaz* aygit*
+relate skip devreye_gir*
+relate require gostermem* ibraz_et*
+relate application basvurmak
+relate days is_gunu*
+relate skip birisi birine birinin yoksa yaparsak nedeniyle yuzunden dolayi oldugumu etmek iken yapilan gosteren* diye_bir ne_kadar ne_kadardi bir_tane az_once ne_ol*
+relate skip sey ben benim bunu bunun biz bizim bana kendim olarak
+relate skip veriyoruz goruyorum gorecegim uyguladigimiz almaya alirken alabilmek istedigimiz
+relate skip zamani simdi gecici tam hic varsa gozukuyor kadardi oluyordu
+relate schedule ne_zaman ne_zamandi ne_zamana
+
+relate find duruyor* bulunur* bulabil* bulunuyor* bulur* bulacag* bulurum*

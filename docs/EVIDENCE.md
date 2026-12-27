@@ -7,6 +7,124 @@ and Python 3 or Node.js.
 Program: Plutos 1.1.0. Unless a section says otherwise, the machine is a small Linux cloud machine: 4 cores
 of an Intel Xeon at 2.1 GHz, 15 GB of memory. Date: 23 December 2026.
 
+## Automatic recall in 1.2.6
+
+Asking “How heavy is the amber crate?” can now bring back “The amber crate weighs 32 grams.”
+If the first search has no usable hint, Plutos can check the subject and the requested property
+against up to 64 visible decision or claim excerpts. A second record that matches an omitted
+qualifier can rule out the first. The hook uses local vocabulary and grammatical rules. It does
+not download a model, convert units or invent answers.
+
+### What transferred to other subjects
+
+On 27 December 2026 we compared 1.2.5 with 1.2.6 on Windows x64 using release builds and their respective Turkish
+vocabularies for Turkish sections. English sections used the built-in vocabulary. Each section
+has a separate synthetic project. A hit means the first automatic hint contained the expected
+record ID. Extra hints are counted separately. A negative control asks for a fact the project
+does not establish. Any hint on such a control is an error.
+
+| Synthetic questions | First hit in 1.2.5 | First hit in 1.2.6 | False hints on controls, before → after |
+|---|---:|---:|---:|
+| Existing regressions | 450/450 | 450/450 | 0 → 0 of 272 |
+| [Additional wording](evidence/variants.txt) | 188/226 | 189/226 | 0 → 0 of 161 |
+| [Previous wording test](evidence/target-new.txt) | 25/64 | 25/64 | 2 → 0 of 32 |
+| [Earlier subject test](evidence/holdout.txt) | 29/96 | 75/96 | 4 → 0 of 72 |
+| [Development topics](evidence/independent.txt) | 32/120 | 36/120 | 10 → 8 of 80 |
+| [First validation](evidence/novel.txt) | 35/144 | 34/144 | 15 → 9 of 96 |
+| [Second validation](evidence/transfer-final.txt) | 55/144 | 53/144 | 18 → 15 of 96 |
+| [Everyday questions](evidence/everyday.txt) | 48/144 | 48/144 | 14 → 12 of 96 |
+| [Workplace questions](evidence/workplaces.txt) | 79/144 | 82/144 | 25 → 24 of 96 |
+| [New project topics](evidence/projects.txt) | 43/192 | 48/192 | 18 → 19 of 128 |
+| [New fieldwork topics](evidence/fieldwork.txt) | 57/192 | 56/192 | 11 → 8 of 128 |
+
+**Why the split matters.** The 96 questions were known during development. Intermediate
+versions did worse on unfamiliar topics. One went from 55 to 45 first hits on the second
+validation. Another scored 124/288 versus 127/288 on the combined everyday and workplace
+sets, with 50 versus 39 false hints. Those results informed later changes, so all preceding
+sets are rechecks. The tighter rules gave up two hits on the 96 compared with an earlier
+candidate. Two AI test authors wrote the last two sets separately after we froze the
+candidate and its vocabulary. They worked independently without reading the implementation
+or the other author's questions. We checked for duplicate prompts after removing case, accents and punctuation.
+
+The frozen candidate scored **105/384** across the last two sets. A separate test below
+exposed a bad match when the correct record was missing. We tightened the check for time
+questions and replayed both sets. Among all 640 questions and controls, exactly one list of
+record IDs changed. One correct English hint disappeared.
+
+**The release scores 104/384 versus 100/384** on those two sets. Wrong first records fell
+from five to four, queries with extra records stayed at three and false hints fell from
+29 to 27 of 256 controls. The English result went from 51 to 55 of 192. Turkish stayed at
+49/192, with 18 instead of 20 false hints on 128 controls. For comparison, the earlier
+96 questions improved from 14 to 36 of 48 in Turkish and from 15 to 39 of 48 in English.
+
+These are small synthetic samples with several questions per fact. The four additional hits
+give little evidence about how much any other project will benefit. One new set lost a hit
+and the other gained a false hint. The test scores retrieval alone. A model can still use
+a hint incorrectly. The IDs can also influence a result. In one control, both versions
+returned a hint when record IDs started with `note` and stayed silent when they started with
+`case`. We kept the original `questions.py` IDs for those sets in both comparisons.
+
+### Changing the facts
+
+[The mutation test](evidence/counterfacts.py) changes names, values, IDs, record order and
+record kinds in the 96-question set. It then removes each answer record and repeats its
+questions. These are four variations of the same questions, counted separately from the table.
+
+Plutos returned just the right record in 300/384 trials, up from 116/384. With the answer
+record missing, unwanted hints fell from 32/384 to 0/384. With the answer records present,
+false hints on the separate controls fell from 16/288 to 0/288. Four of the 32 missing-record
+errors persisted in the frozen candidate. It matched the place and action but missed that
+the question referred to another object. The last change rejects that kind of match when
+a phrase of three content words is absent from a time-related record.
+
+### Local hook time in 1.2.6
+
+We paired calls for the same question, alternated which program ran first and shuffled prompts.
+Each used a new process, a warm index and a fresh reader except for the returning-reader row.
+Measurements include process startup and recording which hints were supplied. They exclude
+initial indexing and any model response. A negative paired difference means the new build
+finished sooner on the typical pair. Paired medians need not equal the difference of medians.
+
+| Workload | Calls per build | Median in ms, before → after | p95 in ms, before → after | Median paired difference in ms |
+|---|---:|---:|---:|---:|
+| Original questions and controls | 1,444 | 11.64 → 9.31 | 15.04 → 11.52 | -2.13 |
+| Earlier 96 and controls | 1,008 | 8.94 → 8.89 | 12.72 → 10.36 | -0.26 |
+| New project and fieldwork topics | 1,920 | 9.01 → 8.63 | 12.95 → 10.75 | -0.32 |
+| Other five topic sets | 3,960 | 10.14 → 9.20 | 14.93 → 12.33 | -0.51 |
+| Three projects with 10,000 records each | 1,280 | 12.82 → 10.52 | 19.27 → 15.10 | -1.75 |
+| Two projects with 10,000 similar records each | 128 | 13.50 → 11.43 | 19.18 → 15.75 | -1.40 |
+| All fresh-reader calls above | 9,740 | 10.12 → 9.20 | 15.30 → 12.32 | -0.56 |
+| Returning reader on the earlier 96 and controls | 672 | 9.31 → 9.47 | 12.17 → 11.49 | -0.09 |
+
+Returning a new hint takes time. On the 270 calls where only 1.2.6 returned a record in the
+earlier 96-question workload, the paired median increased by 0.475 ms. On 180 calls that returned a
+record in both versions, it fell by 2.648 ms. Plutos batches the marks it uses to notify readers
+when facts change. Project records still go straight to their normal files. Keep clients on the
+same version because older clients cannot see pending marks until the batch reaches SQLite.
+
+For returning readers the median rose from 9.31 to 9.47 ms even as p95 fell. This is
+a mixed workload. A reader can receive no message if a hint was already supplied.
+
+All measurements are local. Timings depend on the machine, the mix of questions and the
+number of times a record is shown. We included 32 passes of the three scale fixtures. The two
+similarity tests each placed one useful fact among 9,999 near matches and ran four questions
+16 times. Repetition tests latency and consistency. It does not add independent facts.
+
+### Run the comparison
+
+Use the [1.2.5 release](https://github.com/Zeatrex01/plutos-multi-agent-memory/releases/tag/v1.2.5)
+and 1.2.6 executables and their matching `words-tr.txt` files. Replace `OLD`, `NEW`, `OLD_TR`
+and `NEW_TR` with paths. Run the first and last commands with both versions. Replace
+`projects.txt` with any linked file above to compare its questions. The original 450 exclude
+the separate Turkish scale and numbered-station checks. Timing repeats do not count as new questions.
+
+```sh
+python docs/evidence/recall-check.py NEW --words NEW_TR
+python docs/evidence/questions.py NEW --words NEW_TR --before OLD --before-words OLD_TR
+python docs/evidence/questions.py NEW --words NEW_TR --before OLD --before-words OLD_TR --cases docs/evidence/projects.txt --repeat 3
+python docs/evidence/counterfacts.py NEW --words NEW_TR --repeat 4
+```
+
 ## Automatic recall in 1.2.5
 
 A note might say “mobile cache size” while someone asks for a “phone cache memory budget”.
