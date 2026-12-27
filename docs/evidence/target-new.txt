@@ -1,0 +1,159 @@
+# Turkish Ayva Pazarı
+Şifre sıfırlama linki gönderildikten 28 dakika sonra geçerliliğini yitiriyor.
+Parola yenileme linki kaç dakika geçerli?
+Şifremi unuttum diye bağlantı istedim, tıklamak için ne kadar zamanım var?
+Parola sıfırlama bağlantısının ömrü ne kadar?
+Şifresini yenilemek isteyen birine gönderdiğimiz bağlantı kaç dakika geçince açılmaz hâle geliyor?
+- Şifre sıfırlama linkini yenilemek için kaç dakika beklemek gerekiyor?
+- Parola yenileme bağlantısını kullanıcıya hangi kanaldan gönderiyoruz?
+
+Girişte istenen tek kullanımlık kodun geçerlilik süresi 5 dakika.
+
+Sepetteki ürünlerin toplamı en az 720 lira olursa kargo ücretsiz.
+Ücretsiz kargo eşiği kaç TL?
+Sepeti kaç liraya tamamlasam kargoya para vermem?
+Gönderim ücretinin kalktığı asgari alışveriş tutarı ne?
+Kasada kargo bedeli ödemek istemeyen biri sepetine en az kaç liralık ürün koymalı?
+Bedava kargo kaç liradan başlıyor?
+Kargo bizden diyebilmek için sepet kaç TL olacaktı?
+Kargo masrafından muaf olmak için gereken alt limit nedir?
+Müşteriye hangi sepet tutarına ulaştığında artık kargo ücreti alınmayacağını söyleyelim?
+- Ücretsiz kargo sınırının altında kalan siparişlerin kargo bedeli ne kadar?
+- Ücretsiz kargo hesabına hediye çekiyle ödenen tutar da giriyor mu?
+- Kargo kampanyası hangi tarihte sona eriyor?
+- Ücretsiz kargo seçildiğinde paket en geç kaç gün içinde teslim edilir?
+
+Sepet tutarı 480 lirayı bulunca hediye paketi ücreti alınmıyor.
+
+Ürün fotoğraflarını AVIF formatında saklıyoruz.
+Ürün görsellerinin dosya biçimi ne?
+Ürün fotoğraflarını hangi formatta tutuyorduk?
+Katalogdaki ürün resimlerini hangi dosya türünde kaydediyoruz?
+Satıcının yüklediği ürün fotoğrafını depolarken hangi görsel biçimini kullanmaya karar verdik?
+- Ürün fotoğraflarını kaydederken sıkıştırma kalitesini yüzde kaça ayarlıyoruz?
+- Tek bir ürün için en fazla kaç fotoğraf saklıyoruz?
+
+Mağaza logolarını PNG biçiminde kaydediyoruz.
+
+Ürün listesi her 17 dakikada bir kendini yeniliyor.
+Ürün listesi kaç dakikada bir yenileniyor?
+Ürünlerin listesi ne sıklıkla tazeleniyordu?
+Ürün listesinin otomatik güncelleme aralığı nedir?
+Sayfayı açık bıraktığımda ürün listesinin iki yenilenmesi arasında kaç dakika geçiyor?
+- Ürün listesinin ilk yüklenmesi için süre hedefi kaç saniye?
+- Ürün listesini elle yenileme düğmesi ekranın neresinde?
+
+Sipariş listesi 6 dakikada bir güncelleniyor.
+
+Ödeme sayfasındaki metinler için Yelkovan Sans seçildi.
+Ödeme ekranının fontu ne?
+Ödemeye geçince hangi yazı tipini görüyorduk?
+Ödeme adımında kullandığımız yazı karakterinin adı nedir?
+Ödeme sayfasını tasarımdakiyle aynı yapmak için metinlere hangi fontu uygulamam gerekiyor?
+- Ödeme ekranındaki açıklamaların yazı boyutu ne kadar?
+- Ödeme sayfasında seçtiğimiz font yüklenmezse hangi yazı tipi devreye giriyor?
+
+Sepet sayfasının yazı tipi Çitlembik Serif.
+
+# Turkish Sazlık Postası
+Oyuncunun yönettiği karakter saniyede 5 metre hızla ilerliyor.
+Karakterin hareket hızı nedir?
+Bizim karakter bir saniyede kaç metre gidiyordu?
+Oyuncu karakterinin ilerleme sürati nedir?
+Oyuncu karakterini bir yönde hareket ettirdiğimizde saniyede kaç metre yol almasını bekliyoruz?
+- Karakterin tam hareket hızına ulaşması kaç saniye sürüyor?
+- Karakterin dönüş hızı saniyede kaç derece?
+
+Devriye gezen düşmanların hareket hızı saniyede 2 metre.
+
+Oyuncu karakteri zıpladığında yerden 2,4 metre yükseliyor.
+Karakterin zıplama yüksekliği kaç metre?
+Bizim karakter zıplayınca ne kadar yukarı çıkıyordu?
+Oyuncunun yönettiği karakterin sıçrama yüksekliği nedir?
+Karakterin bir atlayışta ulaştığı en yüksek nokta, zıpladığı yerden kaç metre yukarıda kalıyor?
+- Karakterin zıplaması baştan sona kaç saniye sürüyor?
+- Oyuncu karakteri zıplarken ileri doğru en fazla kaç metre gidebilir?
+
+Android sürümünde saniyede 50 kareyi hedefliyoruz.
+Android için FPS hedefi kaç?
+Android'de saniyede kaç kare tutturmak istiyorduk?
+Android sürümü için belirlenen hedef kare hızı nedir?
+Oyunun Android tarafında performansı değerlendirirken saniyede kaç kareyi hedef olarak alalım?
+- Android'de son denemede ortalama kaç FPS ölçtük?
+- Android'de FPS hedefinin altına düşünce hangi grafik ayarı otomatik değişiyor?
+
+iOS sürümü için hedef kare hızı 90 FPS.
+
+Kaplama çözünürlüğünü kenar başına en çok 2048 pikselle sınırladık.
+Kaplama çözünürlüğünün üst sınırı kaç piksel?
+Kaplamanın bir kenarını en fazla kaç piksel yapabiliyorduk?
+Dokular için izin verilen azami kenar uzunluğu nedir?
+Kare bir kaplamayı dışa aktarırken çözünürlük sınırını aşmamak için bir kenarı en çok kaç piksel yapabilirim?
+- Kaplama dosyalarının boyut sınırı kaç megabayt?
+- Kaplamaları içe aktarırken hangi sıkıştırma yöntemini seçiyoruz?
+
+Ekran görüntülerini kaydederken uzun kenarı en fazla 1600 piksel yapıyoruz.
+
+Ses efektlerini oyuna aktarmak için WAV biçiminde dışa veriyoruz.
+Ses efektlerinin çıkış formatı nedir?
+Efekt seslerini dışa verirken hangi formatı seçiyorduk?
+Oyundaki ses efektleri için seçilen çıktı dosyası türü ne?
+Hazırladığım ses efektlerini oyuna eklemeden önce hangi dosya formatında dışa aktarmam gerekiyor?
+- Ses efektlerini dışa aktarırken örnekleme hızı kaç kHz olmalı?
+- Ses efektlerini tek kanallı mı yoksa çift kanallı mı çıkarmalıyız?
+
+Arka plan müziklerini AAC biçiminde dışa aktarıyoruz.
+
+# Turkish İnci Defteri
+Mobil sürümün menüsünde arka planı tarçın rengi yaptık.
+Mobil menünün arka planı ne renk?
+Telefondan menüye girince arkada hangi renk vardı?
+Mobil uygulamanın menü zemini için seçilen renk hangisi?
+Menüyü mobil sürümdeki görünümüne uygun çizeceksem fonu hangi renkle doldurmalıyım?
+- Mobil menüde arka planın saydamlık oranı ne kadar?
+- Telefonda menünün arka plan rengi için tam olarak hangi HEX kodunu girdik?
+
+Masaüstü sürümünde menüye petrol mavisi bir arka plan verdik.
+Masaüstü menüsünün fon rengi ne?
+Bilgisayarda menüyü açınca arkası ne renkti?
+Masaüstü uygulamasının menü zemininde hangi tonu kullanıyoruz?
+Menü tasarımının bilgisayar sürümünü hazırlarken arka plana hangi rengi uygulamam gerekiyor?
+- Masaüstü menüsündeki düğmelerin rengi ne?
+- Bilgisayarda menü yazıları için hangi rengi seçtik?
+
+Mobil menüde düğmelerin rengi açık gri.
+
+Test ortamında verileri MariaDB'de tutuyoruz.
+Test ortamının veritabanı ne?
+Test için kurduğumuz ortamda hangi veri tabanıyla çalışıyorduk?
+Test ortamında tercih edilen veritabanı sistemi hangisi?
+Uygulamayı test ortamında ayağa kaldırırken hangi veritabanına bağlanacak şekilde yapılandırmalıyım?
+- Test ortamında veritabanının hangi sürümü kurulu?
+- Test veritabanını hangi sıklıkta temizliyoruz?
+
+Canlı ortamda kullanılan veritabanı MySQL.
+
+Sürüm notlarını her hafta salı günü yayınlıyoruz.
+Sürüm notları hangi gün yayımlanıyor?
+Sürüm notlarını haftanın hangi günü paylaşıyorduk?
+Yeni sürümlerle gelen değişikliklerin notları hangi gün çıkıyor?
+Haftalık takvime sürüm notlarının kullanıcılara duyurulacağı günü işaretleyeceğim, hangi güne koyayım?
+- Sürüm notları günün hangi saatinde yayımlanıyor?
+- Sürüm notlarını yayımlamadan önce kim onaylıyor?
+
+Geliştirici günlüğünü her hafta pazar günü yayımlıyoruz.
+
+# English Wickerbell
+Wickerbell allocates 42 MB of cache space to its mobile app.
+What is Wickerbell's mobile cache size?
+How much room did we set aside for the cache on Wickerbell mobile?
+What's the storage allowance for cached data in the Wickerbell phone app?
+If I'm documenting the mobile version of Wickerbell, how many megabytes should I list for its cache capacity?
+- What is the file count limit for Wickerbell's mobile cache?
+- How much of the mobile cache is Wickerbell currently using?
+
+The cache in Wickerbell's desktop app has a capacity of 180 MB.
+
+Wickerbell keeps mobile cache entries fresh for 16 hours.
+
+Wickerbell's desktop cache entries expire after four days.

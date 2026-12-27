@@ -1,3 +1,4 @@
+mod phrases;
 use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
 
@@ -33,6 +34,7 @@ pub struct Words {
     specific: HashSet<&'static str>,
     groups: Vec<Vec<&'static str>>,
     hints: Vec<Vec<&'static str>>,
+    phrases: phrases::Phrases,
     /// Groups that only a search in code uses.
     kin: Vec<Vec<&'static str>>,
     /// What a word of another language is called in code. The longest first entry that starts a
@@ -91,6 +93,7 @@ pub fn words() -> &'static Words {
             specific: HashSet::new(),
             groups: vec![],
             hints: vec![],
+            phrases: phrases::Phrases::default(),
             kin: vec![],
             mean: vec![],
             task: vec![],
@@ -111,6 +114,8 @@ pub fn words() -> &'static Words {
                 words.filler.extend(rest.split_whitespace());
             } else if let Some(rest) = line.strip_prefix("hook ") {
                 words.hints.push(rest.split_whitespace().collect());
+            } else if let Some(rest) = line.strip_prefix("alias ") {
+                words.phrases.add(rest);
             } else if let Some(rest) = line.strip_prefix("specific ") {
                 words.specific.extend(rest.split_whitespace());
             } else if let Some(rest) = line.strip_prefix("task ") {
@@ -228,24 +233,7 @@ impl Term {
                     .strip_prefix("lar")
                     .or_else(|| s.strip_prefix("ler"))
                     .unwrap_or(s);
-                if automatic
-                    && matches!(
-                        tail,
-                        "da" | "de"
-                            | "daki"
-                            | "deki"
-                            | "taki"
-                            | "teki"
-                            | "ndaki"
-                            | "ndeki"
-                            | "nda"
-                            | "nde"
-                            | "indaki"
-                            | "indeki"
-                            | "undaki"
-                            | "undeki"
-                    )
-                {
+                if automatic && phrases::noun_ending(tail) {
                     return true;
                 }
                 matches!(
@@ -296,6 +284,9 @@ impl Term {
                 b = &b[1..];
             }
             if (shared >= 4 || softened) && ending(a) && ending(b) {
+                return 0.8;
+            }
+            if automatic && shared >= 4 && phrases::same_action(a, b) {
                 return 0.8;
             }
             // Match a verbal noun to a finite form with the same stem.
@@ -497,6 +488,8 @@ pub struct Query {
     /// Short requests name a subject and its property. A query for an
     /// absent property must not return a different one from the same subject.
     require_all: bool,
+    aliases: bool,
+    measure: phrases::Measure,
     /// Only the lifetime of a numbered automatic lookup. Never written to the index.
     pub numbers: Option<Numbers>,
 }
@@ -507,7 +500,7 @@ impl Query {
     /// A hook supplies context without being asked to search. Keep its
     /// stricter matching and conversational vocabulary out of manual search,
     /// code lookup, and the duplicate check before writes.
-    pub fn question(folded: &str, focus: &[&str]) -> Self {
+    pub fn question(folded: &str) -> (Self, Vec<&str>) {
         let input = folded.split_once('?').map_or(folded, |(q, _)| q);
         // Keep topic-leading clauses ("For billing, ..."). Discard only
         // a conversational preamble that finishes before the question.
@@ -527,7 +520,38 @@ impl Query {
             })
             .map_or(input, |(_, question)| question);
         let vocabulary = words();
-        let mut parts = tokens(input).peekable();
+        let mut parts: Vec<_> = vocabulary.phrases.tokens(input, true).collect();
+        // A yes/no question often shares every subject noun with a note on
+        // a different policy. Also require the proposed action or condition.
+        let confirmation = parts
+            .iter()
+            .any(|w| matches!(*w, "mi" | "mu" | "varmi" | "yokmu"))
+            || (matches!(
+                parts.first(),
+                Some(&("do" | "does" | "did" | "can" | "is" | "are" | "will" | "has" | "have"))
+            ) && !parts
+                .iter()
+                .any(|w| matches!(*w, "what" | "when" | "where" | "who" | "how" | "which")));
+        let measure = phrases::Measure::from(&parts);
+        let memory = parts.contains(&"memory")
+            || parts.contains(&"ram")
+            || measure == phrases::Measure::Bytes;
+        let property = phrases::properties(&mut parts);
+        let mut focus = phrases::subject(&parts);
+        // A number about the right project can still count the wrong thing.
+        // Keep the counted noun even when it follows the question word.
+        if measure == phrases::Measure::Count
+            && let Some(noun) = parts
+                .iter()
+                .skip_while(|w| **w != "kac")
+                .skip(1)
+                .find(|w| !matches!(**w, "adet" | "tane") && !vocabulary.stop.contains(*w))
+            && !vocabulary.filler.contains(noun)
+            && !phrases::finite_verb(noun)
+        {
+            focus.push(*noun);
+        }
+        let mut parts = parts.into_iter().peekable();
         let mut subject = Vec::new();
         let mut english = false;
         let mut calendar = false;
@@ -602,6 +626,30 @@ impl Query {
             }
         }
         let mut query = Self::build(subject.into_iter(), true);
+        query.measure = measure;
+        if matches!(measure, phrases::Measure::Any | phrases::Measure::Bytes)
+            && query.terms.iter().any(|t| t.word == "cache")
+            && !query.terms.iter().any(|t| t.word == "disk")
+            && let Some(term) = query.terms.iter_mut().find(|t| t.word == "size")
+        {
+            query.measure = phrases::Measure::Capacity { memory };
+            term.related.extend([
+                "budget",
+                "capacity",
+                "limit",
+                "cap",
+                "allocate",
+                "storage",
+                "megabytes",
+                "gigabytes",
+                "bytes",
+                "mb",
+                "gb",
+                "kb",
+                "mib",
+                "gib",
+            ]);
+        }
         if query
             .terms
             .iter()
@@ -613,15 +661,19 @@ impl Query {
         let count = topics.clone().count();
         // Use the intersection only where the final evidence check already
         // requires both anchors, an explicit subject or a short English phrase.
-        query.require_all = (2..=6).contains(&count)
-            && !input.contains(". ")
-            && (english || count == 2 || topics.all(|term| focus.contains(&term.word.as_str())));
-        query
+        query.require_all = confirmation
+            || (2..=6).contains(&count)
+                && !input.contains(". ")
+                && (property
+                    || english
+                    || count == 2
+                    || topics.all(|term| focus.contains(&term.word.as_str())));
+        (query, focus)
     }
     fn build<'a>(input: impl Iterator<Item = &'a str>, automatic: bool) -> Self {
         let vocabulary = words();
         let mut seen = HashSet::new();
-        let terms = input
+        let terms: Vec<_> = input
             .filter(|w| !vocabulary.stop.contains(w) && seen.insert(*w))
             .take(24)
             .map(|w| Term {
@@ -638,11 +690,27 @@ impl Query {
             })
             .collect();
         Self {
+            measure: phrases::Measure::Any,
+            aliases: automatic
+                && terms.iter().any(|t| {
+                    vocabulary.phrases.contains(&t.word)
+                        || t.related.iter().any(|r| vocabulary.phrases.contains(r))
+                }),
             terms,
             automatic,
             require_all: false,
             numbers: None,
         }
+    }
+    pub fn check_excerpt(&self) -> bool {
+        self.numbers.is_some()
+            || !matches!(
+                self.measure,
+                phrases::Measure::Any | phrases::Measure::Count
+            )
+    }
+    pub fn accepts_excerpt(&self, text: &str) -> bool {
+        self.measure.accepts(text) && self.numbers.as_ref().is_none_or(|n| n.matches(text))
     }
     pub fn is_empty(&self) -> bool {
         self.terms.is_empty()
@@ -656,7 +724,11 @@ impl Query {
                 && !vocabulary.filler.contains(word)
         };
         let folded = fold(text);
-        let words: Vec<_> = tokens(&folded).filter(|w| topic(w)).collect();
+        let words: Vec<_> = vocabulary
+            .phrases
+            .tokens(&folded, self.aliases)
+            .filter(|w| topic(w))
+            .collect();
         let mut seen = HashSet::new();
         let mut adjacent = false;
         let mut strong = false;
@@ -687,6 +759,10 @@ impl Query {
             } else {
                 if self.require_all
                     || specific
+                    || matches!(
+                        term.word.as_str(),
+                        "format" | "typeface" | "kodlama" | "mobile"
+                    )
                     || focus.contains(&term.word.as_str())
                     || term.word.bytes().any(|b| b.is_ascii_digit())
                 {
@@ -697,6 +773,10 @@ impl Query {
             }
         }
         if strong
+            // Expanded words may add weak overlap. Preserve the original
+            // long-question rule when there was no phrase expansion.
+            && (!self.aliases || missing <= seen.len() || seen.len() >= 4)
+            && self.measure.accepts(&folded)
             && matches_request(prompt, &folded, missing)
             && (seen.len() >= 3 || (seen.len() == 2 && (adjacent || missing == 0)))
         {
@@ -752,6 +832,15 @@ impl Query {
                     format!("\"{s}\"*")
                 }
             }));
+            if self.aliases {
+                // An equivalent expression can also be reached by a related term.
+                // Apply the same spelling rules to the index and the excerpt.
+                let phrases = &words().phrases;
+                phrases.alternatives(&term.word, &mut parts);
+                for related in &term.related {
+                    phrases.alternatives(related, &mut parts);
+                }
+            }
             parts.sort();
             parts.dedup();
             if self.require_all {
@@ -775,7 +864,7 @@ impl Query {
             let mut amount = vec![0f64; self.terms.len()];
             let mut length = 0f64;
             for (part, boost) in [(title, 2.0), (body, 1.0)] {
-                for token in tokens(&fold(part)) {
+                for token in words().phrases.tokens(&fold(part), self.aliases) {
                     length += 1.0;
                     if !known.contains_key(token) {
                         let weights = self

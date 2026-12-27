@@ -1,0 +1,494 @@
+# Turkish Lodos Sepeti
+Lodos Sepeti'nde şifre sıfırlama bağlantısı gönderildikten sonra 37 dakika geçerli.
+Şifre sıfırlama linkini kullanmak için kaç dakikam var?
+Parola yenileme bağlantısının süresi ne kadardı?
+sifre sifirlama linki ne zaman gecerligini yitiriyor?
+Lodos Sepeti'nde şifremi unuttum deyince gelen link ne kadar dayanıyor?
+Şifre sıfırlama bağlantısı için belirlenen zaman sınırını hatırlatır mısın?
+Parola sıfırlama linki kaç dakika sonra çalışmaz?
+- Şifre sıfırlama bağlantısını günde kaç defa isteyebilirim?
+- Parola sıfırlama bağlantısının adresi ne?
+- Telefon doğrulama kodunun geçerlilik süresi kaç dakika?
+- Sıfırlama bağlantısı yollandıktan kaç saniye sonra yeni bir bağlantı istenebiliyor?
+
+Lodos Sepeti'nde müşteri oturumu 19 dakika hareketsizlikten sonra otomatik kapanır.
+Müşteri hiçbir şey yapmazsa oturumu kaç dakika açık kalır?
+İşlem yapmayan müşterinin oturumu ne zaman kapatılıyor?
+Oturumun boşta kalma sınırı ne kadar?
+musteri oturumunda hareketsizlik suresi neydi?
+Müşteriyi kaç dakika işlem yapmayınca sistemden atıyorduk?
+Müşteri oturumunda otomatik çıkış için ne kadar hareketsizlik gerekiyor?
+- Yönetici oturumu kaç dakika boş kalabilir?
+- Müşterinin aynı anda kaç açık oturumu olabilir?
+- Müşteri oturumunun kapanmasına kaç saniye kala uyarı veriliyor?
+- Müşteri oturum açarken hangi bilgileri giriyor?
+
+Lodos Sepeti'nde ücretsiz teslimat için en düşük sepet tutarı 685 TL.
+Kargo bedava olsun diye en az kaç liralık alışveriş yapmalıyım?
+Ücretsiz teslimat alt sınırı kaç TL?
+Sepet tutarı kaça ulaşınca teslimat ücreti kalkıyordu?
+kargo bedava esigi neydi?
+Lodos Sepeti'nde kargo ödememek için gereken minimum sipariş tutarını hatırlıyor musun?
+Ücretsiz gönderim için sepette en az ne kadarlık ürün olmalı?
+- Ücretsiz teslimat kaç kilometrelik alanda geçerli?
+- Ücretsiz teslimat sınırının altındaki siparişlere kaç TL kargo ekleniyor?
+- Teslimatın ücretsiz olduğu günler hangileri?
+- İndirim kuponunu kullanmak için gereken minimum sepet tutarı kaç TL?
+
+Lodos Sepeti'nin ödeme ekranında kullanılan yazı tipi Manrope.
+Ödeme sayfasında hangi font vardı?
+Yazı tipinin adını unuttum, ödeme ekranında ne kullanmıştık?
+odeme ekraninin fontu ne?
+Ödemede metinleri hangi yazı karakteriyle gösteriyoruz?
+Lodos Sepeti'nde ödeme adımına seçtiğimiz yazı tipini söyler misin?
+Ödeme ekranının tasarımında hangi font ailesinde karar kıldık?
+- Ödeme ekranı metinleri kaç punto?
+- Ödeme ekranının arka planı hangi renk?
+- Kargo takip ekranında hangi yazı tipini kullanıyoruz?
+- Ödemede yazı tipi dosyası hangi biçimde saklanıyor?
+
+# Turkish Kiremit Koşusu
+Kiremit Koşusu'nda Poy karakterinin düz zemindeki koşu hızı saniyede 8,4 metre.
+Poy düz yolda saniyede kaç metre koşuyor?
+Karakterin düz zemindeki koşu hızı kaç m/s idi?
+poy duz zeminde ne hizla kosuyor?
+Düzlükte Poy'un koşma hızını neye ayarlamıştık?
+Bizim karakter düz bir yerde koşarken hızı ne kadar?
+Poy için düz koşuda seçtiğimiz hız değerini hatırlatsana.
+- Poy'un düz zemindeki yürüme hızı ne?
+- Poy yokuş çıkarken saniyede kaç metre koşuyor?
+- Karakterin koşu hızına ulaşması kaç saniye sürüyor?
+- Poy'un koşu animasyonu kaç kare?
+
+Poy tek zıplayışta yerden 2,7 metre yüksekliğe çıkar.
+Poy'un zıplama yüksekliği ne kadar?
+Karakter tek seferde ne kadar yukarı sıçrayabiliyor?
+Poy zıplayınca yerden kaç metre yükseliyor?
+tek ziplamada poy kac metre yukari cikiyor?
+Poy'un tek sıçrayışta ulaştığı yüksekliği hatırlıyor musun?
+Zıpladığında Poy'un yerden yüksekliği en fazla kaç metre oluyor?
+- Poy zıplarken yatayda kaç metre ilerliyor?
+- Poy'un zıplama süresi kaç saniye?
+- Poy'un yerden kesildiği andaki dikey hızı kaç m/s?
+- Zıplama hangi tuşa bağlı?
+
+Kiremit Koşusu'nun telefon sürümünde hedef kare hızı 48 FPS.
+Telefonda saniyede kaç kareyi hedefliyoruz?
+Mobildeki FPS hedefimiz neydi?
+telefon surumu icin kac fps istiyoruz?
+Oyunun telefonda hangi kare hızında çalışmasını planlamıştık?
+Telefon için koyduğumuz performans hedefi kaç FPS?
+Kiremit Koşusu'nu telefonda kaç kareyle oynatmayı amaçlıyoruz?
+- Telefon testinde ölçülen ortalama FPS kaç?
+- Tablet sürümünde FPS hedefi neydi?
+- Telefon sürümünde hedef ekran çözünürlüğü ne?
+- Telefonda tek kare için izin verilen en fazla çizim çağrısı sayısı kaç?
+
+Kiremit Koşusu'nda çatı kiremitlerinin renk dokusu 1536 × 1536 piksel çözünürlükte.
+Kiremitlerin renk dokusunu kaç piksele kaç piksel hazırlıyoruz?
+Çatıdaki kiremitler için renk dokusunun çözünürlüğü neydi?
+kiremit renk dokusu kac carpi kac?
+Çatı kiremitlerinde kullandığımız renk kaplamasının piksel boyutları ne?
+Kiremitlerin renk dokusunu dışa aktaracağım, hangi çözünürlüğü seçmiştik?
+Çatı kiremitlerinin renk dokusu için en ve boy değerleri kaç piksel?
+- Çatı kiremitlerinin normal haritası kaç piksele kaç piksel?
+- Kiremit renk dokusunun dosya boyutu kaç MB?
+- Kiremitlerin renk dokusu hangi formatta kaydediliyor?
+- Karakterin kıyafet dokusu hangi çözünürlükte?
+
+# Turkish Kıyı Defteri
+Kıyı Defteri'nin telefon uygulamasında ana menünün arka plan rengi vişne çürüğü.
+Telefonda ana menünün zemini ne renk?
+Mobil uygulamada ana menünün fonu için hangi rengi seçmiştik?
+telefonda ana menu arka plani ne renkti?
+Telefon ekranında ana menünün arkasında hangi rengi göreceğim?
+Kıyı Defteri'nin mobil ana menüsünde arka planı hangi renge boyamıştık?
+Telefon sürümünün ana menü arka plan rengini hatırlatır mısın?
+- Telefonda ana menü yazıları ne renk?
+- Telefon uygulamasında ayarlar menüsünün fonu hangi renk?
+- Telefonda ana menünün arka plan görseli kaç piksel genişliğinde?
+- Telefon sürümünde ana menüde kaç düğme var?
+
+Kıyı Defteri'nin masaüstü uygulamasında ana menünün arka plan rengi gece mavisi.
+Masaüstünde ana menü arka planı için seçilen renk hangisiydi?
+Bilgisayarda ana menünün fonu ne renk?
+Ana menünün zemin rengini masaüstü sürümü için hatırlatsana.
+masaustu ana menu arka plan rengi ne?
+Kıyı Defteri'ni bilgisayarda açınca ana menünün arkasında hangi renk görünüyor?
+Masaüstü uygulamasındaki ana menüye hangi renkte bir arka plan vermiştik?
+- Tablet uygulamasında ana menünün arka planı hangi renk?
+- Masaüstündeki ana menü simgeleri ne renk?
+- Masaüstünde ana menünün arka plan saydamlığı yüzde kaç?
+- Masaüstü uygulamasının ilk açılış animasyonu ne kadar sürüyor?
+
+Kıyı Defteri'nde albüm fotoğrafları AVIF biçiminde kodlanır.
+Albüm fotoğraflarını hangi formatta saklıyoruz?
+Albümdeki görüntülerin kodlama biçimi neydi?
+album fotograflari hangi dosya formatinda?
+Fotoğraf albümü için hangi görüntü formatını seçmiştik?
+Albüme eklenen fotoğraflar hangi biçime dönüştürülüyor?
+Albümdeki resimlerin formatını hatırlıyor musun?
+- Albüm fotoğrafları için en yüksek dosya boyutu kaç MB?
+- Albüm fotoğraflarının renk derinliği kaç bit?
+- Profil fotoğrafını hangi biçimde kodluyoruz?
+- Bir albüme kaç fotoğraf yükleyebilirim?
+
+Kıyı Defteri'nde sesli notları kodlamak için Opus kullanılır.
+Sesli notların ses kodeği ne?
+Sesli notları hangi formatta kodluyorduk?
+sesli notlar icin hangi codec secildi?
+Notlardaki ses kayıtlarında hangi kodlama biçimini kullanıyoruz?
+Sesli not kaydının kodek adını hatırlatır mısın?
+Kıyı Defteri'nde sesli notların sıkıştırılması için seçtiğimiz kodek hangisiydi?
+- Sesli notlarda örnekleme hızı kaç kHz?
+- Sesli notları kaç kbps ile kodluyoruz?
+- Sesli not en fazla kaç saniye sürebiliyor?
+- Videoların ses kanalında hangi kodek kullanılıyor?
+
+# Turkish Ahenk Vitrin
+Ahenk Vitrin'in yayın öncesi ortamında (staging) veritabanı olarak MariaDB kullanılıyor.
+Staging veritabanı neydi?
+Yayın öncesi ortamında hangi veritabanını çalıştırıyoruz?
+staging icin hangi veritabani secilmisti?
+Ahenk Vitrin'de staging tarafındaki veri tabanının adını hatırlatır mısın?
+Canlıya çıkmadan önce kullandığımız staging ortamının veritabanı motoru hangisi?
+Yayın öncesi ortam için hangi veritabanı sisteminde karar kılmıştık?
+- Üretim ortamında hangi veritabanını kullanıyoruz?
+- Staging ortamındaki veritabanının sürüm numarası kaç?
+- Yayın öncesi ortamında veritabanı yedekleri kaç gün saklanıyor?
+- Geliştiricilerin yerel ortamında veritabanı olarak ne var?
+
+Ahenk Vitrin'de ürün kataloğu her 23 dakikada bir otomatik yenileniyor.
+Ürün kataloğunun güncellenme aralığı ne kadar?
+Katalog kendini kaç dakikada bir yeniliyor?
+urun katalogu ne siklikta guncelleniyor?
+Ahenk Vitrin'de otomatik katalog yenilemesini hangi sıklığa ayarlamıştık?
+İki otomatik ürün kataloğu güncellemesi arasında ne kadar zaman var?
+Kataloğu elle yenilemezsem kaç dakikada bir tazeleniyor?
+- Ürün kataloğunun yenilenmesi kaç saniye sürüyor?
+- Ürün kataloğunda toplam kaç ürün var?
+- Katalog yenilenemezse tekrar denemeden önce kaç dakika bekliyoruz?
+- Sipariş listesi hangi sıklıkla güncelleniyor?
+
+Ahenk Vitrin'in sürüm notları her salı yayımlanıyor.
+Sürüm notları haftanın hangi günü çıkıyor?
+Yeni sürümün notlarını hangi gün paylaşıyorduk?
+surum notlari hangi gun yayinda?
+Ahenk Vitrin'in sürüm notları için haftada hangi günü seçmiştik?
+Haftalık sürüm notlarının yayın gününü bir hatırlatsana.
+Sürüm notlarını okumak için haftanın hangi gününü bekleyeyim?
+- Sürüm notları saat kaçta yayımlanıyor?
+- Sürüm notlarını hangi kanalda paylaşıyoruz?
+- Sürüm notlarını kim hazırlıyor?
+- Uygulama güncellemesi haftanın hangi günü yayına alınıyor?
+
+# English Drift Orchard
+Drift Orchard sets a cache budget of 84 MB for the mobile client.
+How big is the mobile cache allowed to get?
+What's the cache size limit on mobile?
+Remind me how many MB we set aside for caching on phones.
+Mobile cache budget?
+What size did we agree on for the mobile client's cache?
+How much space can Drift Orchard use for its cache on mobile?
+- How long does the mobile client keep cached entries?
+- How many items can the mobile cache hold?
+- What is the mobile client's download size in MB?
+- How much space is the mobile cache using right now?
+
+Drift Orchard sets a cache budget of 376 MB for the desktop client.
+How much cache space did we allocate on desktop?
+Desktop cache limit in MB?
+What size cap did we pick for the desktop client's cache?
+How large can the desktop cache grow?
+I forgot the caching budget for desktop. What was it?
+How many megabytes are reserved for caching in the desktop app?
+- What's the server cache budget in MB?
+- How often is the desktop cache cleared?
+- Which folder holds the desktop cache?
+- What's the target cache hit rate on desktop?
+
+# Turkish Keçe Bulutu
+Şifremi unuttum ekranından gönderilen parola yenileme bağlantısı 35 dakika geçerli.
+Parolamı sıfırlamak için gelen link ne kadar süre açık kalıyor?
+Şifre yenileme bağlantısının geçerlilik süresini kaç dakika yapmıştık?
+sifreyi unuttum mailindeki link kac dk sonra ise yaramaz oluyor?
+E-postadaki parola sıfırlama bağlantısına tıklamak için ne kadar vaktim var?
+- Şifre yenileme e-postasını tekrar istemeden önce ne kadar beklemek gerekiyor?
+- Parola sıfırlama linki birden fazla kez kullanılabiliyor mu?
+- Yeni şifre en az kaç karakter olmalı?
+
+Giriş doğrulaması için kısa mesajla yollanan tek kullanımlık kod altı haneli.
+SMS ile giriş kodunda kaç rakam var?
+Oturum açarken gelen tek kullanımlık doğrulama kodunun uzunluğu ne?
+kac hane girecegiz giris sms'i icin?
+Telefona gönderilen tek seferlik giriş şifresi kaç basamaklıydı?
+- Giriş için gelen SMS kodu kaç dakika geçerli?
+- Tek kullanımlık kodu kaç defa yanlış girebiliyoruz?
+- Giriş doğrulama mesajı yurt dışındaki numaralara da gidiyor mu?
+
+Standart teslimatta sepet toplamı 875 TL'ye ulaştığında kargo ücreti kalkıyor.
+Kargonun ücretsiz olması için sepette en az kaç liralık ürün olmalı?
+Standart gönderimde bedava kargo limiti neydi?
+standart gonderide kac tl'den itibaren kargo bizden diyorduk?
+Standart kargo hangi alışveriş tutarından itibaren ücretsiz?
+- Normal kargo bedava sınırının altında kaç lira tutuyor?
+- Hızlı teslimatta ücretsiz kargo eşiği kaç TL?
+- Ücretsiz kargo hesabında kupon indirimi düşülüyor mu?
+
+İade edilen siparişin bedeli onaydan sonraki dört iş günü içinde karta geri yatıyor.
+İade onaylanınca para en geç kaç iş gününde karta döner?
+Onaylanmış bir iadede kart geri ödemesi için ne kadar süre veriyoruz?
+iade kabul edildi kartima ne zamana kadar yatar?
+İade tutarını onaydan itibaren kaç iş günü içinde kartta görmem gerekir?
+- İadeyi onaylamaları için kaç günleri var?
+- İade kargo masrafını hangi taraf karşılıyor?
+- İade edilen siparişin durumu hangi ekranda görünüyor?
+
+# Turkish Mantar Feneri
+Düz zeminde kuryenin koşu hızı saniyede 7,5 metre olarak ayarlandı.
+Kurye dümdüz yolda koşarken saniyede kaç metre ilerliyor?
+Karakterin düz zemin koşu hızı neydi?
+kosarken kurye ne kadar hizli gidiyor duz yolda?
+Düz arazideki koşu için kuryeye hangi sürati vermiştik?
+- Kurye normal yürüyüşte saniyede kaç metre gidiyor?
+- Düz zeminde koşarken tam hıza kaç saniyede çıkılıyor?
+- Kuryenin yokuş yukarı koşu hızı kaç?
+
+Kuryenin tek sıçrayışta ulaşabildiği azami yükseklik 1,8 metre.
+Kurye tek zıplayışta en fazla kaç metre yükseliyor?
+Karakterin tek atlayıştaki maksimum zıplama yüksekliği ne?
+kurye bir kere ziplayinca ne kadar yukari cikabiliyor?
+Tek sıçramanın tepe noktası yerden kaç metre yukarıdaydı?
+- Kuryenin tek sıçrayışta aldığı yatay mesafe ne kadar?
+- Karakter zıplayınca kaç saniye havada kalıyor?
+- Arka arkaya iki kez zıplamak mümkün mü?
+
+Mobil sürümde oynanış için hedeflediğimiz kare hızı 45 FPS.
+Telefonda oyun sırasında saniyede kaç kare hedefliyoruz?
+Mobilde oynanış için FPS hedefi kaçtı?
+telefonda oynarken kac fps tutturmak istiyoruz?
+Mobil sürümde oyun içi hedef kare sayımız saniyede kaç?
+- Mobil sürümün ana menüsü kaç FPS ile sınırlı?
+- Bilgisayarda oynanış için kaç kare hedefliyoruz?
+- Mobildeki son ölçümde ortalama kaç FPS aldık?
+
+Kuryenin çantasına ait renk dokusunun çözünürlüğü 1024 × 512 piksel.
+Çantanın renk kaplamasını hangi çözünürlükte hazırlıyoruz?
+Kurye çantasının ana renk dokusu kaç piksele kaç piksel?
+cantanin renk texture boyutu kacti?
+Kurye çantası için renk haritasının eniyle boyu kaç piksel olmalı?
+- Çantanın normal haritası için hangi çözünürlük kullanılıyor?
+- Çantanın renk dokusunu hangi dosya biçiminde dışa aktarıyoruz?
+- Kuryenin ceketinin renk dokusu kaç piksel?
+
+# Turkish Kıymık Rotası
+Telefonlarda ana menünün arka planı nar çiçeği rengi.
+Telefonda ana menünün zemin rengi ne?
+Cep telefonundan girince ana menünün arkasında hangi renk var?
+ana menu fonu ne renkti telefonda?
+Telefon ekranında ana menüye hangi arka plan rengini seçmiştik?
+- Telefonda ana menü yazıları ne renk?
+- Telefonda ayarlar menüsünün arka planında hangi renk var?
+- Telefon ana menüsündeki arka plan için kullanılan renk kodu ne?
+
+Tablette ana menü zemini açık lavanta renginde.
+Tablet sürümünde ana menü arka planına hangi rengi verdik?
+Ana menü tablette açılınca arkası ne renk görünüyor?
+tablette ana menu fonunun rengi neydi?
+Tabletin ana menü ekranında hangi zemin rengini kullanıyoruz?
+- Tablette ana menü düğmelerinin rengi ne?
+- Tablet ana menüsü açılınca arka plan hareket ediyor mu?
+- Tablet sürümünde ana menünün başlığı hangi fontla yazılıyor?
+
+Masaüstü uygulamasının ana menüsünde fon rengi gece mavisi.
+Masaüstünde ana menünün arka planı ne renk?
+Bilgisayardaki uygulamada ana menü zemini için hangi tonu seçtik?
+pc surumunde ana menunun arkasi ne renkti?
+Ana menünün fonuna masaüstü için hangi rengi vermiştik?
+- Masaüstünde duraklatma menüsünün arka planı ne renk?
+- Bilgisayarda ana menünün fon opaklığı yüzde kaç?
+- Akıllı televizyonda ana menünün arka plan rengi ne?
+
+Ana menüde seçili öğenin altındaki çizgi tüm cihazlarda 3 piksel kalınlığında.
+Ana menüde aktif seçeneğin alt çizgisi kaç piksel kalınlığında?
+Seçili ana menü öğesinin altına ne kalınlıkta çizgi çekiyoruz?
+ana menude secimi gosteren cizgi kac piksel kalin?
+Ana menüde işaretli seçeneğin altındaki çizginin kalınlığı neydi?
+- Ana menüde seçilen öğenin alt çizgisi hangi renk?
+- Ana menüdeki seçim çizgisinin uzunluğu kaç piksel?
+- Seçim çizgisi sekme değişince kaç milisaniyede kayıyor?
+
+# Turkish Çınkı Arşivi
+Tanıtım filminin dağıtım kopyasında görüntü AV1 ile kodlanıyor.
+Tanıtım filmi için dağıtımda hangi video kodeğini kullanıyoruz?
+Yayımlanacak tanıtım videosunun görüntüsünü neyle kodlamıştık?
+tanitim filmini dagitirken hangi video codec secili?
+İzleyiciye giden tanıtım filmi kopyasının görüntü kodlaması ne?
+- Tanıtım filminin dağıtım kopyasında ses hangi kodekle sıkıştırılıyor?
+- Dağıtıma çıkan tanıtım filminin dosya uzantısı ne?
+- Tanıtım videosunda görüntünün bit hızı kaç?
+
+Bölüm kapakları için yükleme formu yalnızca WebP biçiminde görsel kabul ediyor.
+Bölüm kapağını yüklerken hangi resim formatını kullanmak zorundayız?
+Kapak görsellerini hangi dosya türünde istiyor bölüm yükleme formu?
+bolum kapagi hangi formatta yukleniyor?
+Bir bölümün kapak resmi için formun desteklediği dosya türü ne?
+- Bölüm kapaklarında en fazla kaç megabayta izin veriliyor?
+- Yüklenen bölüm kapağının çözünürlüğü kaç piksel olmalı?
+- Kullanıcı avatarı için hangi görsel biçimlerini kabul ediyoruz?
+
+Açılış müziğinin arşivde tutulan ses dosyası FLAC formatında.
+Açılış parçasını arşiv için hangi ses biçiminde saklıyoruz?
+Arşivdeki giriş müziği dosyasının formatı ne?
+acilis muzigini hangi formatta kaydetmistik arsive?
+Açılışta çalan müziğin arşiv kopyasında hangi dosya türünü kullandık?
+- Açılış müziğinin arşiv kopyası kaç kHz?
+- Açılış müziğini dinleyiciye hangi ses formatında sunuyoruz?
+- Kapanış müziğinin arşivdeki dosya türü ne?
+
+Altyazı metinleri diske UTF-8 karakter kodlamasıyla yazılıyor.
+Altyazı metinlerini kaydederken hangi karakter kodlamasını seçiyoruz?
+Altyazı dosyalarının metin kodlaması nedir?
+altyazi yazilarini kaydederken encoding neydi?
+Dosyaya yazılan altyazıda hangi karakter kodlaması kullanılıyor?
+- Altyazı dosyalarının uzantısı ne?
+- Altyazı metninde bir satır en fazla kaç karakter olabiliyor?
+- Bölüm açıklamalarını diske yazarken hangi karakter kodlaması seçiliyor?
+
+# Turkish Çakıl Ambarı
+Geliştiricilerin kendi bilgisayarlarında çalıştırdığı yerel ortamın veritabanı SQLite.
+Yerel geliştirme ortamında hangi veritabanını kullanıyoruz?
+Kendi bilgisayarımda projeyi geliştirirken hangi veri tabanıyla çalışacağım?
+lokalde gelistirirken hangi db vardi?
+Geliştirici makinesinde çalışan yerel sürümde veriyi hangi veritabanında tutuyoruz?
+- Yerel geliştirmede veritabanı dosyasının adı ne?
+- Yerel ortamda veritabanını sıfırlamak için hangi komutu kullanıyorduk?
+- Geliştirme ortamındaki veritabanının sürümü kaç?
+
+Canlıya çıkmadan önceki prova ortamında veritabanı olarak MariaDB seçildi.
+Prova ortamı için hangi veritabanında karar kıldık?
+Yayından önce deneme yaptığımız prova sunucusunda hangi veri tabanı çalışıyor?
+canli oncesi prova ortaminin db tercihi ne?
+Prova ortamındaki uygulama verilerini hangi veritabanına yazıyoruz?
+- Prova veritabanına kaç günde bir gerçekçi örnek veri yüklüyoruz?
+- Prova ortamındaki veritabanı hangi bölgede barınıyor?
+- Otomatik birim testlerinde hangi veritabanını kullanıyoruz?
+
+Canlı ortamın uygulama verileri PostgreSQL'de tutuluyor.
+Canlı ortamda uygulamanın veritabanı ne?
+Gerçek kullanıcıların bağlandığı üretim sisteminde hangi veri tabanını seçtik?
+prod ortaminda hangi db kullaniliyor?
+Yayındaki uygulama verilerini hangi veritabanında saklıyoruz?
+- Canlı veritabanı yedekleri kaç gün tutuluyor?
+- Üretimdeki veritabanı kaç sunucuda çalışıyor?
+- Canlı ortamda uygulama verilerini hangi saatte yedekliyoruz?
+
+Depodaki stok adetleri mağaza ekranına 12 dakikada bir aktarılıyor.
+Mağazadaki stok bilgisi depodan ne sıklıkla güncelleniyor?
+Depo stoklarını mağazaya kaç dakikada bir yansıtıyoruz?
+magaza ekranindaki urun adetleri ne siklikta yenileniyor?
+Depoyla mağaza arasındaki stok eşitleme aralığı ne kadar?
+- Ürün fiyatlarını mağaza ekranında kaç dakikada bir güncelliyoruz?
+- Mağazadaki stok adedi hangi seviyenin altına inince uyarı çıkıyor?
+- Depoya gelen yeni ürünleri stok sistemine kim kaydediyor?
+
+Sürüm notlarını her hafta perşembe günü yayımlıyoruz.
+Haftanın hangi günü sürüm notları yayınlanıyor?
+Yeni sürümle gelen değişikliklerin notlarını haftanın hangi gününde paylaşıyoruz?
+surum notlarini haftanin hangi gunu paylasiyorduk?
+Sürüm notlarını yayımlamak için haftada hangi günü seçmiştik?
+- Sürüm notları saat kaçta yayımlanıyor?
+- Sürüm notlarını hangi kanalda paylaşıyoruz?
+- Yeni sürümün kendisini haftanın hangi günü canlıya alıyoruz?
+
+# Turkish Pusula Sepeti
+Ödeme ekranının yazı tipi olarak Kiremit Sans kullanılıyor.
+Ödeme sayfasında hangi yazı tipini kullanıyoruz?
+Kasada ödeme yaparken ekrandaki yazıların fontu neydi?
+odeme ekranina hangi fontu koymustuk?
+Ödeme adımı için seçilen yazı karakterinin adı ne?
+- Ödeme sayfasında metin boyutu kaç punto?
+- Ödeme ekranında fiyatları hangi yazı kalınlığıyla gösteriyoruz?
+- Sepeti görüntüleme sayfasında hangi font var?
+
+Ödeme ekranında sipariş özetinin arka planı fildişi renginde.
+Ödeme adımındaki sipariş özetinin zemini ne renk?
+Sipariş özet kutusunun arkasına ödeme ekranında hangi rengi verdik?
+odemedeki siparis ozetinin fonu ne renkti?
+Ödeme sayfasında sipariş özeti bölümünün arka plan rengini hatırlatır mısın?
+- Ödeme ekranındaki adres alanının arka plan rengi ne?
+- Sipariş özetindeki toplam tutar hangi renkle yazılıyor?
+- Ödeme ekranında sipariş özeti varsayılan olarak kapalı mı?
+
+Sipariş onayından sonra müşteriye faturanın PDF kopyası gönderiliyor.
+Sipariş onaylanınca müşteriye yollanan faturanın dosya biçimi ne?
+Onay sonrası alıcıya giden fatura hangi formatta?
+siparis onayindan sonra fatura ne formatta gidiyor?
+Müşteriye gönderdiğimiz fatura kopyasının dosya türü neydi?
+- Sipariş onayından kaç dakika sonra fatura gönderiliyor?
+- Fatura kopyasını müşteriye hangi kanaldan iletiyoruz?
+- Müşteri eskiden aldığı faturaları kaç ay boyunca indirebiliyor?
+
+Hediye paketine iliştirilen notun uzunluğu en fazla 160 karakter.
+Hediye paketine eklediğim mesaj kaç karakteri geçmemeli?
+Hediye notunda karakter sınırı neydi?
+hediye paketi icin en cok kac karakter yazabilirim?
+Pakete konan hediye mesajının izin verilen en uzun hali kaç karakter?
+- Hediye paketi başına ek ücret ne kadar?
+- Hediye notunun basıldığı kartta hangi yazı tipi var?
+- Hediye mesajının karakter sınırına boşluklar da dahil mi?
+
+# English Shale Finch
+On phones the map tile cache has a storage limit of 96 MiB.
+How much space can cached map tiles take up on a phone?
+What's the phone's map tile cache capacity?
+How big did we let the map cache get on handsets?
+For a phone, what size cap did we put on the tile cache?
+- How many individual tiles can a phone keep in the map cache?
+- Which tiles does the phone evict first when its cache fills up?
+- How much storage does the phone reserve for cached route previews?
+
+A phone keeps each cached map tile valid for eight hours.
+How long does a map tile stay fresh in the phone cache?
+What's the TTL for cached map tiles on phones?
+On a handset, how many hours before a cached tile expires?
+When does a map tile go stale after it's cached on a phone?
+- Does viewing a cached tile reset its expiry timer on a phone?
+- How often does the phone check for expired map tiles?
+- What's the lifetime of a cached route preview on a phone?
+
+On tablets cached map tiles can occupy at most 384 MiB.
+How large can the tablet's map tile cache get?
+What storage budget do we give the map cache on a tablet?
+On tablets, what's the size limit for cached map tiles?
+How much disk space can a tablet use for its tile cache?
+- How much tablet storage is left after the map cache fills up?
+- How big is a single map tile on a tablet?
+- On tablets, which folder holds the map tile cache?
+
+The tablet version treats cached map tiles as fresh for three days.
+What's the cache lifetime for map tiles on a tablet?
+For how long is a tablet's cached map tile still valid?
+How many days until cached tiles go stale on tablets?
+What TTL did we pick for the tablet map tile cache?
+- Can tablets still show expired tiles when offline?
+- Does a tablet purge stale map tiles immediately after expiry?
+- How often does the tablet download new tiles in the background?
+
+The desktop map tile cache is capped at 2 GiB.
+How much room do we allow for map tiles in the desktop cache?
+What's the maximum size of the desktop map cache?
+On desktop, what capacity did we assign to the tile cache?
+How big can the map tile cache grow on a desktop computer?
+- How much space is the desktop map cache using right now?
+- Can I change the desktop map tile cache limit in settings?
+- What's the cap on cached map tiles for the watch app?
+
+Map tiles cached by the desktop app expire after ten days.
+How long do map tiles stay fresh in the desktop app's cache?
+What's the expiration period for desktop map tile entries?
+How many days can the desktop app treat a cached map tile as valid?
+For desktop, what did we set the map tile TTL to?
+- Does closing the desktop app clear expired map tiles?
+- How long do desktop search results stay in the cache?
+- When do map tiles expire on a watch?

@@ -243,16 +243,20 @@ fn parse(path: &Path, rows: &mut Vec<Value>) -> Result<()> {
     Ok(())
 }
 
-fn prepare(db: Connection) -> Result<Connection> {
+fn prepare(db: Connection, ready: bool) -> Result<Connection> {
     db.busy_timeout(std::time::Duration::from_secs(3))
         .map_err(err)?;
+    db.execute_batch("PRAGMA trusted_schema=OFF;")
+        .map_err(err)?;
+    if ready {
+        return Ok(db);
+    }
     // `links`: which record replaced which. `open`: proposals that wait for the owner, and what
     // they would replace. `meta`: one row per indexed record, with its time, so a record that
     // arrives late by sync keeps its place. `seen` and `told`: what each session was shown and
     // which replacements it has heard of.
     db.execute_batch(
-        "PRAGMA trusted_schema=OFF;
-         CREATE TABLE IF NOT EXISTS manifest(stamp TEXT, hidden INTEGER, unread TEXT, digest TEXT);
+        "CREATE TABLE IF NOT EXISTS manifest(stamp TEXT, hidden INTEGER, unread TEXT, digest TEXT);
          CREATE TABLE IF NOT EXISTS files(path TEXT PRIMARY KEY, stamp TEXT);
          CREATE TABLE IF NOT EXISTS links(old TEXT, new TEXT, oldtext TEXT, PRIMARY KEY(old,new));
          CREATE TABLE IF NOT EXISTS open(old TEXT, new TEXT, PRIMARY KEY(old,new));
@@ -271,9 +275,15 @@ fn open(cache: &Path, name: &str) -> Result<Connection> {
     let p = cache.join(format!("brain5-{name}.sqlite"));
     fs::create_dir_all(cache).map_err(err)?;
     let db = Connection::open(&p).map_err(err)?;
-    match db.query_row("SELECT count(*) FROM sqlite_master", [], |r| {
-        r.get::<_, i64>(0)
-    }) {
+    // The corruption check already reads the schema. Avoid repeating one
+    // CREATE statement (and a read lock) per object on every warm lookup.
+    let ready = db.query_row(
+        "SELECT count(*)=10 FROM sqlite_master WHERE name IN
+         ('manifest','files','links','open','meta','meta_rid','meta_kind','seen','told','items')",
+        [],
+        |row| row.get::<_, bool>(0),
+    );
+    match ready {
         Err(rusqlite::Error::SqliteFailure(code, _))
             if matches!(
                 code.code,
@@ -283,10 +293,10 @@ fn open(cache: &Path, name: &str) -> Result<Connection> {
             drop(db);
             let t = UNIX_EPOCH.elapsed().map_err(err)?.as_nanos();
             fs::rename(&p, p.with_extension(format!("{t}.damaged"))).map_err(err)?;
-            prepare(Connection::open(p).map_err(err)?)
+            prepare(Connection::open(p).map_err(err)?, false)
         }
         Err(e) => Err(err(e)),
-        Ok(_) => prepare(db),
+        Ok(ready) => prepare(db, ready),
     }
 }
 /// Indexes this process has already compared with the folder since the last `turn`.
@@ -316,7 +326,7 @@ fn index(root: &Path, archive: bool, force: bool) -> Result<Connection> {
         })
         .map_or_else(
             || {
-                let db = prepare(Connection::open_in_memory().map_err(err)?)?;
+                let db = prepare(Connection::open_in_memory().map_err(err)?, false)?;
                 fill(db, root, archive, force)
             },
             Ok,
@@ -828,12 +838,15 @@ fn ranked_rows(
         .map_err(err)?;
     let mut matches = Vec::new();
     while let Some(row) = rows.next().map_err(err)? {
-        if let Some(numbers) = &query.numbers {
-            // Reject clock fragments before copying or sorting thousands of rows.
-            // The FTS body also contains internal IDs. Only the visible text counts.
-            let body = row.get_ref(0).map_err(err)?.as_str().map_err(err)?;
-            if !numbers.present(body) {
-                continue;
+        if query.check_excerpt() {
+            // Reject clock fragments before decoding thousands of records.
+            // Check units against the visible text before truncating to the
+            // top results. Internal IDs and references are never evidence.
+            if let Some(numbers) = &query.numbers {
+                let body = row.get_ref(0).map_err(err)?.as_str().map_err(err)?;
+                if !numbers.present(body) {
+                    continue;
+                }
             }
             #[derive(serde::Deserialize)]
             struct Note<'a> {
@@ -842,7 +855,7 @@ fn ranked_rows(
             }
             let raw = row.get_ref(1).map_err(err)?.as_str().map_err(err)?;
             let note: Note<'_> = serde_json::from_str(raw).map_err(err)?;
-            if !numbers.matches(&fold(hint_text(&note.text))) {
+            if !query.accepts_excerpt(&fold(hint_text(&note.text))) {
                 continue;
             }
         }
@@ -1056,6 +1069,19 @@ pub fn mark(root: &Path, reader: &str, shown: &[Value]) -> Result<()> {
 /// each with what stands in its place now, and how many more wait for the next call. Every reader
 /// stands alone: what one session read or was told says nothing about another.
 fn changes(db: &mut Connection, reader: &str, limit: usize) -> Result<(Vec<Value>, usize)> {
+    // A new reader cannot have seen a superseded decision. Avoid reserving
+    // the writer in this common case. Check and acknowledge actual changes
+    // together under the existing transaction.
+    let possible: bool = db
+        .query_row(
+            "SELECT EXISTS(SELECT 1 FROM seen WHERE reader=?1) AND EXISTS(SELECT 1 FROM links)",
+            [reader],
+            |row| row.get(0),
+        )
+        .map_err(err)?;
+    if !possible {
+        return Ok((Vec::new(), 0));
+    }
     // One reader asking twice at the same moment is told once: the second call waits here.
     let tx = db
         .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)

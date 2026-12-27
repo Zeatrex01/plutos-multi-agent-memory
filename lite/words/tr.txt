@@ -552,3 +552,105 @@ filler kere yapiyorduk yapmistik
 hook nolu numarali
 hook mail posta
 filler ya
+
+# Automatic hints only. Group expressions, not the questions containing them.
+# An underscore joins adjacent words. A final * admits endings.
+alias typeface font_ailesi* font* yazi_tip* yazi_karakter*
+alias veritabani veri_taban* veritabani_motor* veritaban* db database
+alias zemin zemin* arkasi* arka_plan* arkaplan* fon fonu* fonda
+alias renk renk* rengi* renge tonu tonunu tonunda
+alias menu menude* menusu* menunu* menuyu menuye menuler*
+alias masaustu masaustu* bilgisayar* pc
+alias doku dokular* renk_harita* dokunun dokuyu dokusu* kaplama* texture*
+alias cozunurluk cozunurlu* piksel_boyut*
+alias format format* bicim* dosya_tur* dosya_tip* uzanti* kodlama_bicim*
+alias kodlama kodla* ses_kode* codec kodek* kodeg* encoding
+alias gorsel gorsel* goruntu* fotograf* foto resim* resmi resimleri
+alias zipla sicra* sicri* zipla* zipli* atlayis* atlama*
+alias yukseklik yuksekli* yuksel*
+alias oyuncu oyuncu*
+alias karakter karakteri* karakterler*
+alias duz duzluk* dumduz* duz_yol* duz_zemin* duz_yer*
+alias kosu kosuyor* kosma* kosuda* kosarken
+alias esik esigi* alt_sinir* minimum_tutar* gecis_esig* minimum asgari en_az en_dusuk
+alias ucretsiz ucretsiz* bedava bedavaya ucreti_kalk* ucreti_alinm*
+alias kargo kargo* teslimat*
+alias parola parola* sifre sifreyi sifrenin sifremi
+alias yenileme yenileme* sifirlama* sifirlanma*
+alias siklik siklik* siklig* araligi* araligin*
+alias yenilen yenileni* yenili* guncellen* tazelen*
+alias sinir siniri* en_fazla ust_sinir* maksimum azami
+alias efekt efekt* kisa_ses* sfx
+alias yayin yayinla* yayinli* yayimla* yayimli* yayinda*
+alias fps kare_hiz*
+alias hiz hizi hizini hizimiz* hizinda* hizla
+alias hedef hedef*
+alias kasa kasada* kasasi* kasanin odeme_adim*
+alias urun urunler* urunu* mallar*
+alias eposta e_posta* email mail maili*
+alias guncelleme guncelleme*
+alias port baglanti_nokta*
+alias kayit kaydi* kayit*
+alias oturum oturum*
+alias ekran ekran*
+alias sayfa sayfa*
+alias hareketsizlik hareketsiz* bosta_kal* islem_yapma*
+alias baglanti baglanti* link linki*
+alias surum surum*
+alias mobile mobil mobilde* mobilin* mobilcihaz* telefon*
+alias tablet tabletler* tabletin* tablette* tableti*
+alias yerel yerelde* yerelin* lokal*
+alias gelistirici gelistirici* gelistirme gelistirirken
+alias gonder gonderdig* gonderilen* gonderiliyor* yollan* yolluy*
+alias onay onaylan* onaydan onayin* onayi
+alias basamak basamakli* rakam rakamli* haneli* hane hanesi
+alias kullanimlik kullanimlik* seferlik*
+alias destek destekle* kabul_ed* kabul
+alias video film filmi* video*
+alias kodu kod kodun kodu* kodlar*
+alias dakika dk dakikadir
+alias dosya dosyasi* dosyayi dosyaya dosyalar* dosyanin
+alias sms kisa_mesaj*
+alias metin metinler* metni* yazi yazilar*
+alias oyun oynanis* oynarken oyun_sirasinda
+alias muzik sarki* parcasi* muzigi*
+alias secenek oge ogeyi ogesi* ogeler* ogen* seceneg*
+alias deger degeri* degerler*
+hook sure suresi gecerlilik gecerli
+hook sunucu ortam
+hook hareket ilerleme ilerliyor yuru yuruyor
+hook sure zaman vakt vakit
+hook yenilen guncelleme yenileme
+hook kasa odeme
+hook oyuncu karakter
+hook katalog urun liste
+hook ekran sayfa
+hook kargo gonderim
+hook kodlama codec ogg aac mp3 flac mp4 wav
+hook makine masaustu cihaz
+hook bedel toplam tutar miktar
+hook esik toplam altlimit
+hook limit esik
+hook oyun surum
+hook surum ortam
+hook sarki muzik parca
+hook kaydet sakla tutulan
+hook odeme bedel
+hook surum uygulama cihaz
+hook siklik dakikada saatte gunde haftada
+alias sure zaman_sinir* suresi* sureleri* gecerlilik_sure*
+hook gun pazartesi sali carsamba persembe cuma cumartesi pazar
+specific pazartesi sali carsamba persembe cuma cumartesi pazar
+specific kodu fps typeface port defa kbps khz punto menu eposta
+filler un dan den ta te tan ten olmalidir olmali olmasi olacaktir olacakti vardi istiyorduk istiyoruz itibaren yapabilmek
+filler acaba diye bizim bana hangileriydi belirlenen secilen kullandigimiz kullanmak secmistik kullanmistik kullaniyoruz
+filler adini unuttum idi eklenen kendini koydugumuz belirledigimiz gereken tarafindaki
+filler lutfen peki biliyor hatirliyor hatirliyo hatirlatirmisin neymis soylermisin bakabilir
+filler kullaniyorduk kullaniyoduk belirlemistik belirledik secildi kararlastirdik kararlastirmistik oluyordu olacakmis
+filler sectigimiz kararlastirdigimiz istedigimiz tanimladigimiz ayarladigimiz yapilan
+alias inbox gelen_kutu*
+filler gelen deyince kullanilan kullaniliyor istiyordum istenen secilecekti yaptigimiz yapilacak
+filler hatirlasana diyorduk hatirlayamadim veriliyor kullansak yaparken
+filler vermistik kararlastirilan secmistim verdik sectik seciyoruz kullandik bulunan bulundugu
+filler tercihi hakkinda ogrenmek istiyorum biliyorsun planlamistik tasarladik tasarlamistik verdigimiz
+filler acilinca

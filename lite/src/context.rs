@@ -399,52 +399,6 @@ fn question(q: &str) -> bool {
             )
         })
 }
-/// Keep modifiers as well as the noun in a short Turkish question.
-/// Matching "menu" and "colour" alone would conflate title and background.
-fn subject(q: &str) -> Vec<&str> {
-    let mut head = Vec::new();
-    let mut terms = q
-        .split(|c: char| !c.is_alphanumeric())
-        .filter(|s| !s.is_empty());
-    while let Some(word) = terms.next() {
-        if matches!(
-            word,
-            "kac"
-                | "kacti"
-                | "kaca"
-                | "kacta"
-                | "ne"
-                | "nedir"
-                | "neydi"
-                | "hangi"
-                | "hangisi"
-                | "neresi"
-                | "nerede"
-                | "hatirlatir"
-                | "hatirlatabilir"
-        ) {
-            if word == "hangi"
-                && let Some(attribute) = terms.next()
-            {
-                head.push(attribute);
-            }
-            return if (3..=6).contains(&head.len()) {
-                head
-            } else {
-                Vec::new()
-            };
-        }
-        if word.chars().count() >= 3
-            && !matches!(
-                word,
-                "icin" | "bir" | "bana" | "bizim" | "acaba" | "etmek" | "yapmak" | "kalma" | "son"
-            )
-        {
-            head.push(word);
-        }
-    }
-    Vec::new()
-}
 fn filter_hints(hints: &mut Vec<Value>, folded: &str, query: &Query, focus: &[&str]) {
     let resume = resume_requested(folded);
     let scores: Vec<_> = hints
@@ -485,9 +439,31 @@ fn is_task(q: &str, asking: bool) -> bool {
             if !asking {
                 return true;
             }
+            let tail = &q[i..];
+            let noun = |forms: &[&str]| forms.iter().any(|s| tail.starts_with(s));
             match stem.as_str() {
-                "hatirla" => !q[i..].starts_with("hatirlat"),
-                "incele" => !q[i..].starts_with("inceleme"),
+                "hatirla" => !tail.starts_with("hatirlat"),
+                "incele" => !tail.starts_with("inceleme"),
+                // A noun within a question isn't a request to walk the repo.
+                // Explicit commands and other code signals still take priority.
+                "oyun" => !noun(&["oyuncu", "oyundaki", "oyunundaki", "oyunun "]),
+                "guncelle" => !noun(&["guncellen", "guncelleme "]),
+                "dosya" => !noun(&["dosya tur", "dosya tip", "dosya format", "dosya bicim"]),
+                "test" => {
+                    let lead = q[..i].trim_end();
+                    lead.ends_with("you")
+                        || lead.ends_with("please")
+                        || !noun(&["test ortam", "test sunucu", "test environment"])
+                }
+                "memory" => {
+                    !(q.contains("cache")
+                        && (noun(&[
+                            "memory budget",
+                            "memory limit",
+                            "memory capacity",
+                            "memory size",
+                        ]) || q[..i].ends_with("how much ")))
+                }
                 "review" => {
                     let prefix = q[..i].trim_end();
                     prefix.is_empty()
@@ -590,10 +566,7 @@ pub fn hook(event: &Value) -> Result<Option<Value>> {
         ))
     };
     let folded = crate::rank::fold(&q);
-    let question = question(&folded).then(|| {
-        let focus = subject(&folded);
-        (Query::question(&folded, &focus), focus)
-    });
+    let question = question(&folded).then(|| Query::question(&folded));
     let acknowledged = folded
         .trim_end_matches(['.', '!', ' '])
         .ends_with("icin tesekkurler");

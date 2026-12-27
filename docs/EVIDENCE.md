@@ -7,6 +7,83 @@ and Python 3 or Node.js.
 Program: Plutos 1.1.0. Unless a section says otherwise, the machine is a small Linux cloud machine: 4 cores
 of an Intel Xeon at 2.1 GHz, 15 GB of memory. Date: 23 December 2026.
 
+## Automatic recall in 1.2.5
+
+A note might say “mobile cache size” while someone asks for a “phone cache memory budget”.
+The hook can now match phrases and inflected words while checking the requested property,
+device and unit. An automatic hint quotes the stored record. Plutos does no unit conversion.
+The ordinary search command and stored notes keep their original wording.
+
+On 27 December 2026 we compared Windows x64 release builds with their matching Turkish
+vocabularies. A hit means the first record supplied by `UserPromptSubmit` had the expected
+ID. A control asks about an absent fact. Any hint on a control counts as an error. We
+count each case once per project, excluding timing repeats and the extra scale fixtures.
+
+| Synthetic cases | First hit in 1.2.4 | First hit in 1.2.5 | False hints on controls, before → after |
+|---|---:|---:|---:|
+| Existing regression tests | 434/450 | 450/450 | 0 → 0 of 272 |
+| [Additional development cases](evidence/variants.txt) | 64/226 | 188/226 | 16 → 0 of 161 |
+| [Different subjects](evidence/holdout.txt) | 32/96 | 29/96 | 9 → 4 of 72 |
+| [Fresh wording on the original subjects](evidence/target-new.txt) | 15/64 | 25/64 | 4 → 2 of 32 |
+
+**Where it still struggles.** On different subjects, the final build lost six former hits
+and gained three. It picked a wrong record first once, down from four, and more often
+returned nothing. Turkish fell from 17 to 14 hits out of 48. English stayed at 15/48.
+An earlier blind run on that set scored 26/96. Aggregate results informed further work,
+so the final 29/96 is a recheck. Both development sets were available during implementation.
+
+The last set was written independently after the code was frozen. It includes 15 target facts
+and 15 distractors. Four prompts matched earlier wording after normalizing punctuation,
+case and accents. Removing them leaves **12/60 → 22/60** and the same 32 controls.
+Two controls triggered new false hints while four earlier false hints disappeared.
+These small synthetic sets cannot predict accuracy on another project.
+
+### Local hook time in 1.2.5
+
+We alternated the order of each pair, shuffled the prompts and used a fresh reader and
+process with a warm index. Times include launching the program and recording which hint
+was shown. They exclude building the index and generating a model answer. The timing run
+packed each project's records into one file, including the cases otherwise tested as separate files.
+
+| Workload | Calls per build | Median in ms, 1.2.4 → 1.2.5 | p95 in ms, 1.2.4 → 1.2.5 |
+|---|---:|---:|---:|
+| Original questions and controls, two passes | 1,444 | 11.84 → 11.69 | 32.45 → 32.16 |
+| Three 10,000-record projects, 32 passes | 1,280 | 11.94 → 11.57 | 17.98 → 16.86 |
+| English calendar | 768 | 11.58 → 11.04 | 15.64 → 14.87 |
+| Turkish scale | 320 | 12.37 → 12.27 | 15.03 → 15.50 |
+| Numbered stations | 192 | 11.99 → 11.48 | 20.70 → 20.26 |
+
+The last three rows break down the preceding total. The median difference within each pair
+was −0.26 ms overall on the original cases and −0.33 ms on the scale cases. Machine load
+affects both builds. Some subgroups were slower, including the Turkish scale p95.
+
+We also replayed the 16 original misses ten times in a synthetic Git repository with 1,200
+source files. Unrequested code context appeared on 70 of 160 calls before and none after.
+All 30 explicit code requests still produced code context. The average time for the memory
+questions fell from 30.38 to 12.61 ms and p95 fell from 64.05 to 16.41 ms. The median rose
+from 10.85 to 11.95 ms. Previously empty replies now deliver a record and track its reader.
+In two additional 10,000-record projects with very similar distractors, first hits rose
+from two to four of four. Median latency rose from 11.08 to 12.21 ms across 128 calls per
+build including controls. These two extra timing experiments are separate from the scripts below.
+
+### Replaying these questions
+
+Use the [1.2.4](https://github.com/Zeatrex01/plutos-multi-agent-memory/releases/tag/v1.2.4)
+and 1.2.5 programs and the `words-tr.txt` shipped with each. Replace `NEW`, `NEW_TR`,
+`OLD` and `OLD_TR` with their paths. Run the first command once for each version. For the
+last command, repeat with `holdout.txt` and `target-new.txt` in place of `variants.txt`.
+
+```sh
+python docs/evidence/recall-check.py NEW --words NEW_TR
+python docs/evidence/questions.py NEW --words NEW_TR --before OLD --before-words OLD_TR
+python docs/evidence/questions.py NEW --words NEW_TR --before OLD --before-words OLD_TR --scale-only --repeat 32
+python docs/evidence/questions.py NEW --words NEW_TR --before OLD --before-words OLD_TR --cases docs/evidence/variants.txt
+```
+
+The first two commands cover 138 and 312 positive cases respectively. Exclude the rows
+`Turkish scale` and `Numbered stations` from the 450 total. You can also pass your own
+synthetic project to `--cases`. See the format at the top of [questions.py](evidence/questions.py).
+
 ## Numbered subjects and paraphrases in 1.2.4
 
 With 9,999 stations closing at 19:30, a question about station 19 used to surface a different station.
