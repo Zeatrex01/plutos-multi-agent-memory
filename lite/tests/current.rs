@@ -1641,3 +1641,590 @@ fn the_quantity_must_count_the_requested_noun() {
         assert_eq!(reply.contains(fact), found, "{q}: {reply}");
     }
 }
+
+fn expect_record(p: &Project, caption: &str, expected: &str, turkish: bool) {
+    let mut cmd = p.command("");
+    if turkish {
+        cmd.env(
+            "PLUTOS_WORDS",
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("words/tr.txt"),
+        );
+    }
+    let reply = p.hook_command(cmd, caption, SUBMIT, caption);
+    assert_eq!(
+        reply.matches("\"verify\":true").count(),
+        usize::from(!expected.is_empty()),
+        "{caption}: {reply}"
+    );
+    assert!(reply.contains(expected), "{caption}: {reply}");
+}
+
+#[test]
+fn relation_time_is_not_a_count_or_a_price() {
+    let p = Project::new("relation-dimensions");
+    let duration = "The copper kiln holds the glaze for 36 minutes.";
+    let count = "The copper kiln takes 12 tiles per tray.";
+    let other = "The silver kiln holds the glaze for 19 minutes.";
+    for note in [duration, count, other] {
+        p.run("", &["remember", note]);
+    }
+    for (prompt, answer) in [
+        (
+            "What is the duration of the glaze hold in the copper kiln?",
+            duration,
+        ),
+        ("How many tiles fit on each copper kiln tray?", count),
+        (
+            "What is the duration of the glaze hold in the silver kiln?",
+            other,
+        ),
+        ("How many trays are in the copper kiln?", ""),
+        ("How much does the copper kiln cost per minute?", ""),
+        ("How long does the silver kiln take to cool?", ""),
+        (
+            "What is the duration of the glaze hold in the iron kiln?",
+            "",
+        ),
+    ] {
+        expect_record(&p, prompt, answer, false);
+    }
+}
+
+#[test]
+fn relation_seconds_are_evidence_for_duration_in_turkish() {
+    let p = Project::new("relation-elapsed");
+    let long = "Kehribar sensoru icin olcum 80 saniye surer.";
+    let brief = "Mercan sensoru icin olcum 18 saniye surer.";
+    let other = "Mercan sensoru icin baglanti 25 saniye surer.";
+    for note in [long, brief, other] {
+        p.run("", &["remember", note]);
+    }
+    for (prompt, answer) in [
+        ("Mercan sensorunun olcum suresi ne kadar?", brief),
+        ("Kehribar sensorunun olcum suresi ne kadar?", long),
+        ("Mercan sensorunun baglanti suresi ne kadar?", other),
+        ("Tas sensorunun olcum suresi ne kadar?", ""),
+        ("Mercan sensorunun olcum araligi kac saniye?", ""),
+        ("Mercan sensorunun olcum ucreti kac lira?", ""),
+    ] {
+        expect_record(&p, prompt, answer, true);
+    }
+}
+
+#[test]
+fn relation_measurements_do_not_answer_how_many() {
+    let p = Project::new("relation-count");
+    p.run(
+        "",
+        &[
+            "remember",
+            "The north observatory stores the sky charts for 24 hours.",
+        ],
+    );
+    p.run(
+        "",
+        &[
+            "remember",
+            "The east locker holds steel tools weighing 480 grams.",
+        ],
+    );
+    p.run("", &["remember", "The west shelf carries 8 stone molds."]);
+    for prompt in [
+        "How many sky charts are there in the north observatory?",
+        "How many steel tools are there in the east locker?",
+        "How much do the stone molds on the west shelf weigh?",
+    ] {
+        expect_record(&p, prompt, "", false);
+    }
+}
+
+#[test]
+fn relation_ambiguous_subject_does_not_pick_the_latest() {
+    let p = Project::new("relation-ambiguity");
+    for note in [
+        "The morning glider lesson lasts 35 minutes.",
+        "The evening glider lesson lasts 60 minutes.",
+    ] {
+        p.run("", &["remember", note]);
+    }
+    for prompt in [
+        "What's the duration of the glider lesson?",
+        "What is the duration of the afternoon glider lesson?",
+        "What is the instructor's name for the evening glider lesson?",
+    ] {
+        expect_record(&p, prompt, "", false);
+    }
+}
+
+#[test]
+fn relation_same_subject_needs_the_right_property() {
+    let p = Project::new("relation-properties");
+    let cost = "Orion briefing costs $12.50 per guest.";
+    let clock = "The Orion briefing starts at 14:35.";
+    let length = "The Orion conveyor is 400 metres long.";
+    let rate = "The Orion conveyor moves at 8 metres per second.";
+    for fact in [cost, clock, length, rate, "The Orion client uses TLS."] {
+        p.run("", &["remember", fact]);
+    }
+    for (q, w) in [
+        ("What is the price of the Orion briefing?", cost),
+        ("What time is the Orion briefing?", clock),
+        ("How long is the Orion conveyor?", length),
+        ("How fast is the Orion conveyor?", rate),
+        ("How wide is the Orion conveyor?", ""),
+        ("Which file format does the Orion client use?", ""),
+        ("How many seconds does the Orion conveyor take?", ""),
+        ("What is the weight of the Orion conveyor?", ""),
+    ] {
+        expect_record(&p, q, w, false);
+    }
+}
+
+#[test]
+fn relation_compact_values_and_unfamiliar_names() {
+    let p = Project::new("relation-units");
+    let mass = "A Nacre cell is 70g.";
+    let voltage = "A Nacre cell is rated at 3.2V.";
+    let temperature = "The Coral glazing cycle targets 620 C.";
+    let duration = "The Coral glazing cycle lasts 8h.";
+    for fact in [
+        mass,
+        voltage,
+        temperature,
+        duration,
+        "Atlas paketi 12 kilobayt.",
+    ] {
+        p.run("", &["remember", fact]);
+    }
+    for (q, w) in [
+        ("How heavy is a Nacre cell?", mass),
+        ("What is the voltage of a Nacre cell?", voltage),
+        ("How hot should the Coral glazing cycle get?", temperature),
+        ("How long does the Coral glazing cycle take?", duration),
+        ("What is the amperage of a Nacre cell?", ""),
+        ("What is the voltage of a Copper cell?", ""),
+    ] {
+        expect_record(&p, q, w, false);
+    }
+    expect_record(&p, "Atlas paketi kac kilo?", "", true);
+}
+
+#[test]
+fn relation_variants_and_numbers_are_local() {
+    let p = Project::new("relation-roles");
+    let seats = "Atlas seats: 15 for the 09:00 show.";
+    for fact in [
+        seats,
+        "The Atlas Y battery weighs 180 grams.",
+        "Orion allows 8 files.",
+        "The Ember meeting costs $12.50 per guest.",
+    ] {
+        p.run("", &["remember", fact]);
+    }
+    for (q, w) in [
+        ("How many Atlas seats?", seats),
+        ("How heavy is the Atlas X battery?", ""),
+        ("How many files does Orion require?", ""),
+        ("What time is the Ember meeting?", ""),
+    ] {
+        expect_record(&p, q, w, false);
+    }
+}
+
+#[test]
+fn relation_wide_postings_and_ineligible_rows_do_not_hide_the_subject() {
+    let p = Project::new("relation-wide");
+    let brain = p.root.join(".plutos/brain");
+    for i in 0..75 {
+        fs::write(brain.join(format!("r-history-{i}.json")),
+            json!({"id":format!("r-history-{i}"), "kind":"session", "text":"Quartz casting mould trials."}).to_string()).unwrap();
+        fs::write(brain.join(format!("r-other-{i}.json")),
+            json!({"id":format!("r-other-{i}"), "kind":"decision", "text":format!("The amber casting mould batch B{i} is 84g.")}).to_string()).unwrap();
+    }
+    let fact = "The quartz casting mould is 140g.";
+    p.run("", &["remember", fact]);
+    expect_record(&p, "How heavy is the quartz casting mould?", fact, false);
+    expect_record(&p, "How heavy is the amber casting mould?", "", false);
+    expect_record(&p, "How heavy is the silver casting mould?", "", false);
+}
+
+#[test]
+fn relation_updates_reach_readers_and_never_recall_hidden_evidence() {
+    let p = Project::new("relation-notice");
+    let q = "How heavy is the linen bundle?";
+    let old = "The linen bundle is 110g.";
+    let new = "The linen bundle is 135g.";
+    let id = p.id(&p.run("", &["remember", old]));
+    assert!(p.hook("reader", SUBMIT, q).contains(old));
+    assert_eq!(p.hook("reader", SUBMIT, q), "");
+    p.run("writer", &["supersede", &id, new]);
+    assert!(p.hook("reader", SUBMIT, "Thanks").contains(new));
+    assert_eq!(p.hook("reader", SUBMIT, "Thanks"), "");
+    let reply = p.hook("new-reader", SUBMIT, q);
+    assert!(reply.contains(new) && !reply.contains(old), "{reply}");
+    p.run(
+        "",
+        &[
+            "remember",
+            &format!(
+                "The satin bundle {} is 950g.",
+                "contains woven threads. ".repeat(10)
+            ),
+        ],
+    );
+    expect_record(&p, "How heavy is the satin bundle?", "", false);
+}
+
+#[test]
+fn batches_of_concurrent_readers_keep_isolated_notices() {
+    let p = Project::new("mark-batches");
+    let old = p.id(&p.run("", &["remember", "The velvet kit weighs 91 grams."]));
+    let replacement = "The velvet kit weighs 85 grams.";
+    for batch in 0..10 {
+        std::thread::scope(|threads| {
+            for r in 0..8 {
+                let reader = format!("participant-{batch}-{r}");
+                let project = &p;
+                threads.spawn(move || {
+                    let reply = project.hook(&reader, SUBMIT, "How heavy is the velvet kit?");
+                    assert!(reply.contains("91 grams"), "{reader}: {reply}");
+                });
+            }
+        });
+    }
+    p.run("writer", &["supersede", &old, replacement]);
+    for batch in 0..10 {
+        for r in 0..8 {
+            let reader = format!("participant-{batch}-{r}");
+            let note = p.hook(&reader, SUBMIT, "Thanks");
+            assert!(note.contains(replacement), "{reader}: {note}");
+            assert!(p.hook(&reader, SUBMIT, "Thanks").is_empty());
+        }
+    }
+    assert!(p.hook("observer", SUBMIT, "Thanks").is_empty());
+}
+
+#[test]
+fn relation_units_bind_to_the_requested_property() {
+    let p = Project::new("partial-nouns");
+    let item = "The cobalt line at Harrow has a 14-minute inspection cycle.";
+    let outer = "The outer lining of the Indigo pack is 490 g.";
+    let inner = "The inner lining of the Indigo pack is 130 g.";
+    for fact in [item, outer, inner] {
+        p.run("", &["remember", fact]);
+    }
+    for (q, w) in [
+        (
+            "How long does an inspection of the cobalt line at Harrow take?",
+            item,
+        ),
+        (
+            "What is the fabric weight of the Indigo pack's outer lining?",
+            outer,
+        ),
+        (
+            "What is the fabric weight of the Indigo pack's inner lining?",
+            inner,
+        ),
+        ("What is the fabric weight of the Indigo pack lining?", ""),
+        (
+            "What is the cost of the outer lining of the Indigo pack?",
+            "",
+        ),
+        ("How heavy is the outer lining of the Crimson pack?", ""),
+    ] {
+        expect_record(&p, q, w, false);
+    }
+}
+
+#[test]
+fn relation_inflected_activities_are_distinct_from_new_subjects() {
+    let p = Project::new("activities");
+    let fact = "Kuzey terminalinde kutu sayimi 14 dakika surer.";
+    p.run("", &["remember", fact]);
+    for (q, w) in [
+        (
+            "Kuzey terminalinde kutu sayimina kac dakika ayirmaliyim?",
+            fact,
+        ),
+        ("Kuzey terminalindeki kutu sayimi ne kadar suruyordu?", fact),
+        (
+            "Guney terminalinde kutu sayimina kac dakika ayirmaliyim?",
+            "",
+        ),
+        (
+            "Kuzey terminalindeki zarf sayimina kac dakika ayirmaliyim?",
+            "",
+        ),
+        ("Kuzey terminalinde kutu sayimina kac kisi lazim?", ""),
+    ] {
+        expect_record(&p, q, w, true);
+    }
+}
+
+#[test]
+fn relation_an_unmentioned_activity_does_not_inherit_the_unit() {
+    let p = Project::new("different-activity");
+    p.run(
+        "",
+        &[
+            "remember",
+            "The alder cabin pump running speed is 6 meters per second.",
+        ],
+    );
+    p.run(
+        "",
+        &[
+            "remember",
+            "Turna arabasinin ormanda surus hizi saniyede 8 metre.",
+        ],
+    );
+    expect_record(
+        &p,
+        "What is the alder cabin pump cleaning speed?",
+        "",
+        false,
+    );
+    expect_record(&p, "Turna arabasinin ormanda kesme hizi ne?", "", true);
+}
+
+#[test]
+fn relation_temporal_adjectives_are_not_intervals_or_prices() {
+    let p = Project::new("temporal-adjectives");
+    let sec = "Mercan vincinde 74 saniyelik fren testi yapilir.";
+    let mins = "Kayis standinda 22 dakikalik alistirma yapilir.";
+    let hrs = "Kiraz makarasinda 8 saatlik isil islem uygulanir.";
+    for fact in [
+        sec,
+        mins,
+        hrs,
+        "Lacivert tezgah her 34 dakikada bir kontrol edilir.",
+    ] {
+        p.run("", &["remember", fact]);
+    }
+    for (q, w) in [
+        ("Mercan vincinde fren testinin suresi kac saniye?", sec),
+        ("Kayis standindaki alistirma kac dakika suruyor?", mins),
+        ("Kiraz makarasinda isil islem kac saat suruyor?", hrs),
+        ("Mercan vincinde fren testi kac lira?", ""),
+        ("Lacivert tezgah kontrolu kac dakika suruyor?", ""),
+    ] {
+        expect_record(&p, q, w, true);
+    }
+}
+
+#[test]
+fn incomplete_receipt_keeps_earlier_reads_and_unrelated_sessions_separate() {
+    let p = Project::new("interrupted-mark");
+    let item = "The falcon duffel weighs 47 grams.";
+    let old = p.id(&p.run("", &["remember", item]));
+    let question = "How heavy is the falcon duffel?";
+    let private = "example-local-session";
+    assert!(p.hook(private, SUBMIT, question).contains(item));
+    let ledger = fs::read_dir(p.base.join("cache"))
+        .unwrap()
+        .filter_map(|e| e.ok())
+        .map(|e| e.path())
+        .find(|p| p.extension().is_some_and(|s| s == "reads"))
+        .unwrap();
+    let text = fs::read_to_string(&ledger).unwrap();
+    assert!(text.contains(&old));
+    for data in [private, item, question] {
+        assert!(!text.contains(data));
+    }
+    fs::OpenOptions::new()
+        .append(true)
+        .open(&ledger)
+        .unwrap()
+        .write_all(b"\n[\"partial")
+        .unwrap();
+    assert!(p.hook("bob", SUBMIT, question).contains(item));
+    let next = "The falcon duffel weighs 24 grams.";
+    p.run("admin", &["supersede", &old, next]);
+    for key in [private, "bob"] {
+        assert!(p.hook(key, SUBMIT, "Thanks").contains(next));
+        assert!(p.hook(key, SUBMIT, "Thanks").is_empty());
+    }
+    assert!(p.hook("eve", SUBMIT, "Thanks").is_empty());
+}
+
+#[test]
+fn unrecognized_receipt_format_falls_back_to_the_database() {
+    let p = Project::new("receipt-compat");
+    let item = "The spruce beam weighs 23 kilograms.";
+    let id = p.id(&p.run("", &["remember", item]));
+    let db = fs::read_dir(p.base.join("cache"))
+        .unwrap()
+        .filter_map(|e| e.ok())
+        .map(|e| e.path())
+        .find(|p| p.extension().is_some_and(|s| s == "sqlite"))
+        .unwrap();
+    let ledger = db.with_extension("reads");
+    fs::write(&ledger, "Unrecognized").unwrap();
+    assert!(
+        p.hook("reader", SUBMIT, "How heavy is the spruce beam?")
+            .contains(item)
+    );
+    let next = "The spruce beam weighs 18 kilograms.";
+    p.run("writer", &["supersede", &id, next]);
+    assert!(p.hook("reader", SUBMIT, "Thanks").contains(next));
+    assert!(p.hook("reader", SUBMIT, "Thanks").is_empty());
+    assert_eq!(fs::read_to_string(ledger).unwrap(), "Unrecognized");
+}
+
+#[test]
+fn fresh_session_has_no_cursor_until_it_receives_context() {
+    let p = Project::new("empty-session");
+    let session = "fresh";
+    let fact = "The amber crate weighs 32 grams.";
+    p.run("", &["remember", fact]);
+    let prompt = "How heavy is the amber crate?";
+    let count = || fs::read_dir(p.base.join("cache/sessions")).map_or(0, |entries| entries.count());
+    p.hook(session, "SessionStart", "");
+    assert_eq!(count(), 0);
+    assert!(p.hook(session, SUBMIT, "Thanks").is_empty());
+    assert_eq!(count(), 0);
+    assert!(p.hook(session, SUBMIT, prompt).contains(fact));
+    assert_eq!(count(), 1);
+    assert!(p.hook(session, SUBMIT, prompt).is_empty());
+    p.hook(session, "SessionStart", "");
+    assert!(p.hook(session, SUBMIT, prompt).contains(fact));
+}
+
+#[test]
+fn relation_time_roles_and_question_heads_are_not_just_subject_filters() {
+    let p = Project::new("role-questions");
+    let plain = "The glass archive opens with a brass key.";
+    let timetable = "The paper archive opens on Thursdays.";
+    let sender = "The mail wagon goes from Auburn to Clover each evening.";
+    let record = "Kulup odasinda yillik bultenler dosyalanir.";
+    for fact in [plain, timetable, sender, record] {
+        p.run("", &["remember", fact]);
+    }
+    for (q, w) in [
+        ("When does the glass archive open?", ""),
+        ("When does the paper archive open?", timetable),
+        ("Which company opens the glass archive?", ""),
+        ("When does the mail wagon go from Auburn to Clover?", sender),
+        ("When does the mail wagon go from Clover to Auburn?", ""),
+    ] {
+        expect_record(&p, q, w, false);
+    }
+    expect_record(
+        &p,
+        "Kulup odasinda yillik bultenleri kim dosyalar?",
+        "",
+        true,
+    );
+}
+#[test]
+fn relation_candidates_need_the_right_named_variant() {
+    let p = Project::new("named-qualifiers");
+    let alpha = "Orchid north wing emergency radio weighs 255 grams.";
+    let beta = "The river patrol gives the dawn signal at 07:25.";
+    p.run("", &["remember", alpha]);
+    p.run("", &["remember", beta]);
+    for (q, w) in [
+        (
+            "What is the weight of the Orchid north wing emergency radio?",
+            alpha,
+        ),
+        (
+            "What is the weight of the Orchid south wing emergency radio?",
+            "",
+        ),
+        (
+            "What is the weight of the Orchid north wing emergency radio Pro?",
+            "",
+        ),
+        (
+            "What is the weight of the Magenta north wing emergency radio?",
+            "",
+        ),
+        ("When does the river patrol give the dawn signal?", beta),
+        ("What is the cost of the river patrol dawn signal?", ""),
+    ] {
+        expect_record(&p, q, w, false);
+    }
+}
+
+#[test]
+fn relation_actor_needs_the_same_action_and_schedule_needs_new_evidence() {
+    let p = Project::new("role-bindings");
+    let brass = "Çatı terasındaki fenerleri akşamları nöbetçi çırak yakar.";
+    let foreman = "Yedek kumaşları dokuma sorumlusu sayar.";
+    let manifest = "The dockside clerk files the weekly manifests.";
+    let charter = "The guild charter hangs in the south chamber of the library.";
+    for fact in [brass, foreman, manifest, charter] {
+        p.run("", &["remember", fact]);
+    }
+    for (q, w) in [
+        ("Çatı terasındaki fenerleri kim yakar?", brass),
+        ("Çatı terasındaki fenerleri kim söndürür?", ""),
+        ("Çatı terasındaki fenerleri kim tamir eder?", ""),
+        ("Yedek kumaşları sayan kim?", foreman),
+        ("Yedek kumaşları kim satın alır?", ""),
+    ] {
+        expect_record(&p, q, w, true);
+    }
+    for (q, w) in [
+        ("Who files the weekly manifests?", manifest),
+        ("When are the weekly manifests filed?", ""),
+        ("Where can I find the guild charter?", charter),
+        ("Where can I find the guild charter duplicate?", ""),
+    ] {
+        expect_record(&p, q, w, false);
+    }
+}
+
+#[test]
+fn relation_inflection_alternates_keep_the_object_distinct() {
+    let p = Project::new("short-vowels");
+    let stamp = "Pirinç mühür güney holündeki kasada durur.";
+    let cloth = "Yedek kumaşları dokuma sorumlusu sayar.";
+    for fact in [stamp, cloth] {
+        p.run("", &["remember", fact]);
+    }
+    for (q, w) in [
+        ("Pirinç mührü nerede bulabilirim?", stamp),
+        ("Yedek kumaşların sayımını kim yapıyor?", cloth),
+        ("Pirinç mühür kaç gram?", ""),
+        ("Yedek kumaşlar kaç tane?", ""),
+    ] {
+        expect_record(&p, q, w, true);
+    }
+}
+
+#[test]
+fn relation_an_operation_and_location_do_not_supply_a_missing_object() {
+    let p = Project::new("roles-and-objects");
+    let one = "In the depot vault, scanned expense receipts expire after 16 days.";
+    let two = "The field samples in the silver cooler are checked every six hours.";
+    for fact in [one, two] {
+        p.run("", &["remember", fact]);
+    }
+    for (q, w) in [
+        (
+            "When do scanned expense receipts expire in the depot vault?",
+            one,
+        ),
+        (
+            "When do signed employee contracts expire in the depot vault?",
+            "",
+        ),
+        (
+            "When do archived planning notes expire in the depot vault?",
+            "",
+        ),
+        (
+            "How often are field samples checked in the silver cooler?",
+            two,
+        ),
+        (
+            "How often are packaged spare filters checked in the silver cooler?",
+            "",
+        ),
+    ] {
+        expect_record(&p, q, w, false)
+    }
+}

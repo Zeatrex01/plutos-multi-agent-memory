@@ -514,6 +514,26 @@ fn reminder(event: &Value) -> Result<Option<Value>> {
         json!({"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":text}}),
     ))
 }
+/// The cursor is a short duplicate-suppression hash. The first delivery
+/// needs one exclusive create. Only an existing cursor needs replacement.
+fn save_cursor(path: &Path, stamp: &str, fresh: bool) {
+    if fresh {
+        use std::io::Write;
+        let mut options = fs::OpenOptions::new();
+        options.write(true).create_new(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.mode(0o600);
+        }
+        if let Ok(mut file) = options.open(path)
+            && file.write_all(stamp.as_bytes()).is_ok()
+        {
+            return;
+        }
+    }
+    let _ = graph::save(path, stamp.as_bytes());
+}
 pub fn hook(event: &Value) -> Result<Option<Value>> {
     let id = event["session_id"].as_str().unwrap_or("");
     let cursor = graph::cache()
@@ -522,11 +542,18 @@ pub fn hook(event: &Value) -> Result<Option<Value>> {
     let reader = crate::memory::session(id);
     let cwd = || crate::project(Path::new(event["cwd"].as_str().ok_or("Missing cwd")?));
     if event["hook_event_name"] == "SessionStart" {
-        if let Some(c) = cursor {
+        if let Some(c) = cursor
+            && c.exists()
+        {
             let _ = graph::save(&c, b"startup");
         }
         if let Ok(cwd) = cwd() {
-            let _ = crate::memory::begin(scope(&cwd, repository(&cwd)));
+            let nearest = if crate::memory::has(&cwd) {
+                &cwd
+            } else {
+                scope(&cwd, repository(&cwd))
+            };
+            let _ = crate::memory::begin(nearest);
         }
         if event["source"] == "compact" {
             return reminder(event);
@@ -547,17 +574,20 @@ pub fn hook(event: &Value) -> Result<Option<Value>> {
         return Ok(None);
     }
     let mut root = PathBuf::from(&cwd);
-    if !folder(&root.join("src"))
-        && folder(&root.join("games"))
+    if folder(&root.join("src")) {
+        root.push("src")
+    } else if folder(&root.join("games"))
         && folder(&root.join("games/src"))
         && root.join("games/package.json").is_file()
     {
-        root.push("games")
+        root.push("games/src")
     }
-    if folder(&root.join("src")) {
-        root.push("src")
-    }
-    let mut memory = Prompt::new(scope(&root, repository(&root)));
+    let nearest = if crate::memory::has(&root) {
+        &root
+    } else {
+        scope(&root, repository(&root))
+    };
+    let mut memory = Prompt::new(nearest);
     // A replaced decision reaches the session on its next message, whatever that message is about.
     let changed = reader.as_deref().and_then(|r| memory.notice(r));
     let reply = |text: String| {
@@ -593,6 +623,18 @@ pub fn hook(event: &Value) -> Result<Option<Value>> {
         && let Some(hints) = data["memoryHints"].as_array_mut()
     {
         filter_hints(hints, &folded, query, focus);
+        if hints.is_empty()
+            && query.numbers.is_none()
+            && !query.is_empty()
+            && let Ok(Some(record)) = memory.related(&folded, query)
+        {
+            hints.push(hint(record));
+        }
+        // A model or project name can be the only word separating variants.
+        hints.retain(|r| {
+            !matches!(r["kind"].as_str(), Some("decision" | "claim"))
+                || crate::rank::relations::names_match(&q, r["text"].as_str().unwrap_or(""))
+        });
         if !task && hints.is_empty() {
             return changed.map_or(Ok(None), reply);
         }
@@ -600,18 +642,23 @@ pub fn hook(event: &Value) -> Result<Option<Value>> {
     if let Some(reader) = &reader
         && let Some(rows) = data["memoryHints"].as_array()
     {
-        let _ = memory.mark(reader, rows);
+        let _ = memory.mark(reader, rows, true);
     }
     let mut shown = data.to_string();
     let stamp = graph::key(&format!("{}:{}:{}", root.display(), q, shown));
     if let Some(c) = cursor {
-        if g.read == 0 && fs::read_to_string(&c).is_ok_and(|s| s == stamp) {
+        let prior = if g.read == 0 {
+            graph::read_small(&c, 64)
+        } else {
+            None
+        };
+        if prior.as_ref() == Some(&stamp) {
             return match changed {
                 Some(note) => reply(note),
                 None => Ok(None),
             };
         }
-        let _ = graph::save(&c, stamp.as_bytes());
+        save_cursor(&c, &stamp, prior.is_none() && g.read == 0);
     }
     if shown.len() > 2000 {
         shown = shown.chars().take(1750).collect();

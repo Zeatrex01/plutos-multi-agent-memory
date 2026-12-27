@@ -11,7 +11,7 @@ API key, no AI model.
 
 | What | Result |
 |---|---|
-| Automatic recall on synthetic English and Turkish questions | **450/450** first hits on known tests, **0/272** false hints. Harder sets scored **29/96** on different subjects and **25/64** on fresh wording. [Results and limits](docs/EVIDENCE.md#automatic-recall-in-125) |
+| Automatic recall on synthetic English and Turkish questions | **29 → 75 of 96** first hits on a known challenge, **100 → 104 of 384** on two new sets. False hints on the new controls fell from 29 to 27 of 256. [Results and limits](docs/EVIDENCE.md#automatic-recall-in-126) |
 | An agent works from a decision while another agent changes the memory | Claude Code and Codex each answered right in **10 of 10** real sessions: the decision they read was replaced in 8, an unrelated one in 2 |
 | Search in a memory of 19,000 records | **0.06 s**; the session hook adds 0.04 to 0.07 s to a message |
 | Finding the note that holds the answer (LongMemEval-S, 500 questions) | In the first five results for **96.8%** |

@@ -99,14 +99,17 @@ Now "r-…": Deploys go out on Tuesdays, because Friday fixes waited all weekend
   the new record replaces both. A decision counts as the owner's unless it says `"source": "agent"`. Records
   saved with `remember`, `supersede` or `plutos_remember` carry no such field and count as approved, so
   save only what the owner decided.
-- Read marks live in the index on this computer and are dropped after 30 days. They do not travel with the
-  project folder: another computer learns of a change when it next searches. With `PLUTOS_CACHE=off`, or
-  no writable cache, there are no read marks and no notes.
+- Read marks stay on this machine. Plutos prunes marks older than 30 days at session start or on
+  `check`. The hook batches up to 64 marks per project in a small `.reads` file beside the SQLite index.
+  It stores session hashes, record IDs and times. A full batch moves into the index. The hook checks
+  pending marks when a decision changes. Use the same version across clients because older clients
+  only check SQLite. Project records always go straight to their usual files.
+- With `PLUTOS_CACHE=off` or no writable cache, Plutos keeps no read marks and sends no change notices.
 
 ### How search matches
 
-Search compares words, not meaning, and uses no language model. It accepts word endings, Turkish letters
-typed in plain ASCII, and a small list of related English words ([src/words.txt](src/words.txt)).
+Search runs locally without a language model. It accepts word endings, Turkish letters
+typed in plain ASCII, and related English words from [src/words.txt](src/words.txt).
 Memory searches match digit-bearing tokens in full, so `AB125` does not expand to `AB1251`.
 In vocabulary files, `filler` marks question words and units that cannot establish a topic by themselves.
 Use `specific` for a qualifier that must appear in an automatic hint. For example, add
@@ -119,8 +122,18 @@ stem of at least three letters. Keep identifiers and distinct product variants s
 These aliases leave direct searches, duplicate detection and stored records unchanged.
 A question that specifies a unit can reject records in the wrong dimension. Plutos
 retrieves the original wording and does not convert the value.
-Results that share only a minor part of the query are left out, so an empty answer is possible; try other
-words then.
+When the first pass has no automatic hint, the hook can look for a matching subject and
+property in the visible excerpt. For example, “How heavy is the amber crate?” can find
+“The amber crate weighs 32 grams.” A price alone cannot supply a weight. The second pass
+considers up to 64 active decisions and claims. With more candidates it tries a narrower
+query once, then stays silent if there are still too many. Equal top scores also produce
+no second-pass hint.
+
+The optional `relate` rows in a language file connect expressions and unit names for this
+check. For example, `relate mass kilograms kilogram kg` identifies a mass. Keep distinctive
+names as ordinary words. The check also filters incompatible first-pass hints. A question
+with no shared subject or with indirect wording may still miss. Check the suggested
+record in context and try a specific word from the project with `plutos recall` if needed.
 
 Another language is one text file in the same format, named `words-<lang>.txt`. Turkish is ready:
 [words/tr.txt](words/tr.txt), attached to each release as `words-tr.txt`. Set `PLUTOS_LANG=tr` when you run
