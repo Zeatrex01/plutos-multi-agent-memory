@@ -7,6 +7,34 @@ and Python 3 or Node.js.
 Program: Plutos 1.1.0. Unless a section says otherwise, the machine is a small Linux cloud machine: 4 cores
 of an Intel Xeon at 2.1 GHz, 15 GB of memory. Date: 23 December 2026.
 
+## Qualified questions in 1.2.2
+
+Windows x64, 27 December 2026. [The replay script](evidence/recall-check.py) now includes a
+[third set](evidence/recall-cases.txt). These synthetic prompts measure automatic retrieval.
+The expected text must appear first. A negative control fails if any fixture record appears.
+
+| With each release's Turkish vocabulary | 1.2.1 | 1.2.2 |
+| --- | ---: | ---: |
+| A and B, expected first | 95/102 | 99/102 |
+| A and B, unwanted hints | 0/40 | 0/40 |
+| C, close wording | 12/12 | 12/12 |
+| C, conversational wording | 10/12 | 12/12 |
+| C, indirect wording | 1/12 | 0/12 |
+| C, unwanted hints | 5/12 | 0/12 |
+
+Each C block has a fact, three questions in table order and a control. C was written after
+1.2.1 was frozen and used to develop 1.2.2. Its controls include asking for an iOS setting
+when only Android is documented. The earlier indirect hit depended on shared units of time and
+distance. An unrelated elevator question returned the same character speed. The new filter
+discards that weak match. Indirect questions with little shared vocabulary still need more
+specific terms or a direct search.
+
+In a separate real Codex CLI test, two readers received 57 FPS. An iOS reader with no
+matching record answered UNKNOWN. After changing the Android fact to 73 FPS the resumed
+reader with hooks returned 73, the reader without hooks on the follow-up retained 57,
+the iOS reader still answered UNKNOWN and a new Android reader returned 73. The model used
+no tools in these turns. This single scenario tests delivery, not general model accuracy.
+
 ## Automatic recall and first reads
 
 Windows x64, release builds, 26 December 2026. These are local measurements on synthetic data.

@@ -45,8 +45,10 @@ impl Project {
     }
     /// What the hook adds to the session's context for this event, or nothing.
     fn hook(&self, session: &str, event: &str, prompt: &str) -> String {
-        let mut c = self
-            .command("")
+        self.hook_command(self.command(""), session, event, prompt)
+    }
+    fn hook_command(&self, mut cmd: Command, session: &str, event: &str, prompt: &str) -> String {
+        let mut c = cmd
             .arg("hook")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -812,6 +814,82 @@ fn related_questions_do_not_confuse_actions_or_numeric_identifiers() {
             "{q}"
         );
     }
+}
+
+#[test]
+fn questions_keep_qualifiers_when_the_requested_variant_is_absent() {
+    let p = Project::new("qualified");
+    let frame = "Android hedef kare hızı 60 FPS.";
+    let menu = "Mobil menü arka plan rengi lacivert.";
+    let notes = "Sürüm notları her cuma yayımlanıyor.";
+    let dev = "Test ortamı veri tabanı PostgreSQL.";
+    let upload = "Staging upload limit is 27 MB.";
+    let guest = "Guest access code is 7841.";
+    for fact in [frame, menu, notes, dev, upload, guest] {
+        p.run("", &["remember", fact]);
+    }
+    for prompt in [
+        "iOS hedef kare hızı kaçtı?",
+        "Mobil menü başlık rengi neydi?",
+        "Tablet menü arka plan rengi neydi?",
+        "Canlı ortamın veri tabanı neydi?",
+        "Sürüm notları hangi dilde yazılıyor?",
+        "What is the production upload limit?",
+        "What is the staff access code?",
+        "What is the access code for staff?",
+    ] {
+        let reply = p.hook(prompt, SUBMIT, prompt);
+        for fact in [frame, menu, notes, dev, upload, guest] {
+            assert!(!reply.contains(fact), "{prompt}: {reply}");
+        }
+    }
+    for (prompt, fact) in [
+        ("Android'de hedef kare hızı kaç?", frame),
+        ("mobil menünün arka planı ne renk?", menu),
+        ("sürüm notları hangi gün yayımlanıyor", notes),
+        ("Test ortamı veri tabanı hangisi?", dev),
+        ("What is the staging upload limit?", upload),
+        ("What is the guest access code?", guest),
+        ("What is the access code for guests?", guest),
+    ] {
+        assert!(p.hook(prompt, SUBMIT, prompt).contains(fact), "{prompt}");
+    }
+}
+
+#[test]
+fn automatic_hints_respect_project_vocabulary_and_ignore_unit_only_matches() {
+    let p = Project::new("topic-words");
+    let words = p.base.join("words-custom.txt");
+    fs::write(&words, "specific retail wholesale\nretail wholesale\n").unwrap();
+    let fact = "Retail order threshold is 970.";
+    p.run("", &["remember", fact]);
+    p.run("", &["remember", "Karakter hareket hızı saniyede 7 metre."]);
+    for (q, found) in [
+        ("What is the retail order threshold?", true),
+        ("What is the wholesale order threshold?", false),
+        ("Is the wholesale order threshold confirmed?", false),
+    ] {
+        let mut cmd = p.command("");
+        cmd.env("PLUTOS_WORDS", &words);
+        assert_eq!(
+            p.hook_command(cmd, q, SUBMIT, q).contains(fact),
+            found,
+            "{q}"
+        );
+    }
+    assert_eq!(
+        p.hook("units", SUBMIT, "Asansör saniyede kaç metre çıkıyor?"),
+        ""
+    );
+}
+
+#[test]
+fn unpunctuated_how_much_questions_trigger_a_lookup() {
+    let p = Project::new("howmuch");
+    let fact = "Kaplama çözünürlüğü üst sınırı 1024 piksel.";
+    p.run("", &["remember", fact]);
+    let prompt = "kaplamalarin cozunurlugunu kaca kadar cikariyoduk";
+    assert!(p.hook(prompt, SUBMIT, prompt).contains(fact));
 }
 
 #[test]

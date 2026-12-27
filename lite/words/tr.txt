@@ -29,6 +29,7 @@ yayin publish release launch ship
 magaza store
 mobil telefon android ios iphone mobile phone
 giris oturum kayit uyelik hesap login account session signin membership
+kayit kaydi kayda
 sunucu backend server
 dil ceviri language translation locale
 turkce turkish

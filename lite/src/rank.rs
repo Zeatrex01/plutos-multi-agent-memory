@@ -27,6 +27,7 @@ fn tokens(folded: &str) -> impl Iterator<Item = &str> {
 pub struct Words {
     stop: HashSet<&'static str>,
     filler: HashSet<&'static str>,
+    specific: HashSet<&'static str>,
     groups: Vec<Vec<&'static str>>,
     /// Groups that only a search in code uses.
     kin: Vec<Vec<&'static str>>,
@@ -83,6 +84,7 @@ pub fn words() -> &'static Words {
         let mut words = Words {
             stop: HashSet::new(),
             filler: HashSet::new(),
+            specific: HashSet::new(),
             groups: vec![],
             kin: vec![],
             mean: vec![],
@@ -102,6 +104,8 @@ pub fn words() -> &'static Words {
                 words.stop.extend(rest.split_whitespace());
             } else if let Some(rest) = line.strip_prefix("filler ") {
                 words.filler.extend(rest.split_whitespace());
+            } else if let Some(rest) = line.strip_prefix("specific ") {
+                words.specific.extend(rest.split_whitespace());
             } else if let Some(rest) = line.strip_prefix("task ") {
                 words.task.extend(spaced(rest));
             } else if let Some(rest) = line.strip_prefix("retired ") {
@@ -188,7 +192,7 @@ impl Term {
         }
         let weight = self.weight(token);
         if weight >= 0.75
-            || self.word.as_bytes().get(..4) != token.as_bytes().get(..4)
+            || self.word.as_bytes().get(..3) != token.as_bytes().get(..3)
             || !self.word.is_ascii()
             || !token.is_ascii()
         {
@@ -200,7 +204,7 @@ impl Term {
             .zip(token.bytes())
             .take_while(|(a, b)| a == b)
             .count();
-        if shared >= 4 {
+        if shared >= 3 {
             let ending = |s: &str| {
                 let tail = s
                     .strip_prefix("lar")
@@ -216,6 +220,9 @@ impl Term {
                         | "unu"
                         | "inin"
                         | "unun"
+                        | "nin"
+                        | "nun"
+                        | "inda"
                         | "inde"
                         | "unda"
                         | "si"
@@ -230,11 +237,14 @@ impl Term {
                         | "umuzu"
                         | "imizda"
                         | "imizde"
+                        | "ledigimiz"
+                        | "ladigimiz"
                 )
             };
             let mut a = &self.word[shared..];
             let mut b = &token[shared..];
-            if matches!(
+            // A final consonant can soften before a vowel (renk -> rengi).
+            let softened = matches!(
                 (a.as_bytes().first(), b.as_bytes().first()),
                 (Some(b'p'), Some(b'b'))
                     | (Some(b'b'), Some(b'p'))
@@ -242,11 +252,25 @@ impl Term {
                     | (Some(b'g'), Some(b'k'))
                     | (Some(b't'), Some(b'd'))
                     | (Some(b'd'), Some(b't'))
-            ) {
+            );
+            if softened {
                 a = &a[1..];
                 b = &b[1..];
             }
-            if ending(a) && ending(b) {
+            if (shared >= 4 || softened) && ending(a) && ending(b) {
+                return 0.8;
+            }
+            // Match a verbal noun to a finite form with the same stem.
+            // Do not accept unrelated pairs of verb endings.
+            if shared >= 4
+                && matches!(
+                    (a, b),
+                    (
+                        "niyor" | "niyoruz" | "yebiliyoruz" | "yabiliyoruz",
+                        "ma" | "me"
+                    ) | ("iyoruz" | "uyoruz", "eme" | "ama")
+                )
+            {
                 return 0.8;
             }
         }
@@ -330,8 +354,9 @@ impl Query {
     }
     /// Score only the excerpt the agent would actually see. A unit or a
     /// single common word is weak evidence, even on a strong FTS hit.
-    pub fn topic_score(&self, text: &str, focus: Option<&str>) -> usize {
-        let topic = |word: &str| word.chars().count() >= 3 && !words().filler.contains(word);
+    pub fn topic_score(&self, text: &str, focus: &[&str]) -> usize {
+        let vocabulary = words();
+        let topic = |word: &str| word.chars().count() >= 3 && !vocabulary.filler.contains(word);
         let folded = fold(text);
         let words: Vec<_> = tokens(&folded).filter(|w| topic(w)).collect();
         let mut seen = HashSet::new();
@@ -340,9 +365,18 @@ impl Query {
         let mut previous = None;
         let mut missing = 0;
         for term in self.0.iter().filter(|t| topic(&t.word)) {
+            // A related word can help search, but does not establish a named variant.
+            let specific = vocabulary.specific.contains(term.word.as_str());
             let current = words
                 .iter()
                 .enumerate()
+                .filter(|(_, word)| {
+                    !specific
+                        || **word == term.word
+                        || (vocabulary.specific.contains(**word)
+                            && (word.strip_suffix('s') == Some(term.word.as_str())
+                                || term.word.strip_suffix('s') == Some(**word)))
+                })
                 .map(|(i, word)| (i, term.memory_weight(word)))
                 .filter(|(i, score)| *score > 0.0 && !seen.contains(i))
                 .max_by(|a, b| a.1.total_cmp(&b.1));
@@ -352,7 +386,8 @@ impl Query {
                 adjacent |= previous.is_some_and(|p| pos.abs_diff(p) == 1);
                 previous = Some(pos);
             } else {
-                if focus == Some(term.word.as_str())
+                if specific
+                    || focus.contains(&term.word.as_str())
                     || term.word.bytes().any(|b| b.is_ascii_digit())
                 {
                     return 0;

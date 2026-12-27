@@ -109,6 +109,10 @@ Search compares words, not meaning, and uses no language model. It accepts word 
 typed in plain ASCII, and a small list of related English words ([src/words.txt](src/words.txt)).
 Memory searches match digit-bearing tokens in full, so `AB125` does not expand to `AB1251`.
 In vocabulary files, `filler` marks question words and units that cannot establish a topic by themselves.
+Use `specific` for a qualifier that must appear in an automatic hint. For example, add
+`specific retail wholesale` to your word file to keep the two channels apart. List each spelling
+you use in lowercase without accents. Include singular and plural forms if both occur.
+Direct searches still consider related terms.
 Results that share only a minor part of the query are left out, so an empty answer is possible; try other
 words then.
 

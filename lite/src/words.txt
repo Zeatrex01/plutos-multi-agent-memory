@@ -6,7 +6,10 @@
 # More languages: put a file named words-<lang>.txt beside the program (see lite/words/), or set PLUTOS_WORDS.
 # filler: question words and units that do not count as evidence for automatic hints.
 filler can could would please tell show check look about you this that many much minutes hours days
-filler kac kacti nedir neydi hangi icin bir goster kadar basina sonra misin musun dakika saat lira kez gun
+filler seconds second saniye saniyede metre metres meter meters piksel pixel pixels
+filler kac kacti kaca kacta nedir neydi hangi icin bir goster kadar basina sonra misin musun dakika saat lira kez gun
+# specific: a related word alone cannot satisfy a named qualifier in an automatic hint.
+specific android ios iphone ipad windows macos linux tablet desktop staging production guest guests staff
 stop the and for with what where when which who how why does did are was is be to of in on it or a an do we our should ve ll re
 task project repo test logo script sdk git_ commit branch review source find inspect investigate implement build impact import callers dependency graph index debug recall snippet memory refactor file_ function module fix_ bug error broken crash code_ change_ add_ update apply connect search create_ game record panel deploy continue .js .rs .ts .py decision remember resume
 retired obsolete superseded deprecated retired eskidi iptal

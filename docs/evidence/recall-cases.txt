@@ -188,3 +188,76 @@ Saha rezervasyon bedelini hatırlat
 saha rezervasyon bedeli kac liraydi
 Sahanın rezervasyon bedeli nedir?
 Saha rezervasyon saati neydi?
+
+# Suite C
+Karakter hareket hızı saniyede 7 metre.
+Karakter hareket hızı neydi?
+karakterin hareket hızını kaça ayarlamıştık
+Oyuncu saniyede kaç metre gidebiliyordu?
+Karakter dönüş hızı neydi?
+
+Karakter zıplama yüksekliği 3 metre.
+Karakter zıplama yüksekliği ne kadar?
+karakterin ziplama yuksekligini hatirliyo musun
+Oyuncu kaç metre yukarı sıçrıyor?
+Karakter zıplama sesi hangi dosyadaydı?
+
+Android hedef kare hızı 60 FPS.
+Android hedef kare hızı kaç?
+Android'de hedeflediğimiz kare hızı neydi?
+Telefonda kaç fps istiyorduk?
+iOS hedef kare hızı kaçtı?
+
+Kaplama çözünürlüğü üst sınırı 1024 piksel.
+Kaplama çözünürlüğü üst sınırı nedir?
+kaplamalarin cozunurlugunu kaca kadar cikariyoduk
+Dokular en fazla kaç piksel olacaktı?
+Kaplama sıkıştırma biçimi neydi?
+
+Mobil menü arka plan rengi lacivert.
+Mobil menü arka plan rengi neydi?
+mobil menünün arka planını hangi renk yapmıştık
+Telefondaki menünün zemini ne renkti?
+Mobil menü başlık rengi neydi?
+
+Masaüstü menü arka plan rengi koyu yeşil.
+Masaüstü menü arka plan rengi neydi?
+masaustu menude arka plani ne renk secmistik
+Bilgisayarda menünün zemini ne renkti?
+Tablet menü arka plan rengi neydi?
+
+Ürün görselleri WebP biçiminde saklanacak.
+Ürün görselleri hangi biçimde saklanacak?
+urun gorsellerini ne olarak sakliyoruz
+Katalog fotoğrafları hangi dosya türünde olmalı?
+Ürün fiyatları hangi para biriminde saklanacak?
+
+Test ortamı veri tabanı PostgreSQL.
+Test ortamı veri tabanı hangisi?
+test ortamında hangi veri tabanını kullanıyorduk
+Deneme sunucusunda hangi DB var?
+Canlı ortamın veri tabanı neydi?
+
+Ürün listesinin yenilenme aralığı 11 dakika.
+Ürün listesinin yenilenme aralığı nedir?
+ürün listesi kaç dakikada bir yenileniyor
+Katalogdaki mallar ne sıklıkla güncelleniyor?
+Ürün listesinin sıralama ölçütü neydi?
+
+Sürüm notları her cuma yayımlanıyor.
+Sürüm notları hangi gün yayımlanıyor?
+surum notlarini ne zaman yayinliyoduk
+Güncelleme yazısı haftanın hangi günü çıkıyor?
+Sürüm notları hangi dilde yazılıyor?
+
+Ses efektleri için çıkış biçimi OGG.
+Ses efektleri için çıkış biçimi ne?
+ses efektlerimizi hangi biçimde dışarı alıyoruz
+Oyundaki kısa sesleri ne olarak kaydediyorduk?
+Ses efektleri için örnekleme oranı neydi?
+
+Ödeme ekranında kullanılan yazı tipi Inter.
+Ödeme ekranında kullanılan yazı tipi hangisi?
+odeme ekranindaki yazi tipini hatirliyo musun
+Kasada hangi font vardı?
+Ödeme ekranında kullanılan renk paleti neydi?

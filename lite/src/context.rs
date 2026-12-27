@@ -360,6 +360,8 @@ fn question(q: &str) -> bool {
                 word,
                 "kac"
                     | "kacti"
+                    | "kaca"
+                    | "kacta"
                     | "nedir"
                     | "neydi"
                     | "ne"
@@ -377,27 +379,39 @@ fn question(q: &str) -> bool {
             )
         })
 }
-/// In "kamera kayıt biçimi nedir?" the last noun before the question
-/// word distinguishes format from other camera settings.
-fn subject(q: &str) -> Option<&str> {
+/// Keep modifiers as well as the noun in a short Turkish question.
+/// Matching "menu" and "colour" alone would conflate title and background.
+fn subject(q: &str) -> Vec<&str> {
     let mut head = Vec::new();
-    for word in q.split(|c: char| !c.is_alphanumeric()) {
+    let mut terms = q
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|s| !s.is_empty());
+    while let Some(word) = terms.next() {
         if matches!(
             word,
-            "kac" | "kacti" | "ne" | "nedir" | "neydi" | "hangi" | "hangisi"
+            "kac" | "kacti" | "kaca" | "kacta" | "ne" | "nedir" | "neydi" | "hangi" | "hangisi"
         ) {
-            return (head.len() >= 3).then(|| *head.last().unwrap());
+            if word == "hangi"
+                && let Some(attribute) = terms.next()
+            {
+                head.push(attribute);
+            }
+            return if (3..=6).contains(&head.len()) {
+                head
+            } else {
+                Vec::new()
+            };
         }
         if word.chars().count() >= 3
             && !matches!(
                 word,
-                "icin" | "bir" | "bana" | "bizim" | "acaba" | "etmek" | "yapmak"
+                "icin" | "bir" | "bana" | "bizim" | "acaba" | "etmek" | "yapmak" | "kalma" | "son"
             )
         {
             head.push(word);
         }
     }
-    None
+    Vec::new()
 }
 fn filter_hints(hints: &mut Vec<Value>, folded: &str) {
     let query = crate::rank::Query::new(folded);
@@ -409,7 +423,7 @@ fn filter_hints(hints: &mut Vec<Value>, folded: &str) {
             if r["kind"] == "warning" || (resume && r["kind"] == "session") {
                 None
             } else {
-                Some(query.topic_score(r["text"].as_str().unwrap_or(""), focus))
+                Some(query.topic_score(r["text"].as_str().unwrap_or(""), &focus))
             }
         })
         .collect();

@@ -94,7 +94,10 @@ if __name__ == "__main__":
     primary, rest = cases.split("# Suite A\n", 1)[1].split("# Unrelated controls\n")
     controls, secondary = rest.split("# Suite B\n")
     report = {}
-    for name, blocks, negatives in [("a", primary, controls.strip().splitlines()), ("b", secondary, [])]:
+    secondary, qualifiers = secondary.split("# Suite C\n")
+    for name, blocks, negatives in [
+        ("a", primary, controls.strip().splitlines()), ("b", secondary, []), ("c", qualifiers, [])
+    ]:
         with tempfile.TemporaryDirectory(prefix="recall-test-") as tmp:
             report[name] = questions(Path(tmp) / "project", blocks, negatives)
     if options.speed:
