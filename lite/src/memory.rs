@@ -726,10 +726,14 @@ impl<'a> Prompt<'a> {
     }
     /// A strictly bounded second pass. It only runs when the usual search
     /// cannot supply an automatic hint. Never guess from a truncated pool.
-    pub fn related(&mut self, input: &str, query: &Query) -> Result<Option<Value>> {
-        let Some(question) = crate::rank::relations::Question::from(input) else {
+    pub fn related(
+        &mut self,
+        question: &crate::rank::relations::Question<'_>,
+        query: &Query,
+    ) -> Result<Option<Value>> {
+        if !question.can_expand() {
             return Ok(None);
-        };
+        }
         let Some(db) = self.connect()? else {
             return Ok(None);
         };
@@ -886,9 +890,10 @@ fn ranked(db: &Connection, query: &Query, limit: usize, live: bool) -> Result<Ve
     // orders, or a phrase hit that does not answer the requested property.
     if let Some((phrase, input)) = query.numbered_phrase() {
         let preferred = ranked_rows(db, query, &phrase, oldest, total, limit)?;
+        let request = crate::rank::relations::Question::new(input);
         if preferred.iter().any(|r| {
             matches!(r["kind"].as_str(), Some("decision" | "claim"))
-                && query.topic_score(hint_text(r["text"].as_str().unwrap_or("")), &[], input) > 0
+                && query.topic_score(hint_text(r["text"].as_str().unwrap_or("")), &[], &request) > 0
         }) {
             return Ok(preferred);
         }
@@ -943,20 +948,15 @@ fn ranked_rows(
     }
     // Newer records win a tie. Preserve the previous SQL order among survivors.
     matches.sort_unstable_by_key(|r| r.0);
-    let (bodies, data): (Vec<_>, Vec<_>) = matches
-        .into_iter()
-        .map(|(_, body, item)| {
-            let parts = match body.split_once('\n') {
-                Some((title, rest)) => (title.to_string(), rest.to_string()),
-                None => (String::new(), body),
-            };
-            (parts, item)
-        })
-        .unzip();
+    // The FTS writer already folded the text. Keep each body alive so
+    // the scorer can borrow repeated words directly from these strings.
+    let bodies = matches
+        .iter()
+        .map(|(_, body, _)| body.split_once('\n').unwrap_or(("", body.as_str())));
     query
-        .best(&bodies, total, limit)
+        .best(bodies, total, limit)
         .into_iter()
-        .map(|i| short(&data[i]))
+        .map(|i| short(&matches[i].2))
         .collect()
 }
 pub fn check(root: &Path, init: bool) -> Result<Value> {

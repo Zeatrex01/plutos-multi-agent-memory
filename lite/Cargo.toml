@@ -1,6 +1,6 @@
 [package]
 name = "plutos"
-version = "1.2.6"
+version = "1.2.7"
 edition = "2024"
 license = "Apache-2.0"
 description = "Portable project memory, code context and agent handoff over CLI and MCP"

@@ -202,10 +202,10 @@ pub fn search(path: &Path, query: &str) -> Result<Value> {
     let (notes, copies) = unique(notes);
     let rows: Vec<_> = notes
         .iter()
-        .map(|n| (n.title.clone(), n.text.clone()))
+        .map(|n| (rank::fold(&n.title), rank::fold(&n.text)))
         .collect();
     let matches: Vec<_> = query
-        .best(&rows, rows.len(), 5)
+        .best(rows.iter().map(|(title,body)|(title.as_str(),body.as_str())), rows.len(), 5)
         .into_iter()
         .map(|i| {
             let note = &notes[i];

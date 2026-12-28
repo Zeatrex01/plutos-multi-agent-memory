@@ -2,8 +2,8 @@
 
 Plutos gives your AI coding tools one shared memory. Claude Code, Codex, Cursor and others start every
 session knowing what was decided and where the last one stopped. When a decision changes, each agent that
-read the old one is told the new one. It is one 3 MB program on your computer: no account, no server, no
-API key, no AI model.
+read the old one is told the new one. Plutos runs on your computer in one executable. It needs no account,
+server, API key or AI model.
 
 **For** people who use AI coding tools on real projects, especially more than one tool on the same project.
 
@@ -11,11 +11,12 @@ API key, no AI model.
 
 | What | Result |
 |---|---|
-| Automatic recall on synthetic English and Turkish questions | **29 → 75 of 96** first hits on a known challenge, **100 → 104 of 384** on two new sets. False hints on the new controls fell from 29 to 27 of 256. [Results and limits](docs/EVIDENCE.md#automatic-recall-in-126) |
+| Turkish automatic recall in 1.2.7 on ten development sets | **384 → 435 of 838** correct first hits. Hints on 561 unanswered questions fell from 51 to 0. [Measurements and limits](docs/EVIDENCE.md#turkish-automatic-recall-in-127) |
+| Automatic recall in 1.2.6 on synthetic English and Turkish questions | **29 → 75 of 96** first hits on a known challenge, **100 → 104 of 384** on two new sets. False hints on the new controls fell from 29 to 27 of 256. [Results and limits](docs/EVIDENCE.md#automatic-recall-in-126) |
 | An agent works from a decision while another agent changes the memory | Claude Code and Codex each answered right in **10 of 10** real sessions: the decision they read was replaced in 8, an unrelated one in 2 |
 | Search in a memory of 19,000 records | **0.06 s**; the session hook adds 0.04 to 0.07 s to a message |
 | Finding the note that holds the answer (LongMemEval-S, 500 questions) | In the first five results for **96.8%** |
-| Size | One file of **3 MB**, nothing else to install, no network requests |
+| Size | About **4 MB** on Linux x64. Search runs offline. |
 
 How each was measured, what it does not show, and the scripts to run it yourself: [docs/EVIDENCE.md](docs/EVIDENCE.md).
 Ten cases per agent on one computer are a check that it works, not a statistic.
@@ -66,7 +67,8 @@ Then run `plutos init` in your project folder. The installer checks the download
 installs for your user only and changes no agent settings. Run the same command again to update: the program
 stays at one path, so PATH, MCP settings and hooks keep working
 ([details](lite/README.md#install-and-update)). For the Turkish vocabulary, set
-`PLUTOS_LANG=tr` in the installer's environment. [Connect any app using JSON or MCP](lite/README.md#call-from-an-application).
+`PLUTOS_LANG=tr` in the installer's environment, including on upgrades.
+[Using Turkish hints](lite/README.md#turkish-automatic-hints) · [Connect any app using JSON or MCP](lite/README.md#call-from-an-application).
 You can read the installers first:
 [install.sh](lite/install.sh), [install.ps1](lite/install.ps1).
 

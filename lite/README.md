@@ -140,6 +140,27 @@ Another language is one text file in the same format, named `words-<lang>.txt`. 
 the installer and it is put in `~/.local/share/plutos/`, where an update leaves it; or copy a file
 there yourself, or set `PLUTOS_WORDS` to its path. Before 1.1 the Turkish related words were built in.
 
+### Turkish automatic hints
+
+Use the `words-tr.txt` from the same release as the executable. For example, a project
+can have both “Gamze, Sercan’ı çalışma salonunda saat 15:40’ta aradı.” and “Sercan,
+Gamze’yi çalışma salonunda saat 11:25’te aradı.” The question “Sercan’ı çalışma salonunda
+Gamze saat kaçta aradı?” points to the first call. If only the first call is on file,
+a question about Sercan calling Gamze can leave the hook silent. When the hook returns
+a record, you can check the participants and time in the original wording.
+
+The `tr` rules in the Turkish file supply forms for roles, actions, endings and units.
+The hook uses them alongside the ordinary vocabulary. It checks the requested value
+against the visible excerpt and can reject an answer about the reverse action or a
+different unit. Keep the subject, decision and value together in the note. General
+questions, indirect wording and long passages can still miss or bring up an unrelated
+result. Try `plutos recall` with a distinctive term if the hint is missing.
+
+An update without `PLUTOS_LANG` leaves your installed language file in place. To get
+the new forms on upgrade, save any local edits first and run the installer with
+`PLUTOS_LANG=tr`. If you set `PLUTOS_WORDS`, update the file at that path as well.
+Manual searches and Markdown notes use the existing search rules.
+
 ## Markdown notes
 
 ```sh
