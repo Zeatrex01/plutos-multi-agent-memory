@@ -6,15 +6,10 @@ use std::sync::OnceLock;
 
 fn lexicon() -> &'static Phrases {
     static DATA: OnceLock<Phrases> = OnceLock::new();
-    DATA.get_or_init(|| {
-        let mut map = Phrases::default();
-        for line in &words().relations {
-            map.insert(line, false);
-        }
-        map
-    })
+    DATA.get_or_init(|| Phrases::relations(&words().relations))
 }
 
+mod turkish;
 mod values;
 use values::{dimension, evidence, includes, numeric, shape, temporal, weekday};
 
@@ -331,6 +326,21 @@ fn conflict(q: &[&str], d: &[&str]) -> bool {
 }
 #[derive(Default)]
 pub(crate) struct Matches {
+    direct: Choice,
+    paraphrase: Choice,
+}
+impl Matches {
+    pub(crate) fn choice(&self) -> Option<&str> {
+        if self.direct.high.0 > 0 {
+            self.direct.choice()
+        } else {
+            self.paraphrase.choice()
+        }
+    }
+}
+
+#[derive(Default)]
+struct Choice {
     // One bit per query term. The union detects a competing qualifier,
     // the repeated bits distinguish shared names from specific subjects.
     covered: u64,
@@ -340,8 +350,12 @@ pub(crate) struct Matches {
     soft: bool,
     value: Option<String>,
 }
-impl Matches {
-    pub(crate) fn choice(&self) -> Option<&str> {
+impl Choice {
+    fn observe(&mut self, mask: u64) {
+        self.repeated |= self.covered & mask;
+        self.covered |= mask;
+    }
+    fn choice(&self) -> Option<&str> {
         // Never waive a qualifier that is present on a competing record.
         if self.best & self.covered != self.covered {
             return None;
@@ -444,14 +458,40 @@ enum Gap {
 pub(crate) struct Question<'a> {
     terms: Vec<&'a str>,
     kind: Option<&'a str>,
-    input: &'a str,
+    pub(crate) input: &'a str,
+    tr: Option<turkish::Intent<'a>>,
 }
 
 impl<'a> Question<'a> {
-    pub(crate) fn from(input: &'a str) -> Option<Self> {
+    pub(crate) fn new(input: &'a str) -> Self {
+        let terms: Vec<_> = lexicon().tokens(input, true).collect();
+        let tr = turkish::Intent::new(input);
+        // Keep the complete prompt for subject and identifier checks. Only
+        // the active question determines what sort of answer we need.
+        let kind = match &tr {
+            Some(intent) if intent.asks_who() => Some("person"),
+            Some(intent) => intent.tail().map_or_else(
+                || shape(&terms),
+                |tail| shape(&lexicon().tokens(tail, true).collect::<Vec<_>>()),
+            ),
+            _ => shape(&terms),
+        };
+        Self {
+            terms,
+            kind,
+            input,
+            tr,
+        }
+    }
+    pub(crate) fn missing_object(&self, word: &str, text: &str) -> bool {
+        self.tr
+            .as_ref()
+            .is_some_and(|tr| tr.missing_object(word, text))
+    }
+
+    pub(crate) fn can_expand(&self) -> bool {
         const MAX_TERMS: usize = 40;
-        let terms: Vec<_> = lexicon().tokens(input, true).take(MAX_TERMS + 1).collect();
-        let kind = shape(&terms);
+        let terms = &self.terms;
         if terms.len() > MAX_TERMS
             || terms.iter().any(|t| t.bytes().any(|b| b.is_ascii_digit()))
             || terms
@@ -467,13 +507,10 @@ impl<'a> Question<'a> {
                 )
             })
         {
-            return None;
+            return false;
         }
         let support = terms.iter().filter(|t| !neutral(t) && !light(t)).count();
-        if support == 0 || (support == 1 && kind.is_none()) {
-            return None;
-        }
-        Some(Self { terms, kind, input })
+        support >= 2 || (support == 1 && self.kind.is_some())
     }
     pub(crate) fn candidates(&self, narrow: bool) -> Option<String> {
         // On overflow, intersect untranslated stems and require every term
@@ -582,8 +619,29 @@ impl<'a> Question<'a> {
         }
         // A rejected record can still disprove a different candidate by
         // matching one of its omitted qualifiers, so collect the mask first.
-        pool.repeated |= pool.covered & matched;
-        pool.covered |= matched;
+        pool.direct.observe(matched);
+        if let Some(tr) = &self.tr {
+            let signals = tr.parse(&folded);
+            if tr.contradicts(&signals, &folded) {
+                return;
+            }
+            // Paraphrasing must not drop the predicate in a "who does X" question.
+            if !narrow && !conflict(&self.terms, &doc) && subject_guard(self.input, &folded) {
+                let person = self.kind == Some("person");
+                let named =
+                    person && tr.offer_person(text, &folded, &signals, raw, &mut pool.paraphrase);
+                if !named && (!person || actor(&self.terms, &doc, &folded, false)) {
+                    tr.consider(
+                        self.kind,
+                        &signals,
+                        &doc,
+                        &folded,
+                        raw,
+                        &mut pool.paraphrase,
+                    );
+                }
+            }
+        }
         let hits = matched.count_ones() as usize;
         if strict || hits == 0 || hits == 1 && self.kind.is_none() {
             return;
@@ -627,7 +685,8 @@ impl<'a> Question<'a> {
                 return;
             }
         }
-        pool.consider(matched, (hits, exact), raw, missing > 0 && plain)
+        pool.direct
+            .consider(matched, (hits, exact), raw, missing > 0 && plain)
     }
 }
 
@@ -689,18 +748,24 @@ fn actor(q: &[&str], doc: &[&str], text: &str, literal: bool) -> bool {
 
 /// Also check an otherwise literal hit. A number in a note may describe
 /// time or weight instead of answering how many objects there are.
-pub(crate) fn compatible(input: &str, text: &str, missing: usize) -> bool {
+pub(crate) fn compatible(prompt: &Question<'_>, text: &str, missing: usize) -> bool {
+    let input = prompt.input;
     if !subject_guard(input, text) {
         return false;
     }
-    let q: Vec<_> = lexicon().tokens(input, true).collect();
+    let q = &prompt.terms;
     let d = evidence(text);
     // Veto concrete contradictions. A missing term in the relation
     // vocabulary alone cannot disprove a strong primary match.
-    if conflict(&q, &d) {
+    if conflict(q, &d)
+        || prompt
+            .tr
+            .as_ref()
+            .is_some_and(|tr| tr.contradicts(&tr.parse(text), text))
+    {
         return false;
     }
-    let Some(kind) = shape(&q) else { return true };
+    let Some(kind) = prompt.kind else { return true };
     // A shared schedule or location cannot identify the object of an
     // operation. Reject an entire absent phrase, keeping grammatical
     // words, units and ordinary changes of inflection out of the gap.
@@ -718,12 +783,12 @@ pub(crate) fn compatible(input: &str, text: &str, missing: usize) -> bool {
         return false;
     }
     if kind == "person" {
-        return actor(&q, &d, text, true);
+        return actor(q, &d, text, true);
     }
     if kind == "schedule" {
         return includes(kind, &d, text);
     }
-    if kind == "count" && !counted(&q, &d) {
+    if kind == "count" && !counted(q, &d) {
         return false;
     }
     let measurement = d.iter().any(|s| {

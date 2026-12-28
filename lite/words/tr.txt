@@ -693,7 +693,7 @@ relate person kim kimdi kimin kime kimi kimde* kimden* yetkili*
 relate place nerede* nerde* nereye* neresi* nerden* hangi_kat* konum* adres* hangi_yer*
 relate date tarih* hangi_gun*
 relate people kisi* seyirci* izleyici*
-relate maximum ust_sinir* en_fazla en_cok en_yuksek azami* maksimum*
+relate maximum asmamali* asamaz* gecmemeli* gecemez* ust_sinir* en_fazla en_cok en_yuksek azami* maksimum*
 relate minimum alt_sinir* en_az asgari* minimum*
 relate capacity kapasite* kontenjan* sigiyor* sigar* sigabili* agirlayabil*
 relate restrict sinir* kisit* limit*
@@ -752,3 +752,267 @@ relate skip zamani simdi gecici tam hic varsa gozukuyor kadardi oluyordu
 relate schedule ne_zaman ne_zamandi ne_zamana
 
 relate find duruyor* bulunur* bulabil* bulunuyor* bulur* bulacag* bulurum*
+
+# tr maps inflections and related expressions for a Turkish automatic question.
+# These do not create search terms, matches for code, or equivalence at write time.
+tr skip bir de da ya ve gibi ile icin ait ilgili dair kendi olan bunu biz benim bize sunu bunun
+tr skip bunlar* o bu daha acikcasi simdi peki vard* var yok zaten acaba gore diye yerine arasinda_mi
+tr skip uzerine hangi ne nedir neydi neymis neler neyi neye neden nasil* hangisi* kac kaciydi
+tr skip kacti kacta kaca kactan kacar neyle neyin nereye* nerde* nerede* neresi* kim kimdi kimde* kimler* kimin kime kimi kimden kadar zamani
+tr skip hangi_tur* ne_kadar* ne_ol ne_oldu* ne_olac* ne_olur* zaman birer sanirim adet tek_bir
+tr skip olanlar* oluy* oldu* olmali* olur* olsun* olacak* olmak olmasi* ediyorum
+tr skip lazim* gerek* yapalim yapacag* yapacakt* yapiyor*
+tr skip yaptik* yapmaliy* yapilir yapildi* uygulayacag* isteniyor* istiyorum*
+tr skip hatirlat* soyle* secmist* ayarlaya* giriyorum calisiyorum
+tr skip sagliyor* aliyor alir aliyorlar verilen verilir* veriyoruz verdig* vereceg*
+tr skip vermem* vermisti* koydu* koyuyor* koyalim* koyacag* birakacag* birakilir* tutuyor*
+tr skip duruyor* bulunuyor* goreceg* bulurum* edil* ediyor eder tekrar mi
+tr skip mu miyiz muyuz veya gosteriyor* gostereceg* belli_ol belli_old* belli_olu* belli_olac* ogren* edebil* aldig* dusen dusuyor*
+tr skip tutarinda hakkinda yapabil* yapmak etmeli* siz sen
+tr skip aklim* asama* diyelim normalde basina_gelen sey* geliyo* kullanma* yapar*
+tr initial varsayilan* baslangi* ilk_deger* on_tanimli* basinda
+tr first ilk birinci* en_erken
+tr second ikinci*
+tr third ucuncu*
+tr last son sonuncu* en_gec
+tr front on_yuz* on_kisim* on_taraf* onde ondeki
+tr back arka arkada arkadaki arka_yuz* gerideki arkasini
+tr north kuzey*
+tr south guney*
+tr east dogu doguya dogudaki dogusunda* dogunun
+tr west bati batidaki batida* batisi* batiya batinin
+tr left sol solda* solund*
+tr right sag sagda* sagind*
+tr extra ek ilave* fazladan
+tr main ana asil esas temel
+tr start basla baslamak baslar* baslama* basladi* baslana* baslarken basli* acilis* giris_saati
+tr end bitis* bittig* biten bitti* bitir* biter* bitiy* sona_er sona_erdi* sona_eren* sona_erer* sona_eriyor* sona_erecek* sona_erme* sonlan* kapanis*
+tr before once oncesi* evvel*
+tr after sonra sonrasi* ardindan*
+tr minimum en_az en_azindan en_kucuk en_dusuk en_kisa alt_sinir* asgari* minimum*
+tr maximum en_buyuk en_iri en_uzun en_cok en_fazla* ust_sinir* en_yuksek azami* maksimum* kapasite* kontenjan* sigar sigiy*
+tr maximum sigabi* asmamali* asamaz* gecemez*
+tr limit sinir* limit*
+tr each basina* her_bir her
+tr count sayisi* sayilari miktar* tane* adet* adedi*
+tr average ortalama* ortanca*
+tr total toplam* tumu*
+tr duration sure suresi* suredir* kac_zaman* suruyor* surdu* surer* dakik* saniye* saat* zaman_al zaman_ald* zaman_aliy* zaman_alir* zaman_alac* gun
+tr duration sureye* surenin suren* sureyi sureler*
+tr mass agirli* kilo kiloy* kilogram* kiloluk* gram* kg agir
+tr money masraf* ucret* fiyat* maliyet* lira* bedel* tl
+tr length boyu boyunu* boyunda* boylari* boy uzunlu* ne_uzun*
+tr unit cm mm km santim* kilometre* milimetre* metre*
+tr width genisli* eni eninde*
+tr height yuksekli*
+tr depth derinli*
+tr thickness kalinlik* kalinlig*
+tr spacing mesafe* aralik* aralig* arasinda* arasi arasina* aralarinda* uzaklig* uzaklik* bosluk*
+tr spacing boslug*
+tr times kez defa kere
+tr location yerini yeri yerinde yerleri* konum* mevki* nokta* yerlesim*
+tr visible gorun* beliri* beliren* gosteril* gorul*
+tr name isim isimler* ismi* adi adin* adiy* denir anilir* adlandir*
+tr choose secim* secile* tercih* seciy* secildi* kullanil* kullani* kullandig*
+tr check kontrol* denetle* denetim* incele*
+tr require zorunlu* gerekli*
+tr available mumkun* izin_ver* serbest* kullanabili*
+tr create olustur* uretiyor* uretil* yapili* yapilacak* yapimi*
+tr write yazdi*
+tr record kaydet* kayded* kaydi kaydini kaydina kaydinin kaydindan kaydinda kaydiyla not_al not_ald* not_aliy* not_alir* not_alac* not_alm* islenir*
+tr send gonder* yollar* yolla* iletil* iletiyor*
+tr hold muhafaza* sakla* sakliyo* tutma* tutul* tutil* depola*
+tr repeat tekrar* yeniden yineleme*
+tr end bitimi* sonunda*
+tr rate siklik* siklig* siklikla periyot* periyod*
+tr equal esit* ayni
+tr inspect bakar* bakil* bakiyor*
+tr color renk* reng* tonu tonunu tonda
+tr form sekil* sekli* bicim* bicimi* formu*
+tr material madde*
+tr label etiket* isaret*
+tr side taraf* yanda* yaninda*
+tr order sira* dizil*
+tr file dosya*
+tr people kisi* insan*
+tr cause gerekce* sebep* sebeb* nedeniy*
+tr use amac* amaciy* yarar* ise_yara*
+tr type turu turde turunu tipi tipinde cesit*
+tr action islem* surec* adim adimi* adimlar*
+tr task gorev gorevi gorevler* sorumluluk*
+tr warn bildirim* uyari* ikaz*
+tr remove silin* silme* kaldir* cikaril*
+tr stop birakm*
+tr add ekle* ilave_et ilave_ett* ilave_etm* ilave_edi* ilave_ede*
+tr near yakin*
+tr weekend haftason* hafta_sonu* hafta_sonlari*
+tr business hafta_ici*
+tr internal ic_alan* ic_mekan* ic_kisim*
+tr external dis_alan* dis_mekan* dis_kisim*
+tr large buyuk* iri genis
+tr small kucuk* ufak* minik*
+tr backup yedek*
+tr check dogrula*
+tr document belge belgeyi belgeler* belgesi* belgenin evrak* dokuman*
+tr prompt soru soruyu* sorular* soruya
+tr digit rakam* hane* basamak*
+tr message kisa_mesaj* sms
+tr visitor konuk* misafir* ziyaretci*
+tr part kisim* bolum* kismi*
+tr event etkinlik* organizasyon*
+tr container hazne* bolme*
+tr link baglanti* link*
+tr storage depo depolama* ambar*
+tr route yol yolu* yolda* guzergah* rota*
+tr cover kapak kapag* kapaklar*
+tr incoming ice_aktar* import girmek girmenin giris girisi* giriste* girisin* girise
+tr outgoing disa_aktar* export cikmak cikmanin cikis*
+tr target hedef* amacimiz*
+tr move tasima* tasiyo* tasidi* tasin* naklet* nakli*
+tr notes aciklama* izah*
+tr change degisiklik* degisim* degistir* degisil* degisen*
+tr await bekle* durakla*
+tr next sonraki* siradaki*
+tr empty bos bosken
+tr full dolu*
+tr submit basvur* talep* taleb*
+tr approve onay* izin_al izin_ald* izin_aliy* izin_alir* izin_alac* izin_alm*
+tr info bilgi bilgiyi bilgisi* bilgiler* veri veriler* verisi*
+tr skip varsa ve_ya yani yine hala karar_ver* hatirliyor* olmadan goruyorum
+tr skip istedig* hatirladig* bana gorebil* anlaya* taniya*
+tr skip koyayim tutmali* uyguluyo* giriyo* getireyim yazayim yapayim ayarlam* ayarlani*
+tr skip aliyoruz alirken alacag* alayim talimat* alarak aldik secilmis* cikan gider hic sadece tek en seklinde acisindan
+tr skip duzenliyor* hazirliyor* lazimdi bastan nasil_ol nasil_oldu* nasil_olur* nasil_olac* olacag* gosterir*
+tr skip orada buradaki boyle bazi iyice yapiyorduk tam nasilsa adina konusunda sekilde sayilir* olmasin bulabil* soruyo* gelmis* gelir* verilm* baktig* bakarsak ciktig*
+tr skip belli_et belli_ett* belli_etm* belli_edi* belli_ede* nereden hangi_bir* ekstra_olarak bugun elime dondu* dikkat_et dikkat_ett* dikkat_etm* dikkat_edi* dikkat_ede* oras*
+tr skip onceden_belir*
+tr skip nden ndan te ta dan den nin nun in un yi yu kac_tane*
+tr prerequisite icin_gerek* yapmadan* etmeden*
+tr after bittikten_sonra
+tr day gunler* gunde* gunu*
+tr daily gunluk*
+tr month ayda* aylik* ay_icin
+tr year yilda* yillik* senede*
+tr week hafta haftada* haftalik*
+tr initial bastan* ilk_basta
+tr profile profil* hesap*
+tr production uretim_ortam* canli_ortam* canlida
+tr staging hazirlik_ortam* deneme_ortam* test_ortam* prova_ortam* yayin_oncesi*
+tr platform masaustu* bilgisayar* pc
+tr mobile telefon* mobil mobilde mobilin mobilden mobildeki
+tr direction yone yonun* yonu* yonde* yon yonler* tarafa tarafina*
+tr closed kapali* kapanmis*
+tr open acik acikta*
+tr drop kesil* kesme*
+tr pieces parca parcalari*
+tr material malzem* ham_madde*
+tr mode kip* modu modda yontemi* nasil_bir*
+tr period donem* evre* asamada*
+tr cause neden* niye nicin neden_ol neden_oldu* neden_olur* neden_olac*
+tr relative yakininda* civari* cevresi*
+tr center merkez* orta ortada* ortasi*
+tr threshold esik* esig*
+tr byside yan_yana* bitisik* komsu* ardisik*
+tr side kenar* kiyi*
+tr heading baslik* baslig*
+tr true dogruluk* guvenilir*
+tr instance ornek* numune*
+tr word kelime* sozcuk* sozcug*
+tr variant alternatif*
+tr destination nereye_bag* hedefe*
+tr surface yuzey* zemin*
+tr northeast kuzeydogu*
+tr northwest kuzeybati*
+tr southeast guneydogu*
+tr southwest guneybati*
+tr state durum* halind*
+tr measurement olcu* olcum* boyut* ebat*
+tr speed hiz hizi* hizda* surat suratle*
+tr temperature sicakli* derece* isi isisi*
+tr initial ilk_hali* ilk_durum*
+tr order sirala* dizme* sirasi*
+tr delivery teslim* teslimat*
+tr pieces parca*
+tr printed basil* yazdir* basim*
+tr clean temizle* temizli*
+tr participant katilimci* katilan*
+tr property ozellik* nitelik*
+tr tool arac* alet* cihaz*
+tr condition sart* durumunda
+tr place icinde icindeki iceride* icerisi*
+tr method teknik* usul* yontem*
+tr instant anda o_an o_anda o_anin o_anki olunca*
+tr obligation gereksinim* mecbur* zorunda*
+tr convert donus* donme* cevril*
+tr pick belirle* sece* secme*
+tr label harf* isareti* sembol*
+tr travel ulas* gidiy* gitme* varis*
+tr amount deger degeri* degerin degerler* orani* duzey* seviye*
+tr scope bolge* mekan* alaninda*
+tr end bitme* sona*
+tr stop durma* vazgec* sonlandir* birakiyor* birakir* durdur*
+tr current su_an su_anda su_anki su_andaki guncel*
+tr plain normal kolay basit*
+tr rule kural*
+tr label belirti* ipucu* ipucunu
+tr state kosul* hali* hale sonuc*
+tr ask bildig* hesapla* merak*
+tr category kategori* cins* grup* tipinde*
+tr before oncelik* oncelikle
+tr organize duzenle* ayarlama* koyma* konul* konacag*
+tr identify ayirt* tanimla* anlama*
+tr produced yapilmis* yapilan* kullanilmis*
+tr visual goruntu* gorsel* resim resmin resmi* fotogra*
+tr skip yonelik* tarafindan getirmek* gecmem* anladig* hesaba*
+tr skip olarak arka_arkaya karar* belirlenen* yerlesti* karsilik* cinsten* bunlardan*
+tr count toplam_sayi*
+tr symbol simge* ikon*
+tr writing yazi* metin* metni*
+tr weekday gun_ici*
+tr setting ayar ayarlar* ayari*
+tr morning sabah*
+tr evening aksam*
+tr night gece geceleyin geceleri geceki
+tr top ust ustte ustteki usttekin* yukaridaki*
+tr bottom alt altta alttaki alttakin* asagidaki*
+tr thin ince
+tr thick kalin
+tr different farkli degisik
+tr temporary gecici*
+tr permanent kalici*
+tr role gorevli* sorumlu sorumlusu*
+tr active etkin aktif
+tr inactive etkisiz pasif hareketsiz* islem_yapmayan
+tr internal ic_sayfa* ic_bolum* ic_taraf*
+tr external dis_sayfa* dis_bolum* dis_taraf*
+tr reject geri_cevir* redded* ret red reddet*
+tr vote oy_ver* oy_kullan*
+tr speaking konusma* sohbet* diyalog*
+tr skip biraz biri birimiz* herkesi buraya oraya ise
+tr skip gelince gidince koymust* almist* yaptig* edelim gelsin*
+tr skip soruyorum demistik soylemist* misin musun
+
+# Direction and incompatible alternatives in a question
+tr child cocuk* cocug*
+tr adult yetiskin* eriskin*
+tr inside icini icte
+tr outside disinda disini dista
+tr ascent yukseld* yukselir* yukselince* yukselt* artiril*
+tr descent inince alcal* dusunce dusurul*
+tr departure gidis*
+tr return donuste* donus_sefer* donus_yol*
+tr load yukle*
+tr end bitecek* biteceg* sonu sonuna sonunu
+tr start baslay* baslasin* baslasa* devreye_gir* devreye_al devreye_ald* devreye_aliy* devreye_alir* devreye_alac* devreye_alm*
+tr stop devre_disi*
+
+# A later rule wins for a single word. Keep longer stems after shorter prefixes.
+tr skip belirlemist* koymal*
+tr maximum gecmemeli*
+tr limit kisit*
+tr write yazil* yaziy*
+tr stop kesili*
+tr part parcasi*
+tr variant secenek*
+tr pick kararlastir*
+tr organize yerlestir*

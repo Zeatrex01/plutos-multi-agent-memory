@@ -1,3 +1,4 @@
+mod forms;
 mod phrases;
 pub(crate) mod relations;
 use std::collections::{HashMap, HashSet};
@@ -37,6 +38,7 @@ pub struct Words {
     hints: Vec<Vec<&'static str>>,
     phrases: phrases::Phrases,
     relations: Vec<&'static str>,
+    turkish: Vec<&'static str>,
     /// Groups that only a search in code uses.
     kin: Vec<&'static str>,
     /// What a word of another language is called in code. The longest first entry that starts a
@@ -77,13 +79,25 @@ fn extra() -> String {
             .collect(),
     };
     files.sort();
-    files
+    let mut extra = String::new();
+    for mut text in files
         .iter()
         .take(8)
         .filter_map(|file| crate::graph::read_small(file, 200_000))
-        .map(|text| fold(&text))
-        .collect::<Vec<_>>()
-        .join("\n")
+    {
+        if text.is_ascii() {
+            text.make_ascii_lowercase();
+        } else {
+            text = fold(&text);
+        }
+        if extra.is_empty() {
+            extra = text;
+        } else {
+            extra.push('\n');
+            extra.push_str(&text);
+        }
+    }
+    extra
 }
 pub fn words() -> &'static Words {
     static WORDS: OnceLock<Words> = OnceLock::new();
@@ -97,6 +111,7 @@ pub fn words() -> &'static Words {
             hints: vec![],
             phrases: phrases::Phrases::default(),
             relations: vec![],
+            turkish: vec![],
             kin: vec![],
             mean: vec![],
             task: vec![],
@@ -121,6 +136,8 @@ pub fn words() -> &'static Words {
                 words.phrases.add(rest);
             } else if let Some(rest) = line.strip_prefix("relate ") {
                 words.relations.push(rest);
+            } else if let Some(rest) = line.strip_prefix("tr ") {
+                words.turkish.push(rest);
             } else if let Some(rest) = line.strip_prefix("specific ") {
                 words.specific.extend(rest.split_whitespace());
             } else if let Some(rest) = line.strip_prefix("task ") {
@@ -217,6 +234,14 @@ impl Term {
     /// usual prefix window (rapor + lar + ımız + ı). Keep this out of code
     /// search and duplicate detection. Require a four-letter stem.
     fn memory_weight(&self, token: &str, automatic: bool) -> f64 {
+        // A lexical match, plural or shared stem always agrees on the
+        // first three bytes. Only aliases can cross that boundary.
+        if self.word.as_bytes().get(..3) != token.as_bytes().get(..3)
+            && self.meant.is_empty()
+            && self.related.is_empty()
+        {
+            return 0.;
+        }
         if automatic && self.word == "production" && token == "prod" {
             return 1.0;
         }
@@ -565,7 +590,10 @@ impl Query {
                 .skip(1)
                 .find(|w| !matches!(**w, "adet" | "tane") && !vocabulary.stop.contains(*w))
             && !vocabulary.filler.contains(noun)
-            && !phrases::finite_verb(noun)
+            // A word before the predicate can be a noun even when its
+            // last syllable resembles a verb ending ("kaç defter satıldı").
+            && (!phrases::finite_verb(noun)
+                || parts.last().is_some_and(|last| last != noun && phrases::finite_verb(last)))
         {
             focus.push(*noun);
         }
@@ -735,7 +763,12 @@ impl Query {
     }
     /// Score only the excerpt the agent would actually see. A unit or a
     /// single common word is weak evidence, even on a strong FTS hit.
-    pub fn topic_score(&self, text: &str, focus: &[&str], prompt: &str) -> usize {
+    pub fn topic_score(
+        &self,
+        text: &str,
+        focus: &[&str],
+        prompt: &relations::Question<'_>,
+    ) -> usize {
         let vocabulary = words();
         let topic = |word: &str| {
             (word.chars().count() >= 3 || word.bytes().any(|b| b.is_ascii_digit()))
@@ -782,6 +815,7 @@ impl Query {
                         "format" | "typeface" | "kodlama" | "mobile"
                     )
                     || focus.contains(&term.word.as_str())
+                    || prompt.missing_object(&term.word, &folded)
                     || term.word.bytes().any(|b| b.is_ascii_digit())
                 {
                     return 0;
@@ -794,10 +828,10 @@ impl Query {
             // Expanded words may add weak overlap. Preserve the original
             // long-question rule when there was no phrase expansion.
             && (!self.aliases || missing <= seen.len() || seen.len() >= 4)
-            && self.measure.accepts(&folded)
-            && matches_request(prompt, &folded, missing)
-            && relations::compatible(prompt, &folded, missing)
             && (seen.len() >= 3 || (seen.len() == 2 && (adjacent || missing == 0)))
+            && self.measure.accepts(&folded)
+            && matches_request(prompt.input, &folded, missing)
+            && relations::compatible(prompt, &folded, missing)
         {
             // A unit can break a tie, but cannot qualify a record by itself.
             let unit = self
@@ -872,29 +906,38 @@ impl Query {
         clauses.dedup();
         clauses.join(if self.require_all { " AND " } else { " OR " })
     }
-    /// Indexes of the best rows. `rows` holds (title, body); `total` is the size of the whole
-    /// collection. Rows that share only a minor part of the query are left out.
-    pub fn best(&self, rows: &[(String, String)], total: usize, limit: usize) -> Vec<usize> {
-        let mut known: HashMap<String, Vec<f64>> = HashMap::new();
+    /// Rank folded (title, body) pairs. Titles count twice. Keep token
+    /// weights for one search only, borrowing keys from the folded input.
+    pub fn best<'a>(
+        &self,
+        rows: impl Iterator<Item = (&'a str, &'a str)>,
+        total: usize,
+        limit: usize,
+    ) -> Vec<usize> {
+        let vocabulary = &words().phrases;
+        let mut known = HashMap::new();
+        let mut weights = Vec::new();
         let mut found = vec![0usize; self.terms.len()];
-        let mut hits = vec![];
+        let mut hits = Vec::with_capacity(rows.size_hint().0);
         for (title, body) in rows {
             let mut strongest = vec![0f64; self.terms.len()];
             let mut amount = vec![0f64; self.terms.len()];
             let mut length = 0f64;
             for (part, boost) in [(title, 2.0), (body, 1.0)] {
-                for token in words().phrases.tokens(&fold(part), self.aliases) {
+                for token in vocabulary.tokens(part, self.aliases) {
                     length += 1.0;
-                    if !known.contains_key(token) {
-                        let weights = self
-                            .terms
-                            .iter()
-                            .map(|t| t.memory_weight(token, self.automatic))
-                            .collect();
-                        known.insert(token.to_string(), weights);
-                    }
-                    for (i, w) in known[token].iter().enumerate() {
-                        strongest[i] = strongest[i].max(*w);
+                    let range = known.entry(token).or_insert_with(|| {
+                        let start = weights.len();
+                        for (i, t) in self.terms.iter().enumerate() {
+                            let w = t.memory_weight(token, self.automatic);
+                            if w > 0.0 {
+                                weights.push((i, w));
+                            }
+                        }
+                        start..weights.len()
+                    });
+                    for &(i, w) in &weights[range.clone()] {
+                        strongest[i] = strongest[i].max(w);
                         amount[i] += w * boost;
                     }
                 }

@@ -7,6 +7,74 @@ and Python 3 or Node.js.
 Program: Plutos 1.1.0. Unless a section says otherwise, the machine is a small Linux cloud machine: 4 cores
 of an Intel Xeon at 2.1 GHz, 15 GB of memory. Date: 23 December 2026.
 
+## Turkish automatic recall in 1.2.7
+
+The Turkish vocabulary lets the hook check who did what and which value a question asks for.
+For example, a closing time alone cannot establish the opening time of the same gate.
+The hook shows an excerpt of the saved record. See the
+[usage example](../lite/README.md#turkish-automatic-hints) and
+[executable tests](../lite/tests/current.rs).
+
+On 28 December 2026 we compared the official Linux x64 1.2.6 executable with the release
+build of 1.2.7. Each used its matching `words-tr.txt` for Turkish sections. English sections
+used the built-in words. In each synthetic project a question has a designated record.
+A control asks about something the project does not establish.
+
+These ten sets were available during development. They can check behavior on known cases.
+They cannot estimate how much a new user's results will improve. The table covers only the Turkish
+sections of those files.
+
+| Public sets | Questions | Correct first, 1.2.6 → 1.2.7 | Controls | Hints on controls, 1.2.6 → 1.2.7 |
+|---|---:|---:|---:|---:|
+| [Projects](evidence/projects.txt) | 96 | 23 → 37 | 64 | 11 → 0 |
+| [Fieldwork](evidence/fieldwork.txt) | 96 | 26 → 33 | 64 | 7 → 0 |
+| Other eight files listed below | 646 | 335 → 365 | 433 | 33 → 0 |
+| All ten | 838 | 384 → 435 | 561 | 51 → 0 |
+
+Across those 60 projects, exact lists rose from 382 to 435. Wrong first records fell from
+four to zero, and lists with extra suggestions fell from three to zero. The new build still
+missed 403 questions. The English sections had the same outcomes in both versions, with
+262 correct first results on 628 questions and 44 false hints on 424 controls.
+
+The hook can be more selective on long passages. In a separate source retrieval check on
+[TQuAD](https://github.com/TQuad/turkish-nlp-qa-dataset) and the Turkish split of
+[XQuAD](https://github.com/google-deepmind/xquad), we indexed overlapping excerpts of at most
+156 characters without the questions. Of 2,082 questions, the first excerpt showed the
+labelled answer in 514 cases before and 475 after. The first excerpt came from a different
+source paragraph in 141 cases before and 131 after. Those are article questions with
+incomplete labels for alternative sources. They are separate from the project tests.
+
+### Hook time on two public sets
+
+We paired three passes over each question and control in the English and Turkish sections
+of the two files on one AMD EPYC 9V74 Linux x64 CPU. Each version used a separate, already
+built index. Each measurement includes a new CLI process. The order was shuffled and the
+versions alternated. The values are milliseconds, including startup.
+
+| Set | Pairs | Median, 1.2.6 → 1.2.7 | p95, 1.2.6 → 1.2.7 |
+|---|---:|---:|---:|
+| Projects | 960 | 3.210 → 3.055 | 6.364 → 6.193 |
+| Fieldwork | 960 | 2.741 → 2.692 | 5.717 → 5.686 |
+
+These times are specific to this host, process launch and data. Larger indexes and other
+operating systems can behave differently.
+
+### Repeat the project comparison
+
+Only Python 3 and the two [release packages](https://github.com/Zeatrex01/plutos-multi-agent-memory/releases)
+with their language files are required. Replace `OLD`, `NEW`, `OLD_TR` and `NEW_TR` with
+their respective paths. Run the following from the repository root in a POSIX shell.
+Sum `first`, `questions`, `false_hints` and `controls` across sections beginning with
+`Turkish`. Repeating a prompt for timing contributes only once to the question counts.
+
+```sh
+for suite in projects fieldwork everyday workplaces variants novel target-new holdout transfer-final independent
+do
+    python3 docs/evidence/questions.py NEW --words NEW_TR --before OLD --before-words OLD_TR \
+        --cases "docs/evidence/$suite.txt" --repeat 3
+done
+```
+
 ## Automatic recall in 1.2.6
 
 Asking “How heavy is the amber crate?” can now bring back “The amber crate weighs 32 grams.”

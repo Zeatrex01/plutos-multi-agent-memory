@@ -1,23 +1,36 @@
 //! Optional vocabulary for automatic questions. Keep the index literal. Fold
 //! a spelling or a two-word expression only while reading matching questions
 //! and excerpts, never when comparing two stored decisions.
+use super::forms::{self, Form};
 use std::collections::HashMap;
+
+struct Index {
+    lines: &'static [&'static str],
+    names: &'static [&'static str],
+    buckets: [&'static [[u16; 5]]; 256],
+}
+
+impl Index {
+    fn forms(&self, key: usize) -> impl Iterator<Item = Form<'static>> {
+        self.buckets[key].iter().map(|ranges| {
+            let [line, name_len, start, first_end, end] = ranges.map(usize::from);
+            let text = self.lines[line];
+            Form {
+                name: &text[..name_len],
+                first: &text[start..first_end],
+                second: (end > first_end).then(|| &text[first_end + 1..end]),
+            }
+        })
+    }
+}
+
+include!(concat!(env!("OUT_DIR"), "/relations.rs"));
 
 #[derive(Default)]
 pub(super) struct Phrases {
-    // A short bucket avoids walking the whole dictionary per word.
-    by_start: HashMap<&'static [u8], Vec<Form>>,
+    index: Option<&'static Index>,
+    by_start: HashMap<usize, Vec<Form<'static>>>,
     variants: HashMap<&'static str, Vec<&'static str>>,
-}
-
-struct Form {
-    name: &'static str,
-    first: &'static str,
-    second: Option<&'static str>,
-}
-
-fn bucket(s: &str) -> &[u8] {
-    &s.as_bytes()[..s.len().min(3)]
 }
 
 fn matches(word: &str, form: &str) -> bool {
@@ -31,41 +44,53 @@ fn matches(word: &str, form: &str) -> bool {
 }
 
 impl Phrases {
+    pub(super) fn relations(lines: &[&'static str]) -> Self {
+        // A missing, edited or extra vocabulary must work exactly as supplied.
+        // Select a preset only when every rule matches, including its order.
+        if let Some(index) = [&BUILTIN, &COMBINED, &TURKISH]
+            .into_iter()
+            .find(|i| i.lines == lines)
+        {
+            return Self {
+                index: Some(index),
+                ..Self::default()
+            };
+        }
+        let mut map = Self::default();
+        for line in lines {
+            map.insert(line, false);
+        }
+        map
+    }
+
     pub(super) fn add(&mut self, line: &'static str) {
         self.insert(line, true);
     }
-    pub(super) fn insert(&mut self, line: &'static str, alternatives: bool) {
-        let mut parts = line.split_whitespace();
-        let Some(name) = parts.next() else { return };
-        let valid = |s: &str| !s.is_empty() && s.chars().all(char::is_alphabetic);
-        if !valid(name) {
-            return;
-        }
-        for raw in std::iter::once(name).chain(parts) {
-            let (first, second) = raw
-                .split_once('_')
-                .map_or((raw, None), |(a, b)| (a, Some(b)));
-            if ![Some(first), second].into_iter().flatten().all(|part| {
-                part.strip_suffix('*')
-                    .map_or_else(|| valid(part), |s| s.chars().count() >= 3 && valid(s))
-            }) {
-                continue;
-            }
-            let start = bucket(first.trim_end_matches('*'));
-            self.by_start.entry(start).or_default().push(Form {
-                name,
-                first,
-                second,
-            });
-            let variants = self.variants.entry(name).or_default();
+    fn insert(&mut self, line: &'static str, alternatives: bool) {
+        for (raw, form) in forms::parse(line) {
+            let variants = self.variants.entry(form.name).or_default();
+            self.by_start
+                .entry(forms::bucket(form.first))
+                .or_default()
+                .push(form);
             if alternatives {
                 variants.push(raw);
             }
         }
     }
-
+    fn candidates(&self, first: &str) -> impl Iterator<Item = Form<'static>> {
+        let key = forms::bucket(first);
+        let runtime = self.by_start.get(&key).into_iter().flatten().copied();
+        self.index
+            .into_iter()
+            .flat_map(move |i| i.forms(key))
+            .chain(runtime)
+    }
     pub(super) fn contains(&self, name: &str) -> bool {
-        self.variants.contains_key(name)
+        match self.index {
+            Some(index) => index.names.binary_search(&name).is_ok(),
+            None => self.variants.contains_key(name),
+        }
     }
 
     pub(super) fn alternatives(&self, name: &str, parts: &mut Vec<String>) {
@@ -122,8 +147,8 @@ impl Phrases {
         std::iter::from_fn(move || {
             let first = words.next()?;
             let mut result = first;
-            if normalize && let Some(forms) = self.by_start.get(bucket(first)) {
-                for form in forms {
+            if normalize {
+                for form in self.candidates(first) {
                     if !matches(first, form.first) {
                         continue;
                     }
@@ -377,6 +402,18 @@ impl Measure {
 
     pub(super) fn accepts(self, text: &str) -> bool {
         let has = |list: &[&str]| super::tokens(text).any(|w| list.contains(&w));
+        // Keep Turkish case endings attached to a known unit. In a
+        // speed, "saniyede" is the denominator, not an elapsed period.
+        let inflected = |word: &str, bases: &[&str]| {
+            let unit = word.trim_start_matches(|c: char| c.is_ascii_digit());
+            !super::words().turkish.is_empty()
+                && unit != "saniyede"
+                && bases.iter().any(|base| {
+                    unit.strip_prefix(base)
+                        .is_some_and(|s| noun_ending(s) || matches!(s, "lik" | "luk"))
+                })
+        };
+
         let recurring = || {
             has(&[
                 "every",
@@ -427,6 +464,9 @@ impl Measure {
                     matches!(
                         word.trim_start_matches(|c: char| c.is_ascii_digit()),
                         "metre" | "metres" | "meter" | "meters" | "m" | "cm" | "km"
+                    ) || inflected(
+                        word,
+                        &["metre", "santimetre", "santim", "milimetre", "kilometre"],
                     )
                 });
                 let rate = has(&["saniyede", "saatte"])
@@ -449,7 +489,8 @@ impl Measure {
                         | "sec"
                         | "secs"
                         | "sn"
-                ) || (w.len() > unit.len() && unit == "s")
+                ) || inflected(unit, &["saniye"])
+                    || (w.len() > unit.len() && unit == "s")
             }),
             Self::Duration { elapsed } => {
                 // The interval between runs is not the time one run takes.
@@ -488,7 +529,8 @@ impl Measure {
                             | "dakikadir"
                             | "dakikalik"
                             | "dakikada"
-                    ) || (w.len() > unit.len() && matches!(unit, "s" | "h" | "d" | "sn" | "dk"))
+                    ) || inflected(unit, &["saniye", "dakika", "saat", "gun"])
+                        || (w.len() > unit.len() && matches!(unit, "s" | "h" | "d" | "sn" | "dk"))
                 })
             }
             Self::Currency => {
@@ -497,7 +539,7 @@ impl Measure {
                         matches!(
                             w.trim_start_matches(|c: char| c.is_ascii_digit()),
                             "lira" | "liradir" | "tl" | "try"
-                        )
+                        ) || inflected(w, &["lira"])
                     })
             }
             Self::Frames => has(&["fps", "kare", "frames"]) || text.contains("kare hiz"),
@@ -726,4 +768,59 @@ pub(super) fn subject<'a>(parts: &[&'a str]) -> Vec<&'a str> {
         }
     }
     Vec::new()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn turkish_spellings_survive_parsing_and_prefix_conflicts() {
+        let mut custom = Phrases::default();
+        for line in TURKISH.lines {
+            assert_eq!(
+                forms::parse(line).count(),
+                line.split_whitespace().count(),
+                "{line}"
+            );
+            custom.insert(line, false);
+        }
+        let input =
+            super::super::fold("En az bir not alıyor izin aldı kısıtlı kişi seçenek geçmemeli");
+        for rules in [Phrases::relations(TURKISH.lines), custom] {
+            assert_eq!(
+                rules.tokens(&input, true).collect::<Vec<_>>(),
+                [
+                    "minimum", "skip", "record", "approve", "limit", "people", "variant", "maximum"
+                ]
+            );
+        }
+    }
+
+    #[test]
+    fn preset_and_custom_rules_match_in_the_same_order() {
+        for index in [&BUILTIN, &COMBINED, &TURKISH] {
+            let preset = Phrases::relations(index.lines);
+            assert!(preset.index.is_some());
+            let mut custom = Phrases::default();
+            for line in index.lines {
+                custom.insert(line, false);
+            }
+            for name in index.names {
+                assert!(custom.contains(name) && preset.contains(name));
+            }
+            for key in 0..index.buckets.len() {
+                assert_eq!(
+                    custom.by_start.get(&key).map_or(&[][..], Vec::as_slice),
+                    index.forms(key).collect::<Vec<_>>()
+                );
+            }
+        }
+        let mut rules = TURKISH.lines.to_vec();
+        rules.push("shade renk*");
+        let changed = Phrases::relations(&rules);
+        assert!(changed.index.is_none());
+        assert_eq!(changed.tokens("renkli", true).next(), Some("shade"));
+        assert_eq!(changed.tokens("renk2", true).next(), Some("renk2"));
+    }
 }

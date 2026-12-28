@@ -1,6 +1,6 @@
 use crate::graph::{self, Graph, Result};
 use crate::memory::Prompt;
-use crate::rank::Query;
+use crate::rank::{Query, relations::Question};
 use serde_json::{Value, json};
 use std::{
     collections::BTreeSet,
@@ -399,15 +399,15 @@ fn question(q: &str) -> bool {
             )
         })
 }
-fn filter_hints(hints: &mut Vec<Value>, folded: &str, query: &Query, focus: &[&str]) {
-    let resume = resume_requested(folded);
+fn filter_hints(hints: &mut Vec<Value>, request: &Question<'_>, query: &Query, focus: &[&str]) {
+    let resume = resume_requested(request.input);
     let scores: Vec<_> = hints
         .iter()
         .map(|r| {
             if r["kind"] == "warning" || (resume && r["kind"] == "session") {
                 None
             } else {
-                Some(query.topic_score(r["text"].as_str().unwrap_or(""), focus, folded))
+                Some(query.topic_score(r["text"].as_str().unwrap_or(""), focus, request))
             }
         })
         .collect();
@@ -622,11 +622,12 @@ pub fn hook(event: &Value) -> Result<Option<Value>> {
     if let Some((query, focus)) = &question
         && let Some(hints) = data["memoryHints"].as_array_mut()
     {
-        filter_hints(hints, &folded, query, focus);
+        let request = Question::new(&folded);
+        filter_hints(hints, &request, query, focus);
         if hints.is_empty()
             && query.numbers.is_none()
             && !query.is_empty()
-            && let Ok(Some(record)) = memory.related(&folded, query)
+            && let Ok(Some(record)) = memory.related(&request, query)
         {
             hints.push(hint(record));
         }

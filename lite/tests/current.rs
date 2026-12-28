@@ -2228,3 +2228,517 @@ fn relation_an_operation_and_location_do_not_supply_a_missing_object() {
         expect_record(&p, q, w, false)
     }
 }
+
+#[test]
+fn tr_connect_inflected_actions_and_measurements() {
+    let p = Project::new("tr-actions");
+    let coat = "Mercan perdelerin kuruması için 28 dakika beklenir.";
+    let line = "Vitrindeki düğmeler arasında 18 milimetre boşluk bırakılır.";
+    let size = "Yedek perçinlerin uzunluğu 23 milimetredir.";
+    let box_limit = "Her çekmeceye en fazla altı mercek yerleştirilir.";
+    for fact in [coat, line, size, box_limit] {
+        p.run("", &["remember", fact]);
+    }
+    for (q, want) in [
+        (
+            "Mercan perdeleri yıkadım. Bunların kuruması ne kadar sürüyor?",
+            coat,
+        ),
+        (
+            "Vitrinin düğmelerinin aralığını kaç milimetre ayarlayayım?",
+            line,
+        ),
+        ("Yedek perçinin boyu kaç mm?", size),
+        (
+            "Çekmece başına düşen mercek sayısının üst sınırı neydi?",
+            box_limit,
+        ),
+        ("Yedek perçin kaç milimetre kalınlığında?", ""),
+        ("Çekmecelere en fazla kaç ayna koyabiliyoruz?", ""),
+        ("Mercan perdeleri yıkamak kaç dakika sürüyor?", ""),
+    ] {
+        expect_record(&p, q, want, true);
+    }
+}
+
+#[test]
+fn tr_opposites_actions_and_counted_subjects_stay_distinct() {
+    let p = Project::new("tr-property");
+    let north = "Kuzey geçidinde yedi heykel sergileniyor.";
+    let count = "Her heykelin önünde üç çelenk bulunur.";
+    let old = "İlk baskıda çevirmenin adı kapakta yazılır.";
+    let text = "Arka kapaktaki çizimlerin çevresi laciverttir.";
+    for fact in [north, count, old, text] {
+        p.run("", &["remember", fact]);
+    }
+    for (q, want) in [
+        ("Kuzey geçidinde kaç heykel var?", north),
+        ("Heykel başına kaç çelenk düşüyor?", count),
+        ("Güney geçidinde kaç heykel sergileniyor?", ""),
+        ("Her çelengin önünde kaç heykel bulunur?", ""),
+        ("İkinci baskıda çevirmenin adı nerede yazıyor?", ""),
+        ("Ön kapaktaki çizimlerin çevresi hangi renk?", ""),
+        ("Kuzey geçidindeki heykelleri kim sergiliyor?", ""),
+        ("Arka kapaktaki çizimleri hangi kalemle yaptık?", ""),
+    ] {
+        expect_record(&p, q, want, true);
+    }
+}
+
+#[test]
+fn tr_opposed_directions_spacing_and_rates() {
+    let p = Project::new("tr-directives");
+    let gate = "Atlas güneybatı kapısının rengi yeşil.";
+    let shelf = "Atlas raf aralığı 35 cm.";
+    let stock = "Atlas deposunda toplam 12 etiket var.";
+    let label = "Ufuk ön yüz rengi mavi, arka yüz rengi gri.";
+    let package = "Etiket kutularımızda her pakete dört kupon eklenir.";
+    for fact in [gate, shelf, stock, label, package] {
+        p.run("", &["remember", fact]);
+    }
+    for (q, want) in [
+        ("Atlas kuzeydoğu kapısının rengi ne?", ""),
+        ("Atlas güneybatı kapısı ne renk?", gate),
+        ("Atlas raf genişliği kaç cm?", ""),
+        ("Atlas rafları arasındaki mesafe kaç santim?", shelf),
+        ("Atlas deposunda paket başına kaç etiket var?", ""),
+        ("Ufuk ön yüz rengi ne?", label),
+        (
+            "Etiket kutularında paket başına kaç kupon düşüyor?",
+            package,
+        ),
+    ] {
+        expect_record(&p, q, want, true);
+    }
+}
+
+#[test]
+fn tr_opposite_traits_and_quantity_scope() {
+    let p = Project::new("tr-traits");
+    let price = "Kuzey pazarında tuzlu böreklerin fiyatı 65 lira.";
+    let crate_color = "Batı ambarında kapalı kasaların rengi bordo.";
+    let cart_weight = "Akçay geçidinde boş vagonların ağırlığı 860 kilogram.";
+    let count = "Gümüş iskelesinde her tekneye altı halat bağlanır.";
+    let wool = "Atölyede desensiz kumaşın eni 94 santimetre.";
+    for fact in [price, crate_color, cart_weight, count, wool] {
+        p.run("", &["remember", fact]);
+    }
+    for (question, want) in [
+        ("Kuzey pazarında tuzlu böreklerin fiyatı kaç lira?", price),
+        ("Kuzey pazarında tuzsuz böreklerin fiyatı kaç lira?", ""),
+        ("Batı ambarında kapalı kasaların rengi nedir?", crate_color),
+        ("Batı ambarında açık kasaların rengi nedir?", ""),
+        (
+            "Akçay geçidinde boş vagonların ağırlığı kaç kilo?",
+            cart_weight,
+        ),
+        ("Akçay geçidinde dolu vagonların ağırlığı kaç kilo?", ""),
+        ("Gümüş iskelesinde tekne başına kaç halat var?", count),
+        ("Gümüş iskelesinde toplam kaç halat var?", ""),
+        ("Gümüş iskelesinde kaç tekne var?", ""),
+        ("Atölyede desenli kumaşın eni kaç santim?", ""),
+    ] {
+        expect_record(&p, question, want, true);
+    }
+}
+
+#[test]
+fn tr_counted_noun_and_missing_attribute_need_a_witness() {
+    let p = Project::new("tr-counted-noun");
+    let record = "Çınar iskelesinde tekneye altı paket yüklenir.";
+    let code = "Kırmızı tepsideki ürünler kodlarına göre sıralanır.";
+    for fact in [record, code] {
+        p.run("", &["remember", fact]);
+    }
+    for (question, want) in [
+        ("Çınar iskelesinde tekneye kaç paket yüklenir?", record),
+        ("Çınar iskelesinde tekneye kaç hoparlör yüklenir?", ""),
+        ("Çınar iskelesinde tekneye kaç defter yüklenir?", ""),
+        (
+            "Kırmızı tepsideki ürünlere ne tür adlarla kod veriyoruz?",
+            "",
+        ),
+    ] {
+        expect_record(&p, question, want, true);
+    }
+}
+
+#[test]
+fn tr_written_numbers_and_calendar_answers_stay_separate() {
+    let p = Project::new("tr-calendar-and-counts");
+    let hour = "Dokuma atölyesinin akşam oturumu saat beşte başlıyor.";
+    let month = "Dokuma atölyesinin yeni sınıfları eylülde açılıyor.";
+    let time = "Boyalı ipler bir gün dinlendiriliyor.";
+    let count = "Açık rafların her bölümüne ikişer makara yerleştiriliyor.";
+    for fact in [hour, month, time, count] {
+        p.run("", &["remember", fact]);
+    }
+    for (q, want) in [
+        ("Dokuma atölyesinin akşam oturumu kaçta başlar?", hour),
+        ("Dokuma atölyesinin sabah oturumu kaçta başlıyor?", ""),
+        (
+            "Dokuma atölyesinin yeni sınıfları hangi ay açılıyor?",
+            month,
+        ),
+        ("Boyalı ipleri kaç gün dinlendiriyoruz?", time),
+        ("Boyalı ipler kaç tane?", ""),
+        (
+            "Açık rafların her bölümüne kaçar makara yerleştiriliyor?",
+            count,
+        ),
+        (
+            "Kapalı rafların her bölümüne kaçar makara yerleştiriliyor?",
+            "",
+        ),
+    ] {
+        expect_record(&p, q, want, true);
+    }
+}
+
+#[test]
+fn tr_a_close_description_cannot_stand_in_for_an_answer() {
+    let p = Project::new("tr-missing-answer");
+    let gap = "Geçici rayların arası 45 cm.";
+    let work = "Bakım ekibi çalışmayan pompaları işaretliyor.";
+    let one = "Depo nöbetçileri çıkışta bir anahtar teslim eder.";
+    let position = "Ahşap eşiğin altı vernikli.";
+    for fact in [gap, work, one, position] {
+        p.run("", &["remember", fact]);
+    }
+    for (q, want) in [
+        ("Geçici rayların arası kaç santimetre?", gap),
+        ("Geçici rayların arası kaç milimetre?", gap),
+        ("Geçici rayların arası kaç mililitre?", ""),
+        ("Kalıcı rayların arası kaç cm?", ""),
+        ("Çalışmayan pompaları kim işaretliyor?", work),
+        ("Çalışan pompaları kim işaretliyor?", ""),
+        ("Depo nöbetçileri çıkışta kaç anahtar teslim eder?", one),
+        ("Depo nöbetçileri çıkışta kaç koli teslim eder?", ""),
+        ("Ahşap eşikte kaç çivi var?", ""),
+    ] {
+        expect_record(&p, q, want, true);
+    }
+}
+
+#[test]
+fn tr_keep_negation_and_transfer_direction_before_expanding_a_question() {
+    let p = Project::new("tr-action-qualifiers");
+    let returns = "Lale mağazasında pazartesi günleri iadeleri almıyoruz.";
+    let import = "Müşteri şablonunu içe aktarırken alanları virgülle ayırıyoruz.";
+    let photos = "Kursun ilk haftasında fotoğraf çekilmedi.";
+    for fact in [returns, import, photos] {
+        p.run("", &["remember", fact]);
+    }
+    for (q, want) in [
+        ("Lale mağazasında hangi gün iadeleri almıyoruz?", returns),
+        ("Lale mağazasında hangi gün iadeleri alıyoruz?", ""),
+        (
+            "Müşteri şablonunu içe aktarırken alanları neyle ayırıyoruz?",
+            import,
+        ),
+        (
+            "Müşteri şablonunu dışa aktarırken alanları neyle ayırıyoruz?",
+            "",
+        ),
+        ("Kursun hangi haftasında fotoğraf çekilmedi?", photos),
+        ("Kursun hangi haftasında fotoğraf çekildi?", ""),
+    ] {
+        expect_record(&p, q, want, true);
+    }
+}
+
+#[test]
+fn tr_opposite_affixes_are_checked_before_synonyms() {
+    let p = Project::new("tr-affixes");
+    let bus = "Ücretli servislerde her yolcuya en fazla iki valiz ayrılır.";
+    let entry = "Atölyeye gelen kargolar mavi etiketle işaretlenir.";
+    let seal = "Mühürlenmiş zarfın üst kenarı 12 santimetredir.";
+    for fact in [bus, entry, seal] {
+        p.run("", &["remember", fact]);
+    }
+    for (q, want) in [
+        (
+            "Ücretli servislerde her yolcuya en fazla kaç valiz ayrılır?",
+            bus,
+        ),
+        (
+            "Ücretsiz servislerde her yolcuya en fazla kaç valiz ayrılır?",
+            "",
+        ),
+        (
+            "Atölyeye gelen kargolar hangi renk etiketle işaretlenir?",
+            entry,
+        ),
+        (
+            "Atölyeden giden kargolar hangi renk etiketle işaretlenir?",
+            "",
+        ),
+        ("Mühürlenmiş zarfın üst kenarı kaç santimetre?", seal),
+        ("Mühürlenmemiş zarfın üst kenarı kaç santimetre?", ""),
+    ] {
+        expect_record(&p, q, want, true);
+    }
+}
+
+#[test]
+fn tr_one_attribute_cannot_identify_both_the_topic_and_the_answer() {
+    let p = Project::new("tr-attribute-roles");
+    let record = "Mavi şeritteki bisikletler için her sırada 4 park yeri var.";
+    let complete = "Sarı şeritteki bisikletler için turuncu park işareti var.";
+    for fact in [record, complete] {
+        p.run("", &["remember", fact]);
+    }
+    for (q, want) in [
+        (
+            "Mavi şeritteki bisikletler için her sırada kaç park yeri var?",
+            record,
+        ),
+        (
+            "Mavi şeritteki bisikletler için hangi renk park işareti var?",
+            "",
+        ),
+        (
+            "Sarı şeritteki bisikletler için hangi renk park işareti var?",
+            complete,
+        ),
+    ] {
+        expect_record(&p, q, want, true);
+    }
+}
+
+#[test]
+fn tr_an_event_and_its_aftermath_are_different_questions() {
+    let p = Project::new("tr-event-order");
+    let record = "Dağıtım ekibi boş sandıkları depodan iskeleye götürüyor.";
+    let next = "Dolum bittikten sonra bidonlar hangara taşınıyor.";
+    for fact in [record, next] {
+        p.run("", &["remember", fact]);
+    }
+    for (q, want) in [
+        (
+            "Dağıtım ekibi boş sandıkları depodan nereye götürüyor?",
+            record,
+        ),
+        (
+            "Dağıtım ekibi boş sandıkları iskeleye götürdükten sonra nereye bırakıyor?",
+            "",
+        ),
+        ("Dolum bittikten sonra bidonlar nereye taşınıyor?", next),
+    ] {
+        expect_record(&p, q, want, true);
+    }
+}
+
+#[test]
+fn tr_keeps_the_direction_of_a_named_route() {
+    let p = Project::new("tr-return-trip");
+    let outward = "Mersin'den Ankara'ya trenin kalkış saati 08:30.";
+    let back = "Ankara'dan Mersin'e trenin kalkış saati 12:15.";
+    let question = "Mersin'den Ankara'ya trenin kalkış saati kaçtı?";
+    p.run("", &["remember", back]);
+    expect_record(&p, question, "", true);
+    p.run("", &["remember", outward]);
+    expect_record(&p, question, outward, true);
+    expect_record(
+        &p,
+        "Ankara’dan Mersin’e trenin kalkış saati kaçtı?",
+        back,
+        true,
+    );
+    expect_record(
+        &p,
+        "Mersin'den Konya'ya trenin kalkış saati kaçtı?",
+        "",
+        true,
+    );
+}
+
+#[test]
+fn tr_a_unit_can_modify_the_object_of_an_action() {
+    let p = Project::new("tr-requested-evidence");
+    let price = "Yuva girişinde 8 liralık bilet kesilecek.";
+    let level = "Haznede su seviyesi 32 santime düşünce dolum başlıyor.";
+    let person = "Sahne direğinin montaj yüksekliğini Derya'nın önerisiyle 85 santime indirdik.";
+    for fact in [price, level, person] {
+        p.run("", &["remember", fact]);
+    }
+    for (q, want) in [
+        ("Yuva girişinde kaç liralık bilet kesilecek?", price),
+        ("Yuva girişinde kaç liralık fatura kesilecek?", ""),
+        (
+            "Haznede su seviyesi hangi yüksekliğe inince dolum başlıyor?",
+            level,
+        ),
+        (
+            "Haznede su seviyesi hangi yüksekliğe çıkınca dolum bitiyor?",
+            "",
+        ),
+        (
+            "Sahne direğinin montaj yüksekliğini düşürmeyi kim önerdi?",
+            person,
+        ),
+        ("Sahne direğinin montaj yüksekliği kaç santim?", person),
+        (
+            "Sahne direğinin montaj yüksekliğini düşürmeyi hangi gün önerdi?",
+            "",
+        ),
+    ] {
+        expect_record(&p, q, want, true);
+    }
+}
+
+#[test]
+fn tr_participants_can_be_expressed_from_either_point_of_view() {
+    let p = Project::new("tr-transaction");
+    let note = "Pelin turnike kartını Arda'ya teslim etti.";
+    let fee = "Kıyı hattı için ayrıca ödeme almıyoruz.";
+    for fact in [note, fee] {
+        p.run("", &["remember", fact]);
+    }
+    for (q, want) in [
+        ("Pelin turnike kartını kime teslim etti?", note),
+        ("Arda turnike kartını kime teslim etti?", ""),
+        ("Arda turnike kartını kimden aldı?", note),
+        ("Kıyı hattı için ayrıca ödeme alıyor muyuz?", fee),
+    ] {
+        expect_record(&p, q, want, true);
+    }
+}
+#[test]
+fn tr_an_accusative_name_identifies_the_object_in_both_word_orders() {
+    let p = Project::new("tr-accusative");
+    let note = "Gamze, Sercan'ı çalışma salonunda saat 15:40'ta aradı.";
+    let reverse = "Sercan, Gamze'yi çalışma salonunda saat 11:25'te aradı.";
+    p.run("", &["remember", note]);
+    expect_record(
+        &p,
+        "Sercan, Gamze'yi çalışma salonunda saat kaçta aradı?",
+        "",
+        true,
+    );
+    p.run("", &["remember", "--new", reverse]);
+    for (question, answer) in [
+        (
+            "Sercan, Gamze’yi çalışma salonunda saat kaçta aradı?",
+            reverse,
+        ),
+        ("Sercan'ı çalışma salonunda Gamze saat kaçta aradı?", note),
+        ("Gamze, Sercan’ı çalışma salonunda saat kaçta aradı?", note),
+    ] {
+        expect_record(&p, question, answer, true);
+    }
+}
+
+#[test]
+fn tr_time_and_place_do_not_reverse_an_action() {
+    let p = Project::new("tr-operations");
+    let start = "Liman ekibi hafta içi vinç kapısını saat 07:35'te açıyor.";
+    let end = "Liman ekibi hafta içi vinç kapısını saat 18:20'de kapatıyor.";
+    p.run("", &["remember", end]);
+    let a = "Liman ekibi hafta içi vinç kapısını saat kaçta açıyor?";
+    expect_record(&p, a, "", true);
+    p.run("", &["remember", "--new", start]);
+    expect_record(&p, a, start, true);
+    expect_record(
+        &p,
+        "Liman ekibi hafta içi vinç kapısını saat kaçta kapatıyor?",
+        end,
+        true,
+    );
+}
+
+#[test]
+fn tr_who_received_a_named_permission() {
+    let p = Project::new("tr-permission");
+    let delegated = "Muhasebe portalında iade talebi açma yetkisini Sibel'e verdik.";
+    p.run("", &["remember", delegated]);
+    for (q, want) in [
+        (
+            "Muhasebe portalında iade talebi açma yetkisi kime verildi?",
+            delegated,
+        ),
+        (
+            "Muhasebe portalında iade talebi açma yetkisi kimden alındı?",
+            "",
+        ),
+        (
+            "Muhasebe portalında iade talebi açma yetkisi hangi gün verildi?",
+            "",
+        ),
+    ] {
+        expect_record(&p, q, want, true);
+    }
+}
+#[test]
+fn tr_an_inflected_price_still_has_a_unit() {
+    let p = Project::new("tr-price");
+    let note = "Kamp ücretini 470 liraya yükselttik.";
+    p.run("", &["remember", note]);
+    for (q, result) in [
+        ("Kamp ücretini kaç liraya yükselttik?", note),
+        ("Kamp ücretini kaç lira yaptık?", note),
+        ("Kamp ücreti eskiden kaç liraydı?", ""),
+        ("Kamp ücretini kaç dakikaya yükselttik?", ""),
+    ] {
+        expect_record(&p, q, result, true);
+    }
+}
+
+#[test]
+fn tr_the_measured_temperature_is_not_the_setting_or_the_operator() {
+    let p = Project::new("tr-temperature");
+    let observed = "Deney odasında ortam sıcaklığını 17 derece olarak ölçtük.";
+    let planned = "Deney odasında ortam sıcaklığını 21 dereceye ayarladık.";
+    let read = "Deney odasında ortam sıcaklığını kaç derece olarak ölçtük?";
+    let target = "Deney odasında ortam sıcaklığını kaç dereceye ayarladık?";
+    p.run("", &["remember", observed]);
+    expect_record(&p, target, "", true);
+    expect_record(&p, "Deney odasında ortam sıcaklığını kim ölçtü?", "", true);
+    p.run("", &["remember", "--new", planned]);
+    expect_record(&p, read, observed, true);
+    expect_record(&p, target, planned, true);
+}
+
+#[test]
+fn tr_use_the_final_question_for_type_and_retain_identifiers() {
+    let p = Project::new("tr-qualifiers");
+    let event = "Liman ekibi hafta içi vinç kapısını saat 07:35'te açıyor.";
+    p.run("", &["remember", event]);
+    for intro in ["Teslimat ücreti kesinleşti.", "Teslimat ücreti otuz lira."] {
+        expect_record(
+            &p,
+            &format!("{intro} Liman ekibi hafta içi vinç kapısını saat kaçta açıyor?"),
+            event,
+            true,
+        );
+    }
+    for intro in ["İş emri 318.", "Sürüm 527.", "Teslimat ücreti 910 lira."] {
+        expect_record(
+            &p,
+            &format!("{intro} Liman ekibi hafta içi vinç kapısını saat kaçta açıyor?"),
+            "",
+            true,
+        );
+    }
+}
+
+#[test]
+fn tr_do_not_reuse_the_ordinal_in_the_question_as_the_rank() {
+    let p = Project::new("tr-ordinal");
+    let duration = "Bora ilk elemede parkuru 64 saniyede tamamladı.";
+    let rank = "Bora son elemede parkuru dördüncü sırada bitirdi.";
+    p.run("", &["remember", duration]);
+    expect_record(
+        &p,
+        "Bora ilk elemede parkuru kaçıncı sırada tamamladı?",
+        "",
+        true,
+    );
+    p.run("", &["remember", "--new", rank]);
+    expect_record(
+        &p,
+        "Bora son elemede parkuru kaçıncı sırada bitirdi?",
+        rank,
+        true,
+    );
+}
