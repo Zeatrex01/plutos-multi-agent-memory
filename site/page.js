@@ -10,8 +10,7 @@
   // ---------- the planet ----------
   const story = $('#story'), sky = $('#sky'), g = sky.getContext('2d');
   const steps = all('.step'), wins = all('.told .win');
-  const TAGS = [['Claude Code', '#8b7cf6', 0, 3.6], ['Codex', '#3bb3a3', 1, .3], ['Cursor', '#f2f2f3', 0, 6.1], ['your agent', '#f2a541', 1, 2.5]];
-  const SPOTS = [[.3, .75, .16], [1.5, -.2, .24], [2.6, .45, .13], [3.4, -.5, .2], [4.3, .2, .26], [5.4, -.1, .15], [5.9, .6, .1], [2.2, -.7, .14]];
+  const TAGS = [['Claude Code', '#8b7cf6', 0, 3.6], ['Codex', '#3bb3a3', 1, .3], ['Cursor', '#f2f2f3', 0, 6.1], ['MCP', '#f2a541', 1, 2.5]];
   const FIRST = { lon: -.5, lat: .42 }, SECOND = { lon: .3, lat: .3 };
   const TILT = [-24 * Math.PI / 180, 24 * Math.PI / 180], RINGS = ['#8b7cf6', '#3bb3a3'];
   let W = 0, H = 0;
@@ -33,7 +32,7 @@
     g.restore();
   }
   function ring(c, k, front) {
-    g.save(); g.translate(c.x, c.y); g.rotate(TILT[k]); g.strokeStyle = RINGS[k]; g.lineWidth = Math.max(2, c.r * .022);
+    g.save(); g.translate(c.x, c.y); g.rotate(TILT[k]); g.strokeStyle = RINGS[k]; g.lineWidth = Math.max(1.25, c.r * .011);
     g.beginPath(); g.ellipse(0, 0, c.r * 2.143, c.r * .714, 0, front ? 0 : Math.PI, front ? Math.PI : 2 * Math.PI); g.stroke(); g.restore();
   }
   // The tools that share the memory, riding on the rings. They fade before the first window comes up.
@@ -43,10 +42,10 @@
       const a = start + top / H * .8; if ((Math.sin(a) >= 0) !== front) return;
       const x = c.r * 2.143 * Math.cos(a), y = c.r * .714 * Math.sin(a), q = TILT[k], px = Math.max(12, Math.min(17, c.r * .11));
       g.save(); g.globalAlpha = alpha; g.font = `700 ${px}px JetBrains, monospace`;
-      const w = g.measureText(name).width + px * 3.2, h = px * 2.7;
+      const w = g.measureText(name).width + px * 3.2, h = px * 2.35;
       const tx = clamp(c.x + x * Math.cos(q) - y * Math.sin(q), W * .5 + w / 2 + 6, W - w / 2 - 12);
       g.translate(tx, c.y + x * Math.sin(q) + y * Math.cos(q));
-      g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, 10); g.fillStyle = '#121214'; g.fill(); g.strokeStyle = '#34343a'; g.lineWidth = 1.5; g.stroke();
+      g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, 4); g.fillStyle = '#121214'; g.fill(); g.strokeStyle = '#34343a'; g.lineWidth = 1.5; g.stroke();
       g.beginPath(); g.arc(-w / 2 + px * 1.2, 0, px * .32, 0, 7); g.fillStyle = tint; g.fill();
       g.fillStyle = '#f2f2f3'; g.textBaseline = 'middle'; g.fillText(name, -w / 2 + px * 2, px * .06); g.restore();
     });
@@ -56,8 +55,8 @@
     const top = -story.getBoundingClientRect().top;
     if (top > story.offsetHeight) return;
     const calm = still.matches, small = W <= 860;
-    const c = small ? { x: W / 2, y: H * mix(1.12, .9, seg(top, 0, H * .6)), r: Math.min(W * .4, H * .24) } : { x: W * .75, y: H * .52, r: Math.min(W * .115, H * .27) };
-    const spin = top / H * .16, base = .32;
+    const c = small ? { x: W / 2, y: H * mix(H >= 780 ? .83 : .91, .95, seg(top, 0, H * .6)), r: Math.min(W * .22, H * .13) } : { x: W * .75, y: H * .52, r: Math.min(W * .115, H * .27) };
+    const spin = calm ? 0 : top / H * .16, base = .32;
 
     // How far each step has travelled up the screen: 0 when its window comes in, 1 when it is about in the middle.
     const at = wins.map(w => { const b = w.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2, w: b.width, p: seg(H - (b.top + b.height / 2), H * (small ? .3 : .26), H * (small ? .62 : .56)) }; });
@@ -71,8 +70,23 @@
     const shade = g.createRadialGradient(c.x - c.r * .24, c.y - c.r * .36, 0, c.x - c.r * .24, c.y - c.r * .36, c.r * 1.25);
     shade.addColorStop(0, '#ffd08a'); shade.addColorStop(1, '#e8892b');
     g.save(); g.beginPath(); g.arc(c.x, c.y, c.r, 0, 7); g.fillStyle = shade; g.fill(); g.clip();
-    g.globalAlpha = .2; g.fillStyle = '#7a3a08';
-    SPOTS.forEach(([lon, lat, s]) => { const q = point(c, lon + spin, lat); if (q.z > .02) { g.beginPath(); g.ellipse(q.x, q.y, c.r * s * q.z, c.r * s * .8 * Math.cos(lat * .8), 0, 0, 7); g.fill(); } });
+    // The same scrolling orbit projected onto a longitude and latitude grid.
+    g.strokeStyle = 'rgba(87,44,7,.38)';
+    g.lineWidth = 1;
+    for (let i = -5; i <= 5; i++) {
+      const lat = i * Math.PI / 12;
+      const dx = c.r * Math.cos(lat), y = c.y - c.r * Math.sin(lat);
+      g.beginPath(); g.moveTo(c.x - dx, y); g.lineTo(c.x + dx, y); g.stroke();
+    }
+    for (let i = 0; i < 12; i++) {
+      const lon = i * Math.PI / 12 + spin % (Math.PI / 12) - Math.PI / 2;
+      g.beginPath();
+      for (let j = -24; j <= 24; j++) {
+        const q = point(c, lon, j * Math.PI / 48);
+        g.lineTo(q.x, q.y);
+      }
+      g.stroke();
+    }
     g.restore();
 
     const card = c.r * .28, tall = card * .74;
@@ -95,6 +109,7 @@
   document.documentElement.classList.add('live');
   size(); draw();
   document.fonts.ready.then(ask);
+  still.addEventListener("change", ask);
   addEventListener('scroll', ask, { passive: true });
   addEventListener('resize', () => { size(); ask(); });
 

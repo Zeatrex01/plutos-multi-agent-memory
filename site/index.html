@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Plutos: one shared memory for your AI coding tools</title>
-<meta name="description" content="One AI tool changes a decision and the others keep building on the old one. Plutos is a shared memory for Claude Code, Codex, Cursor and others: when a decision changes, each session that read the old one is told. One small local program, free and open source.">
+<title>Plutos — Local project memory for coding agents</title>
+<meta name="description" content="Share decisions across coding agents, trace the impact of code changes and verify what your tools have read. Plutos runs locally.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Plutos: one shared memory for your AI coding tools">
-<meta property="og:description" content="You changed the plan. Your AI didn’t notice. Plutos tells every session that read the old decision.">
+<meta property="og:title" content="Plutos — Local project memory for coding agents">
+<meta property="og:description" content="Share decisions across coding agents, trace the impact of code changes and verify what your tools have read. Plutos runs locally.">
 <meta property="og:url" content="https://plutos.malik3d.page/">
 <meta property="og:image" content="https://plutos.malik3d.page/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<a class="skip" href="#install">Skip to installation</a>
 <main>
 
 <div class="story" id="story">
@@ -25,18 +26,19 @@
 
   <header class="hero" id="top">
     <nav class="bar" aria-label="Main">
-      <a class="brand" href="#top">Plutos</a>
-      <a href="#how">How it works</a>
-      <a href="https://github.com/Zeatrex01/plutos-multi-agent-memory/blob/main/lite/README.md">Manual</a>
+      <a class="brand" href="#top"><img src="mark.svg" alt="" width="33" height="33">Plutos</a>
+      <a href="#how">Workflow</a>
+      <a href="#evidence">Evidence</a>
+      <a href="https://github.com/Zeatrex01/plutos-multi-agent-memory/blob/main/lite/README.md">Docs</a>
       <a href="https://github.com/Zeatrex01/plutos-multi-agent-memory">GitHub</a>
     </nav>
     <div class="opening">
       <div class="pitch">
-        <h1>One shared memory for your AI coding tools.</h1>
-        <p>Claude Code, Codex, Cursor and others remember the same decisions. When one changes, each session on your computer that read the old one is told.</p>
-        <p class="ask">To install, paste this to your agent:</p>
-        <div class="sheet copy"><code>Set up Plutos in this project by following https://github.com/Zeatrex01/plutos-multi-agent-memory/blob/main/plugins/plutos-setup/skills/plutos-setup/SKILL.md</code></div>
-        <p class="also">Free and open source, for Windows, macOS and Linux. You can also <a href="#install">install it by hand</a>.</p>
+        <div class="kicker">PLUTOS &nbsp; / &nbsp; 1.3</div>
+        <h1>Project memory<br>for <span>coding agents.</span></h1>
+        <p>Keep decisions in sync across Codex, Claude Code and Cursor. Trace which functions a change affects and pick up where the last session stopped.</p>
+        <div class="actions"><a href="#install">Get started <span aria-hidden="true">↓</span></a><a href="#how">See the workflow <span aria-hidden="true">↘</span></a></div>
+        <p class="also">Windows, macOS and Linux &nbsp; / &nbsp; Apache 2.0</p>
       </div>
       <svg class="still" viewBox="-230 -150 460 300" aria-hidden="true">
         <defs><radialGradient id="p" cx="38%" cy="32%"><stop offset="0" stop-color="#ffd08a"/><stop offset="1" stop-color="#e8892b"/></radialGradient></defs>
@@ -45,11 +47,17 @@
         <g fill="none" stroke-width="2.5"><path d="M214 0A214 71 0 0 1-214 0" stroke="#3bb3a3" transform="rotate(24)"/><path d="M214 0A214 71 0 0 1-214 0" stroke="#8b7cf6" transform="rotate(-24)"/></g>
       </svg>
     </div>
+    <div class="specs">
+      <div><strong>Local storage</strong>Readable project files</div>
+      <div><strong>CLI &amp; MCP</strong>Two ways to query memory</div>
+      <div><strong>Session hooks</strong>Automatic updates in supported clients</div>
+    </div>
   </header>
 
   <section class="step problem" id="how">
-    <h2>You changed the plan. Your AI didn’t notice.</h2>
-    <p>You tell one tool. The others keep building on the old decision, and you explain it again in every window.</p>
+    <div class="kicker">WORKFLOW &nbsp; / &nbsp; 01</div>
+    <h2>When sessions disagree</h2>
+    <p>Consider an API migration. One client knows the new port. Two others still use the old one. Here’s how a shared record handles the change.</p>
     <div class="pile">
       <div class="win codex"><b>Codex <time>10:02</time></b><pre>The API moved to port 9443.</pre></div>
       <div class="win claude"><b>Claude Code <time>10:03</time></b><pre>Connecting to port 8080...</pre></div>
@@ -60,15 +68,17 @@
   </section>
 
   <section class="step told">
-    <h2>With Plutos, one AI saves the decision.</h2>
+    <div class="kicker">WORKFLOW &nbsp; / &nbsp; 02</div>
+    <h2>Record a decision</h2>
     <p>It becomes a small text file inside your project.</p>
     <div class="win codex"><b>Codex</b><pre><i>$</i> plutos <em>remember</em>
 "The API listens on port 8080"</pre></div>
   </section>
 
   <section class="step told">
-    <h2>Another one works from it.</h2>
-    <p>A different tool, a different session, the same memory.</p>
+    <div class="kicker">WORKFLOW &nbsp; / &nbsp; 03</div>
+    <h2>Recall it in another client</h2>
+    <p>Before the migration, Claude Code retrieves the port that Codex recorded.</p>
     <div class="win claude"><b>Claude Code</b><pre><i>$</i> plutos <em>recall</em> "api port"
 The API listens on port 8080
 
@@ -76,57 +86,61 @@ Building the client on port 8080.</pre></div>
   </section>
 
   <section class="step told">
-    <h2>Then the decision changes.</h2>
+    <div class="kicker">WORKFLOW &nbsp; / &nbsp; 04</div>
+    <h2>Replace the old value</h2>
     <p>The new one takes its place. The old one leaves the search results and stays in the history.</p>
     <div class="win codex"><b>Codex</b><pre><i>$</i> plutos <em>supersede</em> r-1798…9675
 "The API listens on port 9443"</pre></div>
   </section>
 
   <section class="step told">
-    <h2>The next message brings the news.</h2>
-    <p>Each session on your computer that read the old decision is told once, with the old text and the new.</p>
+    <div class="kicker">WORKFLOW &nbsp; / &nbsp; 05</div>
+    <h2>Notify affected sessions</h2>
+    <p>On the same computer, a configured hook shows the replacement once to each session that read the old value.</p>
     <div class="win claude"><b>Claude Code</b><pre><i>&gt;</i> <em>Now test the login.</em></pre>
       <div class="sheet">A decision this session read was replaced.<br>Old: <s>The API listens on port 8080</s><br>Now: The API listens on port 9443</div>
       <pre>Switching to port 9443.</pre><pre class="small">Shortened</pre></div>
   </section>
 </div>
 
-<section class="proof">
-  <h2>We tried it on real sessions.</h2>
-  <p class="lead">Ten cases for each agent. In eight, another agent replaced the decision it had read. In two, only an unrelated one changed. A sheet means the agent’s answer was right.</p>
+<section class="proof" id="evidence">
+  <div class="kicker">EVIDENCE &nbsp; / &nbsp; SESSION TESTS</div>
+  <h2>Did the agent use the current decision?</h2>
+  <p class="lead">Each configuration ran ten cases. Eight replaced a decision the agent had read. Two changed an unrelated record. Each filled segment marks a correct answer.</p>
   <div class="runs" id="runs">
-    <div><h3>Claude Code</h3><p>Told by the session hook</p><ol data-miss="" aria-label="10 of 10 right"></ol><strong>10 of 10</strong></div>
-    <div><h3>Codex</h3><p>Told by the session hook</p><ol data-miss="" aria-label="10 of 10 right"></ol><strong>10 of 10</strong></div>
-    <div><h3>Codex, without the hook</h3><p>It has to ask again by itself</p><ol data-miss="3" aria-label="9 of 10 right, case 3 wrong"></ol><strong>9 of 10</strong></div>
+    <div><h3>Claude Code</h3><p>Session hook enabled</p><ol data-miss="" aria-label="10 of 10 right"></ol><strong>10 of 10</strong></div>
+    <div><h3>Codex</h3><p>Session hook enabled</p><ol data-miss="" aria-label="10 of 10 right"></ol><strong>10 of 10</strong></div>
+    <div><h3>Codex, without the hook</h3><p>Manual recall only</p><ol data-miss="3" aria-label="9 of 10 right, case 3 wrong"></ol><strong>9 of 10</strong></div>
   </div>
-  <p class="lead">Ten cases on one computer show that it works. They are not a statistic. The method, the limits and the scripts are in <a href="https://github.com/Zeatrex01/plutos-multi-agent-memory/blob/main/docs/EVIDENCE.md">the evidence page</a>, so you can run it yourself.</p>
+  <p class="lead">These runs cover a small sample on one computer. For the tested versions, limitations and reproduction scripts, see <a href="https://github.com/Zeatrex01/plutos-multi-agent-memory/blob/main/docs/EVIDENCE.md">the test report</a>.</p>
 </section>
 
 <section class="facts">
-  <h2>Small enough to forget about.</h2>
+  <div class="kicker">TECHNICAL OVERVIEW</div>
+  <h2>What runs on your machine</h2>
   <dl>
-    <div><dt>One file of 3 MB</dt><dd>No account, no server, no API key and no AI model. The program makes no network requests.</dd></div>
+    <div><dt>About 4 MB on Linux x64</dt><dd>No account, no server, no API key and no AI model. The program makes no network requests.</dd></div>
     <div><dt>0.06 seconds to search 19,000 records</dt><dd>Measured on a small Linux machine. The session hook adds 0.04 to 0.07 seconds to a message there.</dd></div>
-    <div><dt>The right note in the first five, 96.8% of the time</dt><dd>On the 500 questions of LongMemEval-S. This measures finding the note, not answering the question.</dd></div>
+    <div><dt>96.8% retrieval in the top five</dt><dd>On the 500 questions of LongMemEval-S. This measures finding the note, not answering the question.</dd></div>
     <div><dt>Plain files in your project</dt><dd>Records live in <code>.plutos/brain/</code>, so any agent that can read a file can read them. Don’t keep secrets there.</dd></div>
-    <div><dt>Hands work over</dt><dd>The last session’s summary is ready for the next one, whichever tool opens it.</dd></div>
-    <div><dt>Knows the code too</dt><dd>It names the files a task touches, who imports a file and what a change would affect. Most reliable in JavaScript and TypeScript.</dd></div>
+    <div><dt>Session handoffs</dt><dd>The last session’s summary is ready for the next one, whichever tool opens it.</dd></div>
+    <div><dt>Code impact analysis</dt><dd>Run <code>plutos lookup src impact:NAME</code> to identify potential callers. Check the source to confirm each match.</dd></div>
     <div><dt>Connects three ways</dt><dd>Commands in a shell, an MCP server, or a session hook for Claude Code and Codex.</dd></div>
-    <div><dt>Where it falls short</dt><dd>Search compares words, not meaning, so completely different wording can miss. An agent on another computer learns of a change when it next searches.</dd></div>
+    <div><dt>Search limits</dt><dd>Search compares words, not meaning, so completely different wording can miss. An agent on another computer learns of a change when it next searches.</dd></div>
   </dl>
 </section>
 
 <section class="install" id="install">
   <div class="in">
-    <h2>Ask your agent to set it up.</h2>
+    <h2>Connect your project</h2>
     <p class="lead">Paste this into Claude Code, Codex, Cursor or any agent that can run commands, in the project you want it for.</p>
     <div class="sheet copy"><code>Set up Plutos in this project by following https://github.com/Zeatrex01/plutos-multi-agent-memory/blob/main/plugins/plutos-setup/skills/plutos-setup/SKILL.md</code></div>
-    <h3>Or do it yourself</h3>
+    <h3>Manual installation</h3>
     <div class="hands">
       <div class="win"><b>Windows PowerShell</b><div class="copy"><code>irm https://github.com/Zeatrex01/plutos-multi-agent-memory/releases/latest/download/install.ps1 | iex</code></div></div>
       <div class="win"><b>macOS and Linux</b><div class="copy"><code>curl -fsSL https://github.com/Zeatrex01/plutos-multi-agent-memory/releases/latest/download/install.sh | sh</code></div></div>
     </div>
-    <p class="lead">Then run <code>plutos init</code> in your project folder. To update, run the same install command again. The program stays at one path, so your settings keep working.</p>
+    <p class="lead">Run <code>plutos init</code> in your project, then <code>plutos doctor --brief</code>. Preview a connection with <code>plutos install --agent codex</code> or <code>--agent claude</code>. Review the proposed changes before adding <code>--apply</code>. Restart the client and check <code>plutos activity</code> after your first task.</p>
     <p><a id="release" href="https://github.com/Zeatrex01/plutos-multi-agent-memory/releases/latest">See the latest release</a></p>
   </div>
 </section>
@@ -137,7 +151,7 @@ Building the client on port 8080.</pre></div>
   <p>Plutos by Zeatrex. Apache 2.0.</p>
   <nav aria-label="More">
     <a href="https://github.com/Zeatrex01/plutos-multi-agent-memory">Source</a>
-    <a href="https://github.com/Zeatrex01/plutos-multi-agent-memory/blob/main/lite/README.md">Manual</a>
+    <a href="https://github.com/Zeatrex01/plutos-multi-agent-memory/blob/main/lite/README.md">Docs</a>
     <a href="https://github.com/Zeatrex01/plutos-multi-agent-memory/blob/main/docs/EVIDENCE.md">Evidence</a>
     <a href="https://github.com/Zeatrex01/plutos-multi-agent-memory/blob/main/SECURITY.md">Security</a>
   </nav>
