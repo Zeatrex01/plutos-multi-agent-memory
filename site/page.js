@@ -7,8 +7,9 @@
   const hint = document.querySelector('.hint');
   const meter = document.querySelector('.meter');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const names = ['start','design','orange','missed','remember','recall','together','plutos'];
+  const names = ['start','design','orange','missed','remember','recall','together','find','calls','impact','pin','local','handoff','resume','plutos'];
   const last = names.length - 1;
+  const stops = [0,1,4,6,7,8,9,10,11,12,13,last];
   const links = names.map((id,i) => {
     if (i) {
       const stop = document.createElement('div');
@@ -20,7 +21,7 @@
     const a=document.createElement('a');
     a.href='#'+id;
     a.setAttribute('aria-label',titles[i].textContent);
-    nav.append(a);
+    if(stops.includes(i)) nav.append(a);
     return a;
   });
   main.style.height=(100+last*78)+'svh';
@@ -32,11 +33,12 @@
     const t=progress*last;
     const index=Math.round(t);
     render(reduced.matches ? index : t,width,height);
+    const current = stops.filter(n=>n<=index).pop();
     titles.forEach((title,i)=>{
       const distance = reduced.matches ? index-i : t-i;
       title.style.opacity=Math.min(1,Math.max(0,(.52-Math.abs(distance))*4.6));
       title.style.transform='translateY(-50%) translateY('+(-distance*55)+'px)';
-      if (i===index) links[i].setAttribute('aria-current','step');
+      if (i===current) links[i].setAttribute('aria-current','step');
       else links[i].removeAttribute('aria-current');
     });
     hint.style.visibility=t<.45?'visible':'hidden';

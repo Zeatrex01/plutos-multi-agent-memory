@@ -38,3 +38,9 @@ noscript{position:fixed;bottom:14%;left:10%;background:#0b1014}
  .finish,.hint{bottom:3%}.finish a{padding:6px 9px}nav{display:none}
 }
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+nav a{height:clamp(22px,5svh,34px)}
+@media(max-width:680px){
+ nav a{width:min(7.8vw,32px);height:32px}
+ .titles p:not(:last-child){font-size:clamp(25px,7.6vw,44px)}
+}
+@media(max-height:540px){.titles p:not(:last-child){font-size:22px}}

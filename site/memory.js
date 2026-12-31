@@ -59,7 +59,19 @@ function createMemoryScene(canvas) {
     }
     g.restore();
   }
-  return function draw(t,w,h){
+  const flight = createFlightScene(g, plane);
+  return function draw(progress,w,h){
+    const t = progress>13 ? progress-7 : Math.min(progress,6);
+    const interlude = step(progress,6,6.75)*(1-step(progress,13.18,14));
+    if(interlude===1){
+      g.clearRect(0,0,w,h);
+      flight(progress,w,h,1);
+      return;
+    }
+    g.clearRect(0,0,w,h);
+    g.save();
+    if(progress>6 && progress<7) g.translate(w*interlude,-h*interlude*.42);
+
     const mobile=w<700, cx=w/2, cy=h*(mobile ? .405:.42);
     const radius=Math.min(w*.252,h*.245);
     const spread=Math.min(w*.242,h*.54);
@@ -74,7 +86,6 @@ function createMemoryScene(canvas) {
     const yA=cy-offset-missed*r*.38+launch*r*.73-end*h*.38;
     const yB=cy+offset+missed*r*.32-launch*r*.77-end*h*.5;
     const wordSize=Math.min(w*.86,h*1.2,1100);
-    g.clearRect(0,0,w,h);
     const rotation=t*2.5, sn=Math.sin(rotation),cs=Math.cos(rotation);
     const heat=step(t,2.9,3.95);
     const hot=blend([237,242,241],[255,145,63],heat);
@@ -116,7 +127,7 @@ function createMemoryScene(canvas) {
       const y=mix(mix(sy,mix(yA,yB,path)-arc*radius*(1-cloud)*.58+p.z*radius*(.1+cloud*.48),near),cy+p.y*wordSize,merge);
       const fade=mix(1,.22,separate)+near*.78;
       const dot=mix(size,Math.max(1.22,wordSize/225),merge);
-      g.globalAlpha=mix((.6+.4*depth)*fade,.98,merge);
+      g.globalAlpha=mix((.6+.4*depth)*fade,.98,merge)*(progress>13 ? step(progress,13,13.45) : 1);
       g.fillStyle=side&&!rightHeat&&t<3?ink:(!side&&leftHeat&&t<3?'#ff994e':hot);
       g.fillRect(x-dot/2,y-dot/2,dot,dot);
       if(i%49===0 && depth>0)stars.push([x,y]);
@@ -135,7 +146,7 @@ function createMemoryScene(canvas) {
     g.globalAlpha=1;
     orbits(cx,cy,radius,1-split,t);
     orbits(cx,cy,radius*.58,cloud,t);
-    if(split>0 && end<1){
+    if(split>0 && end<1 && progress<=7){
       const show=split*(1-end);
       const labels=show*(1-launch);
       // Leave a curved flight trail behind both copies as they move into formation.
@@ -153,5 +164,7 @@ function createMemoryScene(canvas) {
         g.globalAlpha=1;
       }
     }
+    g.restore();
+    if(interlude>0) flight(progress,w,h,interlude);
   };
 }
