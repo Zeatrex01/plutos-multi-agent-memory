@@ -60,15 +60,24 @@ function createMemoryScene(canvas) {
     g.restore();
   }
   const flight = createFlightScene(g, plane);
-  return function draw(progress,w,h){
+  const extensionScene = createExtensionScene(g, plane);
+  return function draw(position,w,h){
+    const progress = position>13 ? 13+Math.max(0,position-18) : position;
+    if(position>13 && position<19){
+      g.clearRect(0,0,w,h);
+      const enter=step(position,13,13.85);
+      if(enter<1) flight(13,w,h,1-enter);
+      extensionScene(position,w,h,enter*(1-step(position,18,18.86)));
+      if(position<=18) return;
+    }
     const t = progress>13 ? progress-7 : Math.min(progress,6);
-    const interlude = step(progress,6,6.75)*(1-step(progress,13.18,14));
+    const interlude = position<=13 ? step(progress,6,6.75) : 0;
     if(interlude===1){
       g.clearRect(0,0,w,h);
       flight(progress,w,h,1);
       return;
     }
-    g.clearRect(0,0,w,h);
+    if(position<=13 || position>=19) g.clearRect(0,0,w,h);
     g.save();
     if(progress>6 && progress<7) g.translate(w*interlude,-h*interlude*.42);
 

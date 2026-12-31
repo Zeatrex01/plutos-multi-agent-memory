@@ -7,9 +7,9 @@
   const hint = document.querySelector('.hint');
   const meter = document.querySelector('.meter');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const names = ['start','design','orange','missed','remember','recall','together','find','calls','impact','pin','local','handoff','resume','plutos'];
+  const names = ['start','design','orange','missed','remember','recall','together','find','calls','impact','pin','local','handoff','resume','new-chat','context','lift','research','offline','plutos'];
   const last = names.length - 1;
-  const stops = [0,1,4,6,7,8,9,10,11,12,13,last];
+  const stops = [0,1,4,6,7,8,9,10,12,15,17,last];
   const links = names.map((id,i) => {
     if (i) {
       const stop = document.createElement('div');
@@ -25,6 +25,11 @@
     return a;
   });
   main.style.height=(100+last*78)+'svh';
+  const detail = document.querySelector('aside');
+  const extension = document.querySelector('#extension');
+  const source = document.querySelector('#source');
+  const repo = 'https://github.com/Zeatrex01/plutos-multi-agent-memory/tree/main/';
+  let previous = -1;
   const render = createMemoryScene(canvas);
   let pending=false, width, height, range;
   function paint() {
@@ -41,6 +46,14 @@
       if (i===current) links[i].setAttribute('aria-current','step');
       else links[i].removeAttribute('aria-current');
     });
+    if(previous!==index){
+      const context=index<16;
+      detail.hidden=index<14||index===last;
+      extension.textContent=context?'Context add-on':'Research add-on';
+      extension.href=repo+(context?'plugins/plutos-context':'extensions/research');
+      source.hidden=index<17;
+      previous=index;
+    }
     hint.style.visibility=t<.45?'visible':'hidden';
     finish.style.visibility=index===last?'visible':'hidden';
     meter.style.transform='scaleX('+progress+')';

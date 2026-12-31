@@ -44,3 +44,7 @@ nav a{height:clamp(22px,5svh,34px)}
  .titles p:not(:last-child){font-size:clamp(25px,7.6vw,44px)}
 }
 @media(max-height:540px){.titles p:not(:last-child){font-size:22px}}
+aside:not([hidden]){display:flex;position:absolute;bottom:5%;width:100%;justify-content:center;gap:24px}
+aside a{color:#ffc18e;font:13px JetBrains,monospace;text-decoration:underline;text-underline-offset:5px}
+@media(max-width:680px){aside:not([hidden]){bottom:9%}aside a{font-size:12px}}
+@media(max-height:540px){aside:not([hidden]){bottom:4%}}
