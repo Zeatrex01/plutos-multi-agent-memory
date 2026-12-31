@@ -159,7 +159,11 @@ impl<'a> Spec<'a> {
         let local = self
             .project
             .join(if self.codex { ".codex" } else { ".claude" });
+        // Profile directories may not exist yet, even when their parents alias the project.
         if plain(&user) == plain(&local)
+            || (user.file_name() == local.file_name()
+                && user.parent().and_then(|p| p.canonicalize().ok()).as_deref()
+                    == Some(self.project))
             || (user.is_dir() && user.canonicalize().ok() == local.canonicalize().ok())
         {
             return Err("Project settings overlap the user profile".into());

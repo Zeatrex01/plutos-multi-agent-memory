@@ -6,3 +6,6 @@
 
 # A shell script with CRLF endings does not run.
 *.sh text eol=lf
+
+# Keep the embedded skill byte-identical across client platforms.
+**/SKILL.md text eol=lf

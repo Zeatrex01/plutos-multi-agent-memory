@@ -63,9 +63,12 @@ pub fn home(dir: &Path) -> PathBuf {
 }
 pub(crate) fn boundary(dir: &Path) -> Option<&Path> {
     let temp = std::env::temp_dir();
+    let physical_temp = temp.canonicalize().ok();
     let found = dir
         .ancestors()
-        .take_while(|p| *p != temp && crate::project(p).is_ok())
+        .take_while(|p| {
+            *p != temp && Some(*p) != physical_temp.as_deref() && crate::project(p).is_ok()
+        })
         .find(|p| boundary_at(p))?;
     // Some managed workspaces mount an empty, read-only .git on a shared
     // parent. Respect the boundary without saving sibling projects there.

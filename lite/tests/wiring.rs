@@ -845,3 +845,19 @@ fn failed_inspection_cannot_be_reported_as_a_clean_unmanaged_uninstall() {
     f.fails(&["uninstall", "--agent", "codex", "--apply"]);
     assert_eq!(f.read(".codex/hooks.json"), "{broken");
 }
+
+#[cfg(unix)]
+#[test]
+fn missing_user_profile_under_an_alias_is_rejected_before_writing() {
+    let f = Fixture::new();
+    let alias = f.0.join("alias");
+    std::os::unix::fs::symlink(f.root(), &alias).unwrap();
+    let out = f
+        .cmd()
+        .env("CODEX_HOME", alias.join(".codex"))
+        .args(["install", "--agent", "codex", "--apply"])
+        .output()
+        .unwrap();
+    assert!(!out.status.success());
+    assert!(!f.root().join(".codex").exists());
+}

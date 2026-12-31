@@ -253,13 +253,21 @@ fn a_nested_checkout_cannot_read_or_write_its_parents_memory() {
 fn a_shared_temp_root_is_never_the_implicit_project() {
     let base = folder("temp-boundary");
     let sub = base.join("sample");
+    #[cfg(unix)]
+    let temp = {
+        let alias = base.join("temp-alias");
+        std::os::unix::fs::symlink(&base, &alias).unwrap();
+        alias
+    };
+    #[cfg(not(unix))]
+    let temp = base.clone();
     fs::create_dir_all(base.join(".plutos/brain")).unwrap();
     fs::create_dir(&sub).unwrap();
     let out = Command::new(env!("CARGO_BIN_EXE_plutos"))
         .current_dir(&sub)
-        .env("TMPDIR", &base)
-        .env("TMP", &base)
-        .env("TEMP", &base)
+        .env("TMPDIR", &temp)
+        .env("TMP", &temp)
+        .env("TEMP", &temp)
         .env("PLUTOS_CACHE", base.join("cache"))
         .args(["remember", "The local preference stays here"])
         .output()
