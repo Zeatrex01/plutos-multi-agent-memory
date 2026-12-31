@@ -114,3 +114,94 @@ fn what_is_not_there_is_not_guessed() {
     }
     fs::remove_dir_all(project).unwrap();
 }
+
+#[test]
+fn recover_a_single_identifier_without_replacing_exact_names() {
+    let root = project("alternate");
+    for q in ["parseLine", "pasre_line", "parse_line"] {
+        assert_eq!(lookup(&root, q)[0].0, "src/config.rs");
+    }
+    fs::write(root.join("other.rs"), "fn parseLine() {}\n").unwrap();
+    assert_eq!(lookup(&root, "parseLine")[0].0, "other.rs");
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn call_sites_skip_definitions_comments_and_imports() {
+    let root = project("sites");
+    for (f, text) in [
+        (
+            "app.js",
+            "import { heal } from './hp';\n// heal()\nconst example = 'heal()';\nfunction heal() { heal(1); }\nplayer.heal (2);\nreheal();\n",
+        ),
+        ("hp.py", "def heal(x):\n    return x\n# heal()\nheal(3)\n"),
+        (
+            "hp.rs",
+            "fn heal() {}\n/* heal() */\nfn run() { heal(); }\npub fn\nheal(x: u64) {}\n",
+        ),
+        (
+            "test.ts",
+            "interface Unit { heal(): void; }\nclass Mage { heal() {} }\nunit.heal\n(5);\n",
+        ),
+    ] {
+        fs::write(root.join(f), text).unwrap()
+    }
+    let get = |q: &str| {
+        let run = Command::new(env!("CARGO_BIN_EXE_plutos"))
+            .args(["lookup", root.to_str().unwrap(), q])
+            .env("PLUTOS_CACHE", "off")
+            .output()
+            .unwrap();
+        assert!(run.status.success());
+        serde_json::from_slice::<Value>(&run.stdout).unwrap()
+    };
+    fs::write(
+        root.join("keywords.js"),
+        "const cb = function () {};\ndeprecate.function(cb);\n",
+    )
+    .unwrap();
+    let sites = get("calls:function");
+    assert_eq!(
+        sites["matches"],
+        serde_json::json!([{"file":"keywords.js","line":2}])
+    );
+    let v = get("calls:heal");
+    assert_eq!(v["partial"], false);
+    let lines: Vec<_> = v["matches"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|m| (m["file"].as_str().unwrap(), m["line"].as_u64().unwrap()))
+        .collect();
+    assert_eq!(
+        lines,
+        [
+            ("app.js", 4),
+            ("app.js", 5),
+            ("hp.py", 4),
+            ("hp.rs", 3),
+            ("test.ts", 3)
+        ]
+    );
+    assert!(get("calls:Heal")["matches"].as_array().unwrap().is_empty());
+    fs::write(root.join("many.py"), "heal()\n".repeat(40)).unwrap();
+    assert_eq!(get("calls:heal")["partial"], true);
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn digits_alone_cannot_identify_a_symbol() {
+    let root = project("digits");
+    fs::write(
+        root.join("level.rs"),
+        "fn respawn2() { let count = 2; }\nfn parse_base64() { let x = http2(); }\n",
+    )
+    .unwrap();
+    for name in ["base64", "http2"] {
+        assert_eq!(lookup(&root, name)[0].0, "level.rs");
+    }
+    assert!(lookup(&root, "ghost2").is_empty());
+    assert!(lookup(&root, "respawn3").is_empty());
+    assert_eq!(lookup(&root, "respawn2")[0].0, "level.rs");
+    fs::remove_dir_all(root).unwrap();
+}

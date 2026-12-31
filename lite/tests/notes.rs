@@ -179,3 +179,45 @@ fn copies_of_a_note_are_shown_once_from_the_nearest_file() {
     }
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn unique_transposition_only_on_a_manual_miss() {
+    let dir = folder("plutos-typo");
+    let file = dir.join("work.md");
+    fs::write(
+        &file,
+        "# Plan\nGörseller hazırlanacak.\n# [ESKİDİ] Past\nkilitler\n# Other\nabdcefg abcedfg\n",
+    )
+    .unwrap();
+    let hit = notes(&file, "gösreller");
+    assert_eq!(hit["suggestion"], "gorseller");
+    assert!(titles(&hit).is_empty());
+    assert_eq!(titles(&notes(&file, "görseller")), ["Plan"]);
+    for word in [
+        "görseller",
+        "kilt iler",
+        "kilt iler2",
+        "kiltiler",
+        "abcdefg",
+        "gösreller plan",
+        "gösreller1",
+    ] {
+        assert!(notes(&file, word).get("suggestion").is_none());
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn an_ambiguous_correction_beyond_the_display_limit_is_rejected() {
+    let dir = folder("plutos-swap-limit");
+    let file = dir.join("work.md");
+    let mut text: String = (0..8)
+        .map(|i| format!("# Row {i}\nabdcefg duplicate {i} abdcefg\n"))
+        .collect();
+    fs::write(&file, &text).unwrap();
+    assert_eq!(notes(&file, "abcdefg")["suggestion"], "abdcefg");
+    text.push_str("# Conflict\nabcedfg\n");
+    fs::write(&file, text).unwrap();
+    assert!(notes(&file, "abcdefg").get("suggestion").is_none());
+    fs::remove_dir_all(dir).unwrap();
+}

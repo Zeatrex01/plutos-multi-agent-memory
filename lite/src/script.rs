@@ -271,6 +271,61 @@ fn place(file: &str, before: &str, after: &str) -> Option<Place> {
     });
     (taken && !rest.starts_with(':')).then_some(Place::Taken)
 }
+/// A syntactic call site, not a claim about the receiver or runtime dispatch.
+/// The caller passes masked source, so quotes and comments cannot supply a name.
+pub fn call_line(file: &str, line: &str, source: &str, offset: usize, name: &str) -> bool {
+    line.match_indices(name).any(|(i, _)| {
+        let before = &line[..i];
+        let after = &source[offset + i + name.len()..];
+        // Reserved words can also be property names (deprecate.function()).
+        if web(file)
+            && matches!(
+                name,
+                "function"
+                    | "if"
+                    | "while"
+                    | "for"
+                    | "switch"
+                    | "catch"
+                    | "with"
+                    | "return"
+                    | "throw"
+                    | "typeof"
+                    | "void"
+                    | "new"
+            )
+            && !source[..offset + i].trim_end().ends_with('.')
+        {
+            return false;
+        }
+        if before.trim().is_empty()
+            && matches!(
+                word_before(&source[..offset + i]),
+                "fn" | "function" | "func" | "def" | "fun" | "class"
+            )
+        {
+            return false;
+        }
+        let after = if web(file) {
+            after.strip_prefix("?.").unwrap_or(after)
+        } else {
+            after
+        };
+        let rest = after.trim_start();
+        if before.ends_with(ident) || !rest.starts_with('(') {
+            return false;
+        }
+        // Inline typed signatures can end with a closing interface brace.
+        if web(file)
+            && !before.contains('?')
+            && after_parameters(rest).is_some_and(|s| s.trim_start().starts_with(':'))
+        {
+            return false;
+        }
+        place(file, before, after).is_none()
+    })
+}
+
 /// Every line that defines a name, with how sure that is. `text` is the source as written,
 /// `source` its code.
 fn places(file: &str, text: &str, source: &str, symbol: &str) -> Vec<(Place, usize)> {

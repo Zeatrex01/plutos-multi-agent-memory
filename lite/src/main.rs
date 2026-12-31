@@ -1,13 +1,22 @@
+mod activity;
+mod bridge;
+mod capture;
+mod chains;
 mod context;
 mod find;
 mod graph;
+mod guide;
+mod handoff;
+mod lifecycle;
 mod mask;
 mod memory;
 mod notes;
 mod protocol;
 mod rank;
+mod scope;
 mod script;
 mod usage;
+mod wiring;
 use graph::{Graph, Result};
 use serde_json::Value;
 use std::{
@@ -85,7 +94,7 @@ fn run() -> Result<()> {
             .read_to_string(&mut s)
             .map_err(|e| e.to_string())?;
         if let Ok(event) = serde_json::from_str::<Value>(&s)
-            && let Ok(Some(reply)) = context::hook(&event)
+            && let Ok(Some(reply)) = lifecycle::hook(&args[1..], &event)
         {
             println!("{reply}")
         }
@@ -100,6 +109,60 @@ fn run() -> Result<()> {
         return Ok(());
     }
     let verb = args[0].as_str();
+    if verb == "doctor" && args.iter().any(|a| a == "--brief") {
+        if args.iter().filter(|a| a.as_str() == "--brief").count() != 1 {
+            return Err("Use --brief once".into());
+        }
+        let args: Vec<_> = args
+            .into_iter()
+            .skip(1)
+            .filter(|a| a != "--brief")
+            .collect();
+        let report = lifecycle::settings("doctor", &args)?;
+        println!("{}", lifecycle::brief(&report));
+        return Ok(());
+    }
+    if matches!(
+        verb,
+        "install"
+            | "uninstall"
+            | "doctor"
+            | "activity"
+            | "capture"
+            | "handoff"
+            | "brain"
+            | "existing-hooks"
+    ) {
+        let data = match verb {
+            "capture" => capture::run(&args[1..])?,
+            "brain" => bridge::run(&args[1..])?,
+            "activity" | "handoff" | "existing-hooks" => {
+                let (root, action) = activity::options(&args[1..])?;
+                if verb == "existing-hooks" {
+                    lifecycle::existing(&root, action)?
+                } else if verb == "activity" {
+                    activity::state(&root, action)?
+                } else {
+                    handoff::state(&root, action)?
+                }
+            }
+            _ => lifecycle::settings(verb, &args[1..])?,
+        };
+        println!("{data}");
+        return Ok(());
+    }
+    if verb == "guide" {
+        println!("{}", guide::run(&args[1..])?);
+        return Ok(());
+    }
+    if verb == "explain" {
+        println!("{}", lifecycle::explain(&args[1..])?);
+        return Ok(());
+    }
+    if matches!(verb, "pin" | "unpin") {
+        println!("{}", memory::pins::run(verb, &args[1..])?);
+        return Ok(());
+    }
     if matches!(
         verb,
         "remember"
@@ -146,20 +209,48 @@ fn run() -> Result<()> {
             "check" | "init" => {
                 let mut data = memory::check(&root, verb == "init")?;
                 if verb == "init" {
-                    let cmd = env::current_exe().map_err(|e| e.to_string())?;
-                    data["mcpServers"] = serde_json::json!({"plutos":{"command":graph::plain(&cmd),"args":["mcp",graph::plain(&root)]}});
+                    data["mcpServers"] = serde_json::json!({"plutos":wiring::server(&root)?});
                     data["guide"] = memory::guide(&root)?;
+                    data["next"] = serde_json::json!([
+                        "Preview client wiring with plutos install --auto",
+                        "Preview instructions with plutos guide or an optional project skill with plutos guide --skill",
+                        "After setup, check plutos doctor and plutos activity"
+                    ]);
                 }
                 data
             }
             "recall" | "history" | "session-start" => {
+                let keywords = verb == "recall" && rest.first().is_some_and(|s| s == "--keywords");
+                if keywords {
+                    rest = &rest[1..];
+                    if rest.is_empty() {
+                        return Err("Supply topic words after --keywords".into());
+                    }
+                }
                 let query = if verb == "session-start" {
                     String::new()
                 } else {
                     rest.join(" ")
                 };
-                let found = memory::recall(&root, &query, verb == "history", 8)?;
+                let mut found = if verb == "session-start" {
+                    lifecycle::session(&root, 8)?
+                } else if keywords {
+                    memory::recall(&root, &query, false, 8)?
+                } else if verb == "recall" {
+                    context::recall(&root, &query, 8)?
+                } else {
+                    memory::recall(&root, &query, true, 8)?
+                };
+                if verb == "recall" {
+                    lifecycle::supplement(&root, &query, &mut found);
+                }
                 let mut data = serde_json::json!({"matches":found});
+                if verb == "session-start"
+                    && let Some(pending) = capture::review(&root)
+                {
+                    data["review"] = serde_json::json!({"enabled":true,"pending":pending,
+                    "next":"If the owner states a lasting project rule that was missed, use plutos capture propose with one non-sensitive sentence. Leave plutos capture list and approval to the owner."});
+                }
                 if let Some(reader) = &reader {
                     memory::mark(&root, reader, data["matches"].as_array().unwrap())?;
                     if let Some(note) = memory::notice(&root, reader) {
@@ -189,6 +280,24 @@ fn run() -> Result<()> {
                 reader.as_deref(),
             )?,
         };
+        let metric = match verb {
+            "recall" | "history" => "cli.recall",
+            "session-start" => "cli.start",
+            "remember" | "claim" | "session-end" | "supersede" if data["saved"] != false => {
+                "cli.write"
+            }
+            "show" => "cli.show",
+            _ => "cli.other",
+        };
+        let mut events = vec![metric];
+        if matches!(verb, "session-start" | "recall" | "history" | "show") {
+            events.push(if lifecycle::delivered(&data) {
+                "cli.memory"
+            } else {
+                "cli.miss"
+            });
+        }
+        activity::record(&root, "cli", &events);
         println!("{data}");
         return Ok(());
     }
@@ -218,6 +327,16 @@ fn run() -> Result<()> {
     if let (true, Some(reader)) = (verb == "context", memory::session("")) {
         context::read(&root, &reader, &value)
     }
+    let events: &[&str] = if verb == "context" {
+        if lifecycle::delivered(&value) {
+            &["cli.context", "cli.memory"]
+        } else {
+            &["cli.context", "cli.miss"]
+        }
+    } else {
+        &["cli.code"]
+    };
+    activity::record(&memory::home(&root), "cli", events);
     println!("{value}");
     Ok(())
 }

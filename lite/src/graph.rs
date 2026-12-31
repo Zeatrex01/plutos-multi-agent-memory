@@ -18,7 +18,25 @@ pub fn key(s: &str) -> String {
     s.hash(&mut h);
     format!("{:016x}", h.finish())
 }
+// A configured command hook may run under a different shell after a restart.
+// Take an explicit path only from the reviewed command line, never from event JSON.
+static HOOK_CACHE: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+pub(crate) fn hook_cache(path: &Path) -> Result<()> {
+    if !path.is_absolute()
+        || path
+            .components()
+            .any(|c| c == std::path::Component::ParentDir)
+    {
+        return Err("Expected an absolute hook cache path".into());
+    }
+    HOOK_CACHE
+        .set(path.into())
+        .map_err(|_| "Duplicate hook cache".into())
+}
 pub fn cache() -> Option<PathBuf> {
+    if let Some(p) = HOOK_CACHE.get() {
+        return Some(p.clone());
+    }
     if let Some(p) = env::var_os("PLUTOS_CACHE").or_else(|| env::var_os("PLUTOS_LITE_CACHE")) {
         return if p == "off" {
             None

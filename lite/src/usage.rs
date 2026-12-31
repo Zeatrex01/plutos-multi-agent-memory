@@ -553,10 +553,10 @@ fn hooked() -> BTreeSet<String> {
     look(&claude_home().join("plugins"), 4, &mut found);
     found
 }
-fn claude_home() -> PathBuf {
+pub(crate) fn claude_home() -> PathBuf {
     env::var_os("CLAUDE_CONFIG_DIR").map_or_else(|| home().join(".claude"), PathBuf::from)
 }
-fn home() -> PathBuf {
+pub(crate) fn home() -> PathBuf {
     env::var_os("HOME")
         .or_else(|| env::var_os("USERPROFILE"))
         .map(PathBuf::from)
@@ -667,7 +667,7 @@ fn tokens(characters: usize) -> usize {
     characters.div_ceil(4)
 }
 /// The date a number of days after 1970-01-01.
-fn date(days: u64) -> String {
+pub(crate) fn date(days: u64) -> String {
     let z = days + 719_468;
     let (era, doe) = (z / 146_097, z % 146_097);
     let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;

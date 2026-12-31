@@ -1,7 +1,7 @@
 {
   "name": "plutos-setup",
-  "version": "1.2.7",
-  "description": "Installs Plutos, the shared local memory for AI coding tools, and sets it up in the current project. One skill, no server and no hooks of its own.",
+  "version": "1.3.0",
+  "description": "Connect Plutos and recall project decisions before substantive work.",
   "author": { "name": "Zeatrex" },
   "homepage": "https://github.com/Zeatrex01/plutos-multi-agent-memory",
   "repository": "https://github.com/Zeatrex01/plutos-multi-agent-memory",

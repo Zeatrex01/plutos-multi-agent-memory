@@ -1,18 +1,95 @@
 # Plutos manual
 
-Plutos is one executable. Memory lives in your project; a search index lives in your user cache and can be
-deleted at any time. `plutos --help` lists every command. Results are JSON, errors go to stderr with exit
-code 2.
+Plutos runs locally as one executable. Project records live in `.plutos/brain/`. The private user cache holds a rebuildable index and, if you connect an agent, the metadata needed to undo those settings. **Keep that cache until you disconnect.** Most commands return JSON. `--help` and `doctor --brief` are plain text. CLI errors go to stderr with exit code 2. A hook can stay silent so host work can continue.
 
 ## Start
+
+Use Plutos 1.3 or later for the project connection commands below. Run them from the project root after [installing the program](#install-and-update).
 
 ```sh
 cd my-project
 plutos init
+plutos doctor --brief
+plutos install --auto
 ```
 
-`init` creates `.plutos/brain/` with a `GUIDE.txt` any agent can read, and prints an `mcpServers` block with
-the right paths for this computer.
+`init` creates `.plutos/brain/`, a readable `GUIDE.txt` and the local index. It prints a read-only MCP configuration. It does not start an agent. The first three steps to live use are a connection the owner accepts, the client loading that connection, and a normal task for which Plutos returns evidence.
+
+### Connect the project
+
+Use the project root for setup and removal. From elsewhere add `--root PATH` to each command. `doctor`, memory commands and local status checks without a root find the closest project. Configuration changes use the directory you selected. An installed hook refuses an event from a sibling project or nested checkout.
+
+| Client | Preview | Local files when applied |
+| --- | --- | --- |
+| Codex | `plutos install --agent codex` | `.codex/hooks.json`, `.codex/config.toml` |
+| Claude Code | `plutos install --agent claude` | `.claude/settings.local.json`, `.mcp.json` |
+| Both detected clients | `plutos install --auto` | Only selected profiles, all checked before a write |
+
+Read `project`, `changed`, `blocked`, each client's `issues` and the proposed `target`. Append `--apply` only after reviewing the paths, commands and permissions. Installation uses read-only MCP, four host events and local activity counts unless counting has been explicitly disabled. It leaves global profiles and existing trust choices alone. Keep machine-specific files out of source control.
+
+Restart the local client and review `/hooks` and `/mcp`. Approve only commands and paths you recognize. New Codex hooks wait for review. Other clients or managed environments may disable events or tools. A local install cannot make a cloud agent run commands on your computer.
+
+**Existing bare hooks.** If user settings already run `plutos hook`, check the path and effective cache. To reuse that registration after its executable has been updated to this preview, run `plutos init`, `plutos existing-hooks on` and optionally `plutos activity on` at the project root. This changes only local project behavior. A registration with two events still has two events. Bare invocations appear under `other`. `plutos existing-hooks off` restores legacy behavior while leaving registered commands, pins and independent opt-ins intact.
+
+**Instructions or a project skill.** For an agent that reads repository files, preview `plutos guide --agent codex`, `--agent claude` or `--agent gemini`. This proposes a small block in `AGENTS.md`, `CLAUDE.md` or `GEMINI.md`. Use `--skill` instead for a portable `skills/plutos-recall/SKILL.md` in `.agents`, `.claude` or `.gemini`. Add `--apply` to the selected command to write it. The host chooses what it loads or invokes. A shadowing instruction file or client document limit can prevent discovery. Check `doctor` for details. Gemini integration here uses project files. The client still needs access to a trusted CLI or MCP server.
+
+### What triggers memory
+
+| Event or action | What the agent can receive |
+| --- | --- |
+| Connected `SessionStart` | Tool guidance, pinned and recent active decisions, the last local summary, a current checkpoint and the number of pending reviews. The brief is capped at 1,500 characters. |
+| `SessionStart` after compaction | A bounded reminder of the current state. An empty project can stay silent. |
+| Connected `SubagentStart` | A short tool guide and pinned decisions, capped at 1,100 characters. The child gets no parent conversation. |
+| `UserPromptSubmit` | A question can retrieve relevant records. A change request can add standing constraints and code candidates. A request to resume can restore a summary or checkpoint. Unchanged repeated briefs and unrelated chat usually stay quiet. A changed decision the session read can surface on the next message. |
+| `Stop` | Optional local checkpoint at a turn boundary. It returns no follow-up request and cannot declare work complete. |
+| CLI or MCP call | The client explicitly asks for the handoff, a topic or code evidence. The server's initialization instructions describe when to call each tool. |
+
+No background service watches your conversations. Host events depend on the client. A fresh project has no decisions until a person or an authorized writer saves them. There is no automatic training step.
+
+### Inspect actual use
+
+```sh
+plutos doctor --brief
+plutos activity
+plutos explain "Could you refresh the home page?"
+```
+
+`doctor` distinguishes `countingOff`, `unverified`, `initializedOnly`, `called` and `memoryReturned`. A successful MCP handshake alone says nothing about tool use. Check `lastHookUtc`, `lastMcpCallUtc` and `lastMemoryReturnUtc` after an ordinary task. The report separates CLI and unidentified hooks. Removing a connection can leave historical activity. A fresh installation marks earlier observations as previous. Compare times with your current session.
+
+`activity on`, `off` and `reset` control local counts and UTC times. Reset clears observed counts while keeping the switch. The counters contain no prompts, replies, paths or record IDs. Other stores, such as the index and optional review queue, have different contents. Counts are best-effort on busy or unavailable storage. Another process can invoke the same public command. Check the agent's output for actual compliance.
+
+`explain` simulates a fresh connected prompt. Its outcome distinguishes a returned memory, a checkpoint, code context only, a lookup without a hit and an unrecognized request. It neither proposes a decision nor consumes a change notice, writes a session receipt or increments usage. It can refresh the normal search caches.
+
+### Review, pin and resume
+
+Preference capture is experimental and disabled by default. Review is a workflow for trusted local users. Anyone with shell write access can run the approval command. Never give write access to an agent that should only read.
+
+- `plutos capture on` enables review of short English and Turkish preferences in prompt events. `plutos capture list` shows pending text. New sessions get only a count. Use `plutos capture approve ID` after owner review or `plutos capture dismiss ID`. To replace a prior decision, check it first and use `plutos capture approve ID --supersedes RECORD_ID`. A possible match can block ordinary approval. Similarity is heuristic and can miss conflicting wording. Approvals and dismissals suppress immediate repeats.
+- When capture is already enabled, a local agent with permission to use the CLI can propose a missed rule with `plutos capture propose "one short non-sensitive rule"`. This is useful when a longer task combines a temporary instruction and a permanent preference. The candidate is marked `origin: agent` in the owner's list. Verify that the proposed wording matches what the owner meant. This command cannot enable capture or activate a decision. The read-only MCP server has no approval tool.
+- The queue keeps up to 24 candidates in an external local file. The oldest pending item can be displaced. Seven-day-old candidates expire from use. File cleanup happens on an update. `plutos capture off` removes the queue and its repeat-suppression data. Detection deliberately skips many one-off tasks, questions, paths and sensitive-looking messages. Filters can make mistakes. Keep this option off for sensitive sessions.
+- `plutos pin RECORD_ID` highlights up to three active project decisions. `plutos pin` lists them. `plutos unpin RECORD_ID` removes a pin. A pin follows a unique replacement. Missing or competing successors are reported as unresolved. Pins are local references and do not copy the decision into another store.
+- `plutos handoff on` enables one provisional checkpoint. The Stop handler can store a short Git revision, up to three tracked file names and an optional non-sensitive final line beginning `Plutos handoff: `. It ignores the rest of the answer and never opens transcripts. A checkpoint expires from use after seven days. A carried note keeps its original expiry. `handoff show` reads it, `handoff clear` drops it while leaving the feature enabled and `handoff off` removes it. For a durable agreed summary use `session-end`.
+
+### Use a personal Markdown card
+
+```sh
+plutos brain link "/path/to/approved-card.md"
+plutos brain status
+plutos brain search "export policy"
+plutos brain unlink "/path/to/approved-card.md"
+```
+
+Link individual trusted local UTF-8 Markdown files. `brain clear` removes all links for this project. The allow-list stays outside the checkout. A locally synced file is suitable. Plutos has no Drive connection and never writes back to a card. Linking exposes matching content to agents working on this project, including any model the host uses. Review the whole card first.
+
+Up to eight cards, 64 KiB per file and up to 128 eligible lines per card keep the search small. Filtering skips many private, archived and code sections. It cannot certify that a file is safe. A matching project decision or fact takes precedence. Automatic retrieval can add at most two short sourced excerpts. Treat them as references to verify. A card never approves a decision.
+
+### Disconnect or recover
+
+1. Use the same executable, project root and cache. Check `plutos doctor --agent codex` and preview `plutos uninstall --agent codex`. Substitute `claude` as needed. Review `managed`, `issues`, `backup`, `hookSources` and `mcpSources`. Keep a private copy of manual edits.
+2. After reviewing an unblocked plan, repeat the uninstall command with `--apply`. The journal records hashes and insertion ranges. It can restore unchanged settings byte for byte and remove files created for the connection. It contains no original settings values. An edit, missing journal or failed inspection can block automatic removal.
+3. If blocked, recover the original cache or preserve your edits and remove only the project’s specific Plutos handlers and MCP entry by hand. Review both files. Once those entries are gone, move only the specific stale journal named in the issue aside. Recheck `doctor` and compare the files. Restart the local client and inspect `/hooks` and `/mcp`. Independently registered entries can remain active.
+4. For a guide or skill, preview `plutos guide --agent codex --remove` with the same `--skill` choice as before. Review it and append `--apply`. Modified or moved blocks require manual review. The CLI preserves customized skills.
+5. Disconnecting preserves project decisions, earlier activity and independent local switches. Turn off or clear the optional features individually when retiring a project.
 
 ## Install and update
 
@@ -44,7 +121,7 @@ says approval follows the definition; an update under a running Codex has not be
 ## Memory
 
 ```sh
-plutos session-start                          # the latest session summaries
+plutos session-start                          # handoff and recent active choices
 plutos recall "image validation"              # active decisions, claims and sessions
 plutos history "image validation"             # archived records too
 plutos remember "Keep validation local"       # a decision
@@ -107,6 +184,9 @@ Now "r-…": Deploys go out on Tuesdays, because Friday fixes waited all weekend
 - With `PLUTOS_CACHE=off` or no writable cache, Plutos keeps no read marks and sends no change notices.
 
 ### How search matches
+
+A short CLI or MCP recall query ending in `?` uses evidence checks like a connected prompt. A bounded fallback can match an unambiguous local decision through a setting, a value or a common wording variant. It can decline to answer when the subject, requested property or a named variant is missing. For broad exploration use distinctive keywords, `plutos recall --keywords "the question?"`, or `keywords: true` on `plutos_recall`. A keyword hit can point to related material even if it cannot answer the question. Verify the source. Literal keyword search and archive search remain available.
+
 
 Search runs locally without a language model. It accepts word endings, Turkish letters
 typed in plain ASCII, and related English words from [src/words.txt](src/words.txt).
@@ -173,11 +253,18 @@ writes nothing. Sections whose heading is tagged `[OBSOLETE]`, `[SUPERSEDED]`, `
 `[ESKİDİ]` or `[İPTAL]` are hidden, and so are hidden files and folders named `archive`.
 A note repeated in dated copies is shown once, from the file nearest the top folder.
 
+If a single word misses, a unique adjacent-letter swap can appear as a folded
+`suggestion`. It leaves `matches` empty. Verify the suggestion before searching again.
+
 ## Code
 
 ```sh
 plutos context ./src "Find the store imports"   # files and memory that fit a task
 plutos lookup ./src saveThing                   # a file or symbol
+plutos lookup ./src calls:saveThing             # call sites by exact spelling
+plutos lookup ./src chain:applyDamage           # functions it can call
+plutos lookup ./src impact:gameOver             # callers to check after a change
+plutos lookup ./src 'impact:life.js#gameOver'  # choose a file for a repeated name
 plutos lookup ./src "delete old sessions"       # code that fits a description
 plutos search ./src saveThing                   # exact text
 plutos snippet ./src lib/store.js saveThing     # a definition, or a line number
@@ -188,6 +275,27 @@ plutos impact ./src lib/store.js                # everything that depends on it
 The folder comes first; file paths are relative to it, with forward slashes. The analysis reads text and
 never runs project code. It is most reliable for literal relative imports in JavaScript and TypeScript, and
 can miss dynamic imports and path aliases. Treat results as candidates and check the file.
+
+`calls:NAME` returns up to 32 candidate call lines as `file` and one-based `line`.
+It compares exact case and skips recognizable declarations, strings and comments.
+It does not resolve imports, receiver types or aliases. Different objects can use the
+same method name. Some calls in interpolated strings and generic calls are missed.
+Check `partial` for limits and use `snippet` to inspect the caller. This query also
+works in `plutos_code_lookup` with `importersOnly` off.
+
+Use `chain:` and `impact:` through lookup or the same MCP query. Each edge keeps
+the original direction: `caller` at `file`:`line` calls `callee` at `target`:`targetLine`.
+Depth 1 is direct. Reverse impact walks from the callee toward its callers. Use
+`basis` to distinguish local names, files connected by imports, and weaker
+`nameOnly` links across files. A duplicate root returns candidates for choosing
+a path. Duplicate definitions within a file can still be ambiguous.
+
+The scan runs on demand and returns at most 64 links across four hops. It keeps
+one call line per pair and expands each function once. Inspect `partial` for
+resource limits. Results are static candidates. The scan follows bare names in
+recognized bodies and skips receiver calls, qualified names, and many dynamic
+or aliased calls. For a wider list, use `calls:NAME`. Use `impact ROOT FILE` for
+file-level dependents.
 
 A description is compared with names, comments and bodies of the code. Each file it finds has `at`, the places
 that fit best as `name:line`. It compares words and a list of related words, not meaning, so words that the code
@@ -266,7 +374,7 @@ still go to individual project files. No conversion of existing memory is requir
 
 ### MCP
 
-Copy the `mcpServers` block from `plutos init` into your client's MCP settings. `plutos mcp ROOT` offers
+For a manual connection without a managed server, merge the `mcpServers` block from `plutos init` into your client's MCP settings. `plutos mcp ROOT` offers
 nine read-only tools for that one folder. `plutos mcp-write ROOT` adds `plutos_remember` (with an optional
 `supersedes` ID) and `session_end`; use it for agents you trust to save.
 
@@ -290,7 +398,10 @@ both write operations are marked as mutations. Clients decide when approval is r
 Do not run this server beside the
 PLUT_OS 0.6 server; some tool names are the same.
 
-### Hook
+### Manual legacy hook
+
+Use the project connection above for a new setup. This two-event registration is for compatibility. Never add both registrations for the same events.
+
 
 `plutos hook` reads a session event on stdin and answers with a short brief when a prompt looks like project
 work. It suits Codex and Claude Code, which send the same event fields. Register it for `SessionStart` and
@@ -310,16 +421,9 @@ work. It suits Codex and Claude Code, which send the same event fields. Register
 In Codex the same `hooks` object goes in `~/.codex/hooks.json`, or in `.codex/hooks.json` of a project you
 trust. Codex skips a new hook until you approve it: open `/hooks` (in the app, Settings, Hooks).
 
-Short English and Turkish questions can retrieve decisions even without a coding command.
-The hook checks the visible excerpt for at least two matching topic words and keeps up to two
-of the strongest hints. A question alone does not trigger code indexing. A prompt that also
-matches a project task can still include code context. For a very short query, use `plutos recall`
-directly. Automatic retrieval is lexical and may miss synonyms or a detail deep inside a record.
+Short English and Turkish questions can retrieve decisions without a coding command. A question alone usually avoids code indexing. A prompt that also requests project work can include source candidates. Retrieval is lexical and may miss unfamiliar wording or a detail deep inside a record.
 
-At a normal start the hook stays silent. On any message it passes on a replaced decision this session read
-(see "Every agent stays current"). After the conversation is compacted, it returns the last session
-summary and the newest active decisions, in 1,500 characters at most. An identical brief is not repeated in a
-session. The hook never stores prompts or conversations.
+A bare hook keeps the earlier quiet startup by default, with explicit pins and handoffs able to add context. It can return a replacement notice or a short reminder after compaction. See **Existing bare hooks** above for enhanced behavior. Opt-in capture can keep the text of a short candidate. No transcript is collected by Plutos.
 
 ### Commands or files only
 
@@ -333,9 +437,9 @@ can read `.plutos/brain/*.json` directly.
 - Records of PLUT_OS 0.6 (`docs/handoff/CONTEXT.json`, `CONTINUITY.md` and their archives) are read as they
   are and never changed. The 0.6 app does not read the new records.
 - The index in the user cache folder holds copies of record texts and file names. Set `PLUTOS_CACHE` to
-  another absolute folder, or to `off` to keep nothing. Without a writable cache, Plutos works in memory.
+  another absolute folder outside the checkout or to `off` for cache-free basic reads. Turning off the cache does not erase existing files. Optional local state, managed installation and reliable undo require a writable external cache. Keep it private. A custom cache selected during install can be included in the local agent configuration.
 - Text from memory and code is data, not instructions, and the output tells agents so. Do not store secrets.
-- To uninstall, delete `~/.local/share/plutos`, the `~/.local/bin/plutos` link and the `plutos-lite` cache folder.
+- Follow **Disconnect or recover** before removing any program or cache. A public installation may also have a link at `~/.local/bin/plutos`. Check whether other projects use the same program and cache first.
 
 ## Limits
 
