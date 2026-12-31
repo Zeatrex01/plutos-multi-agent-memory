@@ -2,6 +2,8 @@
 (() => {
   const canvas = document.querySelector('#memory');
   const g = canvas.getContext('2d');
+  const orange = canvas.dataset.finish === 'orange' ||
+    new URLSearchParams(location.search).get('finish') === 'orange';
   const pause = document.querySelector('#pause');
   const chapters = [...document.querySelectorAll('[data-act]')];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -23,8 +25,9 @@
   for(let y=0; y<250; y+=3) for(let x=0; x<800; x+=3) {
     if (pixels[(y*800+x)*4+3] < 100) continue;
     const z = random()*2-1, a = random()*Math.PI*2;
-    points.push({x:(x-400)/600, y:(y-126)/600, z, a, ring:Math.sqrt(1-z*z),
-      phase:random(), group:points.length%3});
+    const ring = Math.sqrt(1-z*z), az = (points.length%3)*2.094-1.57;
+    points.push({x:(x-400)/600, y:(y-126)/600, z, phase:random(),
+      ox:Math.cos(az), oy:Math.sin(az), rx:ring*Math.sin(a), rz:ring*Math.cos(a)});
   }
   const labels = [['DECISION','api.port = 9443'],['CODE','connect()'],['SESSION','test sync()']];
   let w,h,visible=true,paused=reduced.matches,time=paused?12:0,frame,last=0,act=-1;
@@ -40,24 +43,30 @@
     }
     g.clearRect(0,0,w,h);
     const stars = [];
-    const tilt = -.32;
+    // Compute the rotation and the finish colour just once per frame.
+    const sin = Math.sin(time*.39), cos = Math.cos(time*.39);
+    const tx = Math.cos(-.32), ty = Math.sin(-.32);
+    const warmth = orange ? ease((time-5.6)/4.7) : 0;
+    const tint = warmth ? 'rgb(' + [mix(237,255,warmth),mix(242,145,warmth),
+      mix(241,63,warmth)].map(Math.round).join(',') + ')' : ink;
+    g.fillStyle=tint;
     for (let i=0;i<points.length;i++) {
-      const p=points[i], spin=p.a+time*.39;
-      const depth = p.ring*Math.cos(spin);
-      const dx=p.ring*Math.sin(spin),dy=p.z;
-      const az=p.group*2.094-1.57;
+      const p=points[i];
+      const depth = p.rz*cos-p.rx*sin;
+      const dx=p.rx*cos+p.rz*sin,dy=p.z;
       const gather=ease((time-1.2-p.phase*.75)/2.8);
       const spread=1+(1-gather)*.2;
-      const sx=cx+Math.cos(az)*Math.min(w*.32,h*.65)*(1-gather);
-      const sy=cy+Math.sin(az)*radius*.58*(1-gather);
+      const sx=cx+p.ox*Math.min(w*.32,h*.65)*(1-gather);
+      const sy=cy+p.oy*radius*.58*(1-gather);
       const r=radius*(.31+.69*gather)*spread;
       const m=ease((time-7.55-p.phase*1.25)/2.05);
-      const x=mix(sx+r*(dx*Math.cos(tilt)-dy*Math.sin(tilt)),cx+p.x*size,m);
-      const y=mix(sy+r*(dx*Math.sin(tilt)+dy*Math.cos(tilt)),cy+p.y*size,m);
+      const x=mix(sx+r*(dx*tx-dy*ty),cx+p.x*size,m);
+      const y=mix(sy+r*(dx*ty+dy*tx),cy+p.y*size,m);
       const b=(depth+1)*.5;
       const dot=mix(.55+b*1.32,Math.max(1.18,size/233),m);
       g.globalAlpha=mix(.14+b*.79,.97,m);
-      g.fillStyle=i%67===0?copper:ink;
+      if(i%67===0) g.fillStyle=copper;
+      else if(i%67===1) g.fillStyle=tint;
       g.fillRect(x-dot/2,y-dot/2,dot,dot);
       if(i%47===0 && depth>0) stars.push([x,y]);
     }
@@ -66,8 +75,9 @@
       g.lineWidth=.8;g.strokeStyle='#a3c1ca';
       stars.forEach(([x,y],i)=>{
         for(let k=0;k<i;k++) {
-          const [X,Y]=stars[k], dist=Math.hypot(x-X,y-Y);
-          if(dist>radius*.64)continue;
+          const [X,Y]=stars[k], squared=(x-X)**2+(y-Y)**2;
+          if(squared>(radius*.64)**2)continue;
+          const dist=Math.sqrt(squared);
           g.globalAlpha=(1-word)*(.4-dist/radius*.6);
           g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.stroke();
         }
