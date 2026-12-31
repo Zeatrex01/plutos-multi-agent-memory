@@ -1,9 +1,32 @@
 # Plutos
 
-Plutos gives your AI coding tools one shared memory. Claude Code, Codex, Cursor and others start every
-session knowing what was decided and where the last one stopped. When a decision changes, each agent that
-read the old one is told the new one. Plutos runs on your computer in one executable. It needs no account,
-server, API key or AI model.
+Plutos gives AI coding tools a shared project memory. A connected agent can pick up the last handoff,
+check earlier decisions and trace the effect of a code change. It runs locally in one executable
+without an account or a model of its own.
+
+## Connect a project with Plutos 1.3
+
+After installation, run these commands in the project root.
+
+```sh
+plutos init
+plutos doctor --brief
+plutos install --agent codex
+```
+
+Review the proposed project files, then add `--apply` to connect read-only MCP and four local hooks.
+Use `--agent claude` for Claude Code. Restart the client and review its permissions. A client may
+require separate hook approval. For agents that use project files, try `plutos guide --agent gemini`
+or `plutos guide --agent codex --skill`. Keep machine-specific settings out of Git.
+
+- **See actual activity.** Ask for a normal project change, then compare `plutos doctor --brief` and
+  `plutos activity`. Local counts distinguish connecting, calling and returning memory.
+- **Carry decisions forward.** Pin up to three active decisions. Experimental preference suggestions
+  and temporary handoffs are off by default. Review a suggestion before making it permanent.
+- **Trace code.** Use `plutos lookup src chain:NAME` and `plutos lookup src impact:NAME` for candidate
+  call paths. Verify the source before editing. Matching by name cannot resolve every call.
+
+See the [manual](lite/README.md) for existing hooks, local Markdown cards, limits and safe removal.
 
 **For** people who use AI coding tools on real projects, especially more than one tool on the same project.
 

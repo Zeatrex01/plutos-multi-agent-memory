@@ -15,11 +15,11 @@ const MAX_TEXT: usize = 2000;
 /// Files read at once. A synced or network folder answers slowly but serves many reads together.
 const READERS: usize = 16;
 
-struct Note {
+pub(crate) struct Note {
     file: String,
-    line: usize,
-    title: String,
-    text: String,
+    pub(crate) line: usize,
+    pub(crate) title: String,
+    pub(crate) text: String,
 }
 /// Markdown files under `dir`. Hidden, linked and archive folders are left out.
 fn walk(dir: &Path, depth: usize, files: &mut Vec<PathBuf>) -> bool {
@@ -66,7 +66,7 @@ fn retired(title: &str) -> bool {
     tag.is_some_and(|(tag, _)| rank::words().retired.contains(&tag.trim()))
 }
 /// One note per heading. A retired heading hides the headings nested under it as well.
-fn split(file: &str, text: &str, notes: &mut Vec<Note>) -> usize {
+pub(crate) fn split(file: &str, text: &str, notes: &mut Vec<Note>) -> usize {
     let mut hidden = 0;
     let mut parents: Vec<(usize, String)> = vec![];
     let mut off: Option<usize> = None;
@@ -154,6 +154,7 @@ fn unique(notes: Vec<Note>) -> (Vec<Note>, usize) {
 }
 /// Search the sections of a Markdown file or folder. Reads only; keeps no index.
 pub fn search(path: &Path, query: &str) -> Result<Value> {
+    let input = query;
     let query = Query::new(query);
     if query.is_empty() {
         return Err("Provide a query with at least one meaningful word".into());
@@ -204,8 +205,14 @@ pub fn search(path: &Path, query: &str) -> Result<Value> {
         .iter()
         .map(|n| (rank::fold(&n.title), rank::fold(&n.text)))
         .collect();
-    let matches: Vec<_> = query
-        .best(rows.iter().map(|(title,body)|(title.as_str(),body.as_str())), rows.len(), 5)
+    const LIMIT: usize = 5;
+    let indices = query.best(
+        rows.iter()
+            .map(|(title, body)| (title.as_str(), body.as_str())),
+        rows.len(),
+        LIMIT,
+    );
+    let matches: Vec<_> = indices
         .into_iter()
         .map(|i| {
             let note = &notes[i];
@@ -214,7 +221,12 @@ pub fn search(path: &Path, query: &str) -> Result<Value> {
             json!({"file":note.file,"line":note.line,"title":note.title,"truncated":shown.len()<text.len(),"text":shown})
         })
         .collect();
-    Ok(
-        json!({"matches":matches,"files":files.len(),"notes":notes.len(),"hidden":hidden,"copies":copies,"partial":partial}),
-    )
+    let mut out = json!({"matches":matches,"files":files.len(),"notes":notes.len(),"hidden":hidden,"copies":copies,"partial":partial});
+    if matches.is_empty()
+        && !partial
+        && let Some(word) = rank::spelling(input, &rows)
+    {
+        out["suggestion"] = json!(word)
+    }
+    Ok(out)
 }

@@ -1,11 +1,42 @@
-Shared local memory and code context for AI coding agents.
+Local memory and code context for AI coding agents.
+
+First connection (run from the project root)
+  init [ROOT]                 create .plutos/brain and print the MCP settings
+  doctor [--brief]            show setup, conflicts and last observed use
+  install --auto              preview local hooks and read-only MCP configuration
+  install --agent CLIENT      preview for codex or claude. Add --apply to write
+  uninstall --agent CLIENT    preview undo. Add --apply for unchanged managed files
+  existing-hooks [on|off|status]
+                              reuse already registered bare hooks in this project
+  guide [--agent CLIENT] [--skill] [--remove] [--apply]
+                              preview a project instruction or skill for codex,
+                              claude or gemini. --apply writes the selected change
+  For install, uninstall and doctor choose --auto or --agent codex|claude.
+  These commands accept --root PATH. Review client trust and restart locally.
+
+Daily use (optional --root PATH)
+  activity [status|on|off|reset]
+                              local counters and UTC times, without message text
+  explain [--root PATH] TEXT  preview a fresh prompt without advancing a session
+  capture [status|on|off|list]
+                              experimental preference suggestions, off by default
+  capture propose TEXT        queue an agent suggestion for review when enabled
+  capture approve ID [--supersedes RECORD_ID]
+                              save a reviewed project decision or replace one
+  capture dismiss ID          discard a suggestion
+  pin [ID] | unpin ID         list, pin or unpin up to three active decisions
+  handoff [status|on|off|show|clear]
+                              opt in to a temporary local Stop checkpoint
+  brain link FILE.md          allow relevant lines from this local Markdown card
+  brain status | brain search TEXT | brain unlink FILE.md | brain clear
+                              inspect or remove links. Source files stay read-only
 
 Memory (uses the nearest project above this folder, or --root ROOT)
-  init [ROOT]                 create the memory here and print the MCP settings
-  session-start [ROOT]        show the latest session summaries
+  session-start [ROOT]        show pinned decisions, recent choices and handoffs
   recall TEXT                 search active decisions, claims and sessions
+  recall --keywords TEXT      broaden a question to a keyword search
   history TEXT                search archived records too
-  remember [--new] TEXT       save a decision; a close copy of an active one is not saved
+  remember [--new] TEXT       save a decision, checking for near duplicates
   claim [--new] TEXT          save a fact
   show ID                     one record in full
   supersede ID TEXT           replace a decision or fact; the old one stops showing up
@@ -18,6 +49,9 @@ Notes
 Code (ROOT is the source folder)
   context ROOT TASK           files and memory that fit a task
   lookup ROOT NAME            find a file or symbol
+  lookup ROOT calls:NAME      find call sites by exact name (no type resolution)
+  lookup ROOT chain:NAME      follow candidate calls from a function
+  lookup ROOT impact:NAME     trace possible callers of a changed function
   search ROOT TEXT            find exact text
   snippet ROOT FILE NAME|LINE show a definition
   callers ROOT FILE...        files that import these files
@@ -30,4 +64,5 @@ Load
 Agents
   mcp ROOT                    read-only MCP server over stdio
   mcp-write ROOT              the same, plus saving decisions and summaries
-  hook                        session hook: reads the event as JSON on stdin
+  hook [--root PATH] [--agent CLIENT]
+                              read one host event as JSON on stdin

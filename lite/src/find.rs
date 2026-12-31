@@ -141,7 +141,20 @@ impl Unit {
         }
     }
 }
+/// Versioned names require lexical evidence beyond a matching number.
+pub fn numbered(q: &str) -> bool {
+    q.bytes().any(|c| c.is_ascii_digit())
+        && q.chars().any(char::is_alphabetic)
+        && q.chars().all(|c| c.is_alphanumeric() || c == '_')
+}
+pub fn component(text: &str, q: &str) -> bool {
+    let compound = q.contains('_');
+    text.split(|c: char| !c.is_alphanumeric() && (c != '_' || !compound))
+        .any(|part| part.eq_ignore_ascii_case(q))
+}
+
 pub fn find(g: &Graph, root: &Path, question: &str) -> Vec<(String, Vec<String>)> {
+    let numbered = numbered(question);
     let terms = Term::for_code(question);
     if terms.is_empty() {
         return vec![];
@@ -178,6 +191,9 @@ pub fn find(g: &Graph, root: &Path, question: &str) -> Vec<(String, Vec<String>)
         bytes += text.len();
         if bytes > BYTES {
             break;
+        }
+        if numbered && !component(file, question) && !component(&text, question) {
+            continue;
         }
         // Machine-made code: one line holds everything, so no place in it can be named.
         if text.len() > 20_000 && text.len() / text.lines().count().max(1) > 400 {

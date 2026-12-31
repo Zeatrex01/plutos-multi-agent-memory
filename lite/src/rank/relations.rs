@@ -101,7 +101,7 @@ fn light(w: &str) -> bool {
 
 // Keep whole words and common grammatical endings. A shared prefix by
 // itself must not turn a distinct model, number or identifier into a match.
-fn same(a: &str, b: &str) -> bool {
+pub(super) fn same(a: &str, b: &str) -> bool {
     if a == b {
         return true;
     }

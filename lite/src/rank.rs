@@ -1,5 +1,6 @@
 mod forms;
 mod phrases;
+pub(crate) mod preferences;
 pub(crate) mod relations;
 use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
@@ -28,6 +29,43 @@ fn tokens(folded: &str) -> impl Iterator<Item = &str> {
     folded
         .split(|c: char| !c.is_alphanumeric())
         .filter(|w| !w.is_empty())
+}
+
+/// Exactly one internal adjacent swap. Never reinterpret numbers or short labels.
+pub fn swapped(a: &str, b: &str) -> bool {
+    if a.len() != b.len() || !(6..=64).contains(&a.len()) || a.as_bytes()[..2] != b.as_bytes()[..2]
+    {
+        return false;
+    }
+    let (a, b) = (a.as_bytes(), b.as_bytes());
+    let Some(i) = a.iter().zip(b).position(|(x, y)| x != y) else {
+        return false;
+    };
+    i + 1 < a.len()
+        && a[i] == b[i + 1]
+        && a[i + 1] == b[i]
+        && a[i + 2..] == b[i + 2..]
+        && a.iter().all(u8::is_ascii_alphabetic)
+}
+
+/// A manual, single-word miss may have one unambiguous spelling in the visible notes.
+pub fn spelling<'a>(input: &str, rows: &'a [(String, String)]) -> Option<&'a str> {
+    let word = fold(input.trim());
+    if !(6..=40).contains(&word.len()) || !word.bytes().all(|b| b.is_ascii_alphabetic()) {
+        return None;
+    }
+    let mut found = None;
+    for (title, body) in rows {
+        for token in tokens(title).chain(tokens(body)) {
+            if swapped(&word, token) && !words().stop.contains(token) {
+                if found.is_some_and(|prev| prev != token) {
+                    return None;
+                }
+                found = Some(token);
+            }
+        }
+    }
+    found
 }
 
 pub struct Words {

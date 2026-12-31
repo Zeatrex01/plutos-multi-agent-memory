@@ -223,3 +223,80 @@ fn bulk_index_preserves_order_errors_and_external_changes() {
     assert_eq!(run(&["check"])["records"], 319);
     fs::remove_dir_all(base).unwrap();
 }
+
+#[test]
+fn a_nested_checkout_cannot_read_or_write_its_parents_memory() {
+    let base = folder("nested-checkout");
+    let root = base.join("outer");
+    let nested = root.join("vendor/tool");
+    let sub = nested.join("src/deep");
+    fs::create_dir_all(&sub).unwrap();
+    fs::create_dir(nested.join(".git")).unwrap();
+    let cache = base.join("cache");
+    let in_dir = |dir: &Path, args: &[&str]| ok(plutos(dir, &cache, args));
+    in_dir(&root, &["init"]);
+    in_dir(&root, &["remember", "The outside color is blue"]);
+    assert_eq!(in_dir(&sub, &["recall", "color"])["matches"], json!([]));
+    in_dir(&sub, &["remember", "The inside color is orange"]);
+    let local = in_dir(&nested, &["recall", "color"]);
+    assert!(local.to_string().contains("orange"));
+    assert!(!local.to_string().contains("blue"));
+    assert!(
+        !in_dir(&root, &["recall", "color"])
+            .to_string()
+            .contains("orange")
+    );
+    fs::remove_dir_all(base).unwrap();
+}
+
+#[test]
+fn a_shared_temp_root_is_never_the_implicit_project() {
+    let base = folder("temp-boundary");
+    let sub = base.join("sample");
+    #[cfg(unix)]
+    let temp = {
+        let alias = base.join("temp-alias");
+        std::os::unix::fs::symlink(&base, &alias).unwrap();
+        alias
+    };
+    #[cfg(not(unix))]
+    let temp = base.clone();
+    fs::create_dir_all(base.join(".plutos/brain")).unwrap();
+    fs::create_dir(&sub).unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_plutos"))
+        .current_dir(&sub)
+        .env("TMPDIR", &temp)
+        .env("TMP", &temp)
+        .env("TEMP", &temp)
+        .env("PLUTOS_CACHE", base.join("cache"))
+        .args(["remember", "The local preference stays here"])
+        .output()
+        .unwrap();
+    ok(out);
+    assert_eq!(fs::read_dir(base.join(".plutos/brain")).unwrap().count(), 0);
+    assert!(sub.join(".plutos/brain").is_dir());
+    fs::remove_dir_all(base).unwrap();
+}
+
+#[cfg(unix)]
+#[test]
+fn an_empty_read_only_git_mount_is_not_a_shared_memory_store() {
+    use std::os::unix::fs::PermissionsExt;
+    let base = folder("mount");
+    let parent = base.join("projects");
+    let marker = parent.join(".git");
+    let child = parent.join("private");
+    let cache = base.join("cache");
+    fs::create_dir_all(&marker).unwrap();
+    fs::create_dir_all(&child).unwrap();
+    fs::set_permissions(&marker, fs::Permissions::from_mode(0o555)).unwrap();
+    ok(plutos(
+        &child,
+        &cache,
+        &["remember", "The local rule stays inside this workspace"],
+    ));
+    assert!(!parent.join(".plutos").exists());
+    assert!(child.join(".plutos/brain").is_dir());
+    fs::set_permissions(&marker, fs::Permissions::from_mode(0o700)).unwrap();
+    fs::remove_dir_all(base).unwrap();
+}

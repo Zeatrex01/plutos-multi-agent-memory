@@ -27,23 +27,15 @@ connect the AI tools the person uses. Speak the person's language.
    in PowerShell): it adds the Turkish related words to search.
 3. **Create the memory.** In the project folder, run `plutos init`. Existing PLUT_OS records in `docs/handoff/`
    are read as they are.
-4. **Ask once:** which AI tools should use it, whether they may save decisions themselves, and whether the
-   memory in `.plutos/brain/` should be committed to Git or kept private.
-5. **Connect each tool** with the full paths from step 3 (`mcp-write` if it may save, else `mcp`):
-   - Claude Code: `claude mcp add plutos -- <program> mcp-write <project>`
-   - Codex: a `[mcp_servers.plutos]` table with `command` and `args` in `.codex/config.toml`
-   - Others: the `mcpServers` block that `init` printed, in that tool's MCP settings
-   - No MCP: add the text of `.plutos/brain/GUIDE.txt` to the tool's project instructions
-
-   Show each settings change before you write it, and keep what is already there.
-6. **Offer the session hook** to Claude Code and Codex. With it the agent is told on its next message when a
-   decision it read was replaced, and gets the last handoff back after a compaction, without asking. If the
-   person agrees, register `<program> hook` for `SessionStart` and `UserPromptSubmit`, with the JSON in the
-   manual's "Hook" section: Claude Code in `.claude/settings.local.json`, Codex in `~/.codex/hooks.json`.
-   Codex skips a new hook until its user approves it: ask the person to open `/hooks` in Codex (in the app,
-   Settings, Hooks) and approve it. Never approve it for them.
-7. **Verify.** Run `plutos check`. Offer to save one real decision the person already made with
-   `plutos remember "…"`, then find it with `plutos recall`. Ask them to restart the connected tools.
+4. **Connect.** Confirm which clients the person wants. Inspect `plutos doctor --brief` and preview
+   `plutos install --agent codex` or `plutos install --agent claude`. Explain the project paths, four
+   hooks, read-only MCP and local counts. With authorization apply the reviewed plan with `--apply`.
+   Keep generated settings out of Git and preserve the cache for rollback. For a previously registered
+   bare hook, verify its path and cache and offer `plutos existing-hooks on` instead of a duplicate.
+   For project instructions use `plutos guide --agent CLIENT` with codex, claude or gemini.
+5. **Verify.** Ask the person to restart the client and inspect /hooks and /mcp. Never approve hooks
+   for them. Check `plutos doctor --brief` after a task. Explain whether a hook ran, a tool was called
+   and a decision was returned. Keep experimental capture and temporary handoffs off unless requested.
 
 # Rules
 

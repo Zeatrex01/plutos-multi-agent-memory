@@ -1,0 +1,112 @@
+grammar ne nedir neydi hangi hangisi* neler* nasil nerede* nereye* nerden ben benim benimle bizim bize bana seni siz bizimle sen bu su bir mi mu miyim muyum miymis yoksa olarak icin diye da de ile ve bu_proj* bu_depo* proje projede projenin depo burada her zaman artik hep kullan* tercih* arac* yapalim yapiyor* yaptik* ver verecek* veriyor* olmak olsun olmali* olur yeni siradaki sonraki
+grammar yazalim yaziyor* yazil* yazacag* ekley* ekliyor* secmeli* verelim ediyor* gerekiyor* adlandir* koyali* duzenle* gitsin
+packages paket_yonetic* paketler* bagimlilik*
+indentation girinti* sekme bosluk
+commitmessage commit_mesaj* commit_baslig*
+changelog surum_not* degisiklik_gunlug* degisiklik_list*
+review elestiri* inceleme* geri_bildirim*
+issue hata* sorun* bilet*
+title baslik* baslig*
+example ornek*
+branch git_dal* dal dalin dali dalini dalinda dallar*
+merge birlestir*
+test testler* testi testini
+runner test_calistiric*
+vcs surum_kontrol* versiyon_kontrol*
+screenshot ekran_goruntu*
+format bicim* format* uzanti*
+reply soyle* konus* yanit* cevap*
+language dil dili dilde dilini
+invoice fatura*
+amount toplam* tutar*
+currency para_birim* doviz* simgeyle
+timezone saat_dilim*
+audit denetim_kayd* denetim_gunlug*
+timestamp zaman_damga*
+demo gosterim*
+dataset veri_kume* veri_set*
+chart grafik* cizim*
+theme tema* gorunum*
+icon simge* ikon*
+migration gecis_betik*
+directory dosya_yol* klasor* dizin*
+paper kagit_boy* sayfa_boy* ebat*
+filename dosya_ad* dosya_ism*
+message mesaj* uyari_met*
+deadline teslim_tarih* son_gun* son_tarih*
+backup yedek*
+report rapor*
+color renk* reng*
+brand marka* kimlik*
+accent vurgu*
+default varsayilan*
+production canli_ortam* uretim* canlida
+staging test_ortam*
+before once
+after sonra
+when ne_zaman*
+grammar verelim kullansak yazsak
+group grupla* ayir* bolumle*
+meeting toplanti* gorusme*
+meetingnote toplanti_not* gorusme_not*
+summary ozet* ozetle*
+weekly haftalik* her_hafta*
+monthly aylik* her_ay
+sampledata deneme_veri* ornek_veri* deneme_kayit* ornek_kayit*
+release surum* versiyon*
+deployment dagitim*
+layout duzen* stil*
+delivery gonder* yolla*
+encoding kodlama*
+retention saklama_sure*
+approval onay*
+value currency lira tl
+value language turkce ingilizce almanca ispanyolca fransizca
+value when once sonra ilk son
+website site siteyi sitemiz* sitede sitenin sitesin* web_site*
+homepage ana_sayfa*
+docs belgelem* dokuman*
+cli komut_satir*
+export disa_aktar*
+app uygulama*
+font yazi_tip*
+size boyut* boyu*
+platform platform*
+meetingnote gorusme_ozet* toplanti_ozet*
+value color turuncu mor pembe mavi yesil kirmizi siyah beyaz sari
+grammar hatirla unutma surekli karar verdik istiyorum istiyoruz kalsin olmaya devam etsin
+brandcolor marka_reng* marka_renk* ana_reng* ana_renk*
+visibility gorunur* gorunmez* gizli gizle*
+palette renk_palet*
+language lisani
+value language hollandaca italyanca rusca korece japonca arapca cince
+value currency sterlin dolar avro euro
+value color lacivert eflatun sari turkuaz gri altin kahverengi
+build derleme* insa*
+codec kodek* kodlayici*
+retry tekrar_dene* yeniden_dene*
+failure basarisiz*
+count kac_adet kac_tane
+day gun gunu gunleri gununde
+value day pazartesi sali carsamba persembe cuma cumartesi pazar
+cache onbellek* onbelleg*
+file dosya dosyalar* dosyayi
+format dosya_tur* dosya_tip*
+import ice_aktar*
+limit sinir* en_fazla ust_limit*
+price fiyat* ucret* bedel*
+notification bildirim*
+channel kanal*
+screen ekran* sayfa*
+subscription abonelik* plan planin planda paketinde
+validation dogrula*
+column sutun*
+upload yukle*
+score puan*
+discount indirim*
+ratio oran*
+when hangi_zaman*
+desktop masaustu*
+mobile mobil*
+server sunucu*
+client istemci*

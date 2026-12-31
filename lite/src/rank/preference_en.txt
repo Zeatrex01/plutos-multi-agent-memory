@@ -1,0 +1,124 @@
+grammar what whats which how do does did can should could would is are were was have has here i we our my me you your to the in of at s for a an and it going by on us about as from with this these that them project repo repository workspace codebase
+grammar use using used like prefer preference preferences preferred want need choose chose picked pick select please remind tell again usual usually generally standard normally belong apply applies tool tools way any go put get set make give organize write written show keep here
+packages package_manager package_managers dependencies dependency
+indentation indent* tabs
+commitmessage commit_message* commit_title* commit_subject*
+changelog changelogs change_log release_note*
+review review* critique feedback
+issue issues bug bugs ticket tickets
+title heading headings titles
+example examples sample samples
+branch branches
+merge merging merged
+test tests testing
+runner test_runner run_tests
+vcs version_control source_control git_repo commit
+screenshot screenshots ui_capture* screen_capture*
+format formatter formatting formatters tidy file_format file_type extension
+python py
+js javascript
+reply respond responses response replying answer replies answers
+language languages
+invoice bill bills invoices
+amount total totals amounts
+currency currency_symbol currencies
+timezone time_zone time_zones
+audit audit_log* audit_trail* event_log* event_record*
+timestamp timestamps
+demo demos demonstration* walkthrough*
+dataset data_set datasets
+chart charts graph graphs
+theme mode
+icon icons
+migration migrations schema_change* schema_migration*
+directory folder folders directories
+paper page_size paper_size page_dimension* paper_dimension*
+filename filenames file_name*
+message messages
+deadline due_date* deadlines delivery_date*
+backup backups
+report reports
+color colours colors colour
+brand branding identity
+accent accents
+default defaults
+production prod
+staging stage
+before prior_to
+after following
+when
+grammar next new phrase worded fill help
+group group* split divide
+meeting meetings
+meetingnote meeting_note* meeting_minutes
+summary summaries recap
+weekly every_week
+monthly every_month
+sampledata sample_data test_data demo_data
+release releases version versions
+deployment deploy deploys deployments
+unit unit_test* unit_suite
+layout style layout*
+delivery send sent deliver shipment
+encoding encoded
+retention retain* preserve* storage_period
+approval approve approves
+language response_language
+value packages pnpm npm yarn pip pipenv poetry composer
+value runner vitest jest pytest mocha junit phpunit playwright
+value test vitest jest pytest mocha junit phpunit playwright
+value format ruff prettier rustfmt gofmt pdf svg png webp jpeg csv json xml yaml toml md
+value currency eur euro euros usd dollars gbp
+value timezone utc gmt
+value language english turkish spanish german french finnish japanese chinese italian portuguese
+value when before after first last
+value paper a3 a4 a5 letter
+website site websites sites web_site
+homepage home_page
+docs documentation
+cli command_line
+export exports exporting
+app application
+font typeface
+size dimensions
+platform platforms
+value color orange purple pink blue green red black white yellow teal
+grammar always must still continue remember want decided regardless consistently
+brandcolor primary_color* primary_colour* brand_color* brand_colour* main_color* main_colour*
+visibility visible hidden hide
+palette color_palette* colour_palette*
+language locale* programming_language*
+currency denomination denomination* denominate*
+value currency cad chf rub sek yen pound pounds sterling dollar
+value language dutch italian indonesian danish russian arabic hindi korean swedish norwegian greek polish japanese
+value color navy cyan magenta beige gold violet brown turquoise silver gray grey
+build builder building builds build_tool*
+value build gradle maven cmake msbuild makefile ant webpack esbuild vite cargo
+codec codecs compression audio_codec video_codec
+value codec av1 opus flac aac vorbis h264 hevc vp9 mp3
+value format jpg tiff gif avif wav mp4 ogg webm docx webp ndjson parquet xlsx tsv
+value runner jasmine karma cucumber cypress nunit
+retry retries retrying retry_limit
+failure failures failed failing
+count how_many number_of
+day weekday weekdays
+value day monday tuesday wednesday thursday friday saturday sunday
+digest roundup
+schedule scheduled due
+cache cached caching
+retention ttl lifetime expires expire expiration
+file files
+import imports importer importing
+limit limits maximum max cap ceiling
+price pricing prices
+notification alerts alert notifications
+channel channels
+screen page screens pages
+subscription subscriptions plan plans tier tiers
+validation validate* schema_check
+column columns
+upload uploading uploads
+value size bytes kilobytes megabytes gigabytes kb mb gb
+value limit maximum cap
+value count once twice thrice
+value timezone utc gmt cest cet edt pst pdt est
