@@ -1,40 +1,63 @@
-{
-  const $ = s => document.querySelector(s), all = s => [...document.querySelectorAll(s)];
-  const trace = $('.trace');
-  all('.choice button').forEach(button => {
-    button.addEventListener('click', () => {
-      const name = button.textContent;
-      const middle = name === 'connect';
-      trace.classList.toggle('middle', middle);
-      all('.choice button').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
-      trace.querySelector('code').textContent = 'plutos lookup . impact:' + name;
-      trace.querySelector('p').textContent = middle
-        ? '1 direct caller · 0 indirect callers'
-        : '2 direct callers · 1 indirect caller';
-    });
+(() => {
+  const main = document.querySelector('main');
+  const titles = [...document.querySelector('.titles').children];
+  const canvas = document.querySelector('canvas');
+  const nav = document.querySelector('nav');
+  const finish = document.querySelector('.finish');
+  const hint = document.querySelector('.hint');
+  const meter = document.querySelector('.meter');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const names = ['start','design','orange','missed','remember','recall','together','plutos'];
+  const last = names.length - 1;
+  const links = names.map((id,i) => {
+    if (i) {
+      const stop = document.createElement('div');
+      stop.id=id;
+      stop.className='stop';
+      stop.style.top=i*78+'svh';
+      main.append(stop);
+    }
+    const a=document.createElement('a');
+    a.href='#'+id;
+    a.setAttribute('aria-label',titles[i].textContent);
+    nav.append(a);
+    return a;
   });
-
-  // ---------- ten cases ----------
-  all('.runs ol').forEach(ol => { for (let i = 1; i <= 10; i++) { const li = document.createElement('li'); if (ol.dataset.miss === String(i)) li.className = 'miss'; ol.append(li); } });
-
-  // ---------- copy buttons ----------
-  all('.copy').forEach(box => {
-    const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Copy';
-    b.addEventListener('click', async () => {
-      const code = box.querySelector('code');
-      try { await navigator.clipboard.writeText(code.textContent); b.textContent = 'Copied'; }
-      catch { getSelection().selectAllChildren(code); b.textContent = 'Selected, now copy it'; }
-      setTimeout(() => { b.textContent = 'Copy'; }, 1800);
+  main.style.height=(100+last*78)+'svh';
+  const render = createMemoryScene(canvas);
+  let pending=false, width, height, range;
+  function paint() {
+    pending=false;
+    const progress = Math.max(0,Math.min(1,scrollY/range));
+    const t=progress*last;
+    const index=Math.round(t);
+    render(reduced.matches ? index : t,width,height);
+    titles.forEach((title,i)=>{
+      const distance = reduced.matches ? index-i : t-i;
+      title.style.opacity=Math.min(1,Math.max(0,(.52-Math.abs(distance))*4.6));
+      title.style.transform='translateY(-50%) translateY('+(-distance*55)+'px)';
+      if (i===index) links[i].setAttribute('aria-current','step');
+      else links[i].removeAttribute('aria-current');
     });
-    box.append(b);
-  });
-
-  // ---------- the version comes from the newest GitHub release, so no release needs an edit here ----------
-  fetch('https://api.github.com/repos/Zeatrex01/plutos-multi-agent-memory/releases/latest')
-    .then(r => r.ok ? r.json() : Promise.reject())
-    .then(({ tag_name, published_at }) => {
-      const day = new Date(published_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-      if (/^v\d/.test(tag_name)) $('#release').textContent = `See what’s new in Plutos ${tag_name.slice(1)}, released ${day}`;
-    })
-    .catch(() => {}); // the plain link stays
-}
+    hint.style.visibility=t<.45?'visible':'hidden';
+    finish.style.visibility=index===last?'visible':'hidden';
+    meter.style.transform='scaleX('+progress+')';
+  }
+  function requestPaint(){
+    if(!pending){pending=true;requestAnimationFrame(paint);}
+  }
+  function size(){
+    width=canvas.clientWidth; height=canvas.clientHeight;
+    range=Math.max(1,main.offsetHeight-innerHeight);
+    const ratio=Math.min(1.65,devicePixelRatio);
+    canvas.width=width*ratio;canvas.height=height*ratio;
+    canvas.getContext('2d').setTransform(ratio,0,0,ratio,0,0);
+    requestPaint();
+  }
+  size();
+  new ResizeObserver(size).observe(canvas);
+  addEventListener('resize',size);
+  addEventListener('scroll',requestPaint,{passive:true});
+  reduced.addEventListener('change',requestPaint);
+  document.fonts.ready.then(requestPaint);
+})();
