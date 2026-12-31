@@ -1,0 +1,28 @@
+name: Optional extensions
+on:
+  pull_request:
+    paths: ['extensions/**', 'plugins/plutos-context/**', 'lite/**', '.github/workflows/extensions.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo fmt --check --manifest-path extensions/research/native/Cargo.toml
+      - run: cargo test --locked --manifest-path extensions/research/native/Cargo.toml
+      - run: cargo build --locked --manifest-path lite/Cargo.toml
+      - run: cargo build --locked --manifest-path extensions/research/native/Cargo.toml
+      - name: Verify manifest and run isolated cross-project tests
+        shell: pwsh
+        run: |
+          $suffix = if ($IsWindows) {'.exe'} else {''}
+          $env:PLUTOS_TEST_CORE = (Resolve-Path "lite/target/debug/plutos$suffix").Path
+          $env:RESEARCH_BIN = (Resolve-Path "extensions/research/native/target/debug/plutos-research$suffix").Path
+          Get-Content -Raw plugins/plutos-context/plugin.json | ConvertFrom-Json | Out-Null
+          python -m unittest discover -s extensions/research -v

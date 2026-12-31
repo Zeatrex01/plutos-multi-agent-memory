@@ -141,3 +141,7 @@ What you get and why it is built this way: [RECIPE.md](RECIPE.md).
 - [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Releases](https://github.com/Zeatrex01/plutos-multi-agent-memory/releases)
 
 Apache License 2.0 ([LICENSE](LICENSE), [NOTICE](NOTICE)).
+
+## Optional extensions
+
+[Context and Research](extensions/README.md) add scoped agent guidance and opt-in evidence retrieval. The core works independently.

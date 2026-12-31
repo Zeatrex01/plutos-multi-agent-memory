@@ -1,0 +1,16 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "plutos-context",
+  "version": "1.1.0",
+  "description": "Recall scoped project decisions across new chats, project changes and delegated work.",
+  "author": {"name": "Plutos"},
+  "extensions": {"com.openai": {"interface": {
+    "displayName": "Plutos Context",
+    "shortDescription": "Recall project decisions",
+    "longDescription": "Check recent related conversations and project records through authorized host tools, then pass the verified constraints to the assigned agent.",
+    "developerName": "Plutos",
+    "category": "Productivity",
+    "capabilities": ["Interactive"],
+    "defaultPrompt": "What prior decisions affect my current project task?"
+  }}}
+}

@@ -1,0 +1,5 @@
+interface:
+  display_name: Plutos Recall
+  short_description: Check current decisions for the active task
+policy:
+  allow_implicit_invocation: true
