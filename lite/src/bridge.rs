@@ -513,9 +513,13 @@ pub fn run(args: &[String]) -> Result<Value> {
         }
         ["unlink", name] => {
             let path = Path::new(name);
-            let canonical = path.canonicalize().ok();
+            // A removed card can still be addressed via a short Windows parent path.
+            let canonical = path
+                .canonicalize()
+                .ok()
+                .or_else(|| Some(path.parent()?.canonicalize().ok()?.join(path.file_name()?)));
             let Some(at) = links.cards.iter().position(|p| {
-                graph::plain(p) == path
+                graph::plain(p) == graph::plain(path)
                     || canonical.as_ref() == Some(p)
                     || p.file_name() == Some(path.as_os_str())
             }) else {

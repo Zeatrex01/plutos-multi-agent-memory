@@ -38,7 +38,7 @@ jobs:
       - run: rustup component add --toolchain stable rustfmt clippy
       - run: cargo +stable fmt --check
       - run: cargo +stable clippy --locked --all-targets -- -D warnings
-      - run: cargo +stable test --locked
+      - run: cargo +stable test --locked --no-fail-fast
       - run: cargo +stable build --release --locked
       - name: Verify and package
         shell: pwsh

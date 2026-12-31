@@ -14,7 +14,10 @@ struct Area {
 }
 impl Area {
     fn new(label: &str) -> Self {
-        let base = std::env::temp_dir().join(format!("plutos-card-{label}-{}", std::process::id()));
+        let base = std::env::temp_dir()
+            .canonicalize()
+            .unwrap()
+            .join(format!("plutos-card-{label}-{}", std::process::id()));
         let root = base.join("project");
         let card = base.join("İkinci Beyin").join("sketchpad.md");
         fs::create_dir_all(card.parent().unwrap()).unwrap();
