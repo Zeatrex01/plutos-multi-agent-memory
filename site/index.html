@@ -12,9 +12,8 @@
 <meta property="og:image" content="https://plutos.malik3d.page/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://plutos.malik3d.page/">
-<meta name="theme-color" content="#0a0a0b">
+<meta name="theme-color" content="#0b1014">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
-<link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -22,7 +21,7 @@
 <main>
 
 <div class="story" id="story">
-  <canvas id="sky" aria-hidden="true"></canvas>
+
 
   <header class="hero" id="top">
     <nav class="bar" aria-label="Main">
@@ -32,30 +31,50 @@
       <a href="https://github.com/Zeatrex01/plutos-multi-agent-memory/blob/main/lite/README.md">Docs</a>
       <a href="https://github.com/Zeatrex01/plutos-multi-agent-memory">GitHub</a>
     </nav>
-    <div class="opening">
-      <div class="pitch">
-        <div class="kicker">PLUTOS &nbsp; / &nbsp; 1.3</div>
-        <h1>Project memory<br>for <span>coding agents.</span></h1>
-        <p>Keep decisions in sync across Codex, Claude Code and Cursor. Trace which functions a change affects and pick up where the last session stopped.</p>
-        <div class="actions"><a href="#install">Get started <span aria-hidden="true">↓</span></a><a href="#how">See the workflow <span aria-hidden="true">↘</span></a></div>
-        <p class="also">Windows, macOS and Linux &nbsp; / &nbsp; Apache 2.0</p>
+    <div class="stage">
+      <canvas id="memory" aria-hidden="true"></canvas>
+      <noscript><strong>Plutos</strong></noscript>
+      <div class="transport" aria-label="Animation controls">
+        <button aria-label="Pause animation" id="pause">Ⅱ</button>
+        <button data-act="0">01 <span>Sessions</span></button>
+        <button data-act="1">02 <span>Connections</span></button>
+        <button data-act="2">03 <span>Plutos</span></button>
       </div>
-      <svg class="still" viewBox="-230 -150 460 300" aria-hidden="true">
-        <defs><radialGradient id="p" cx="38%" cy="32%"><stop offset="0" stop-color="#ffd08a"/><stop offset="1" stop-color="#e8892b"/></radialGradient></defs>
-        <g fill="none" stroke-width="2.5"><ellipse rx="214" ry="71" stroke="#8b7cf6" transform="rotate(-24)"/><ellipse rx="214" ry="71" stroke="#3bb3a3" transform="rotate(24)"/></g>
-        <circle r="100" fill="url(#p)"/>
-        <g fill="none" stroke-width="2.5"><path d="M214 0A214 71 0 0 1-214 0" stroke="#3bb3a3" transform="rotate(24)"/><path d="M214 0A214 71 0 0 1-214 0" stroke="#8b7cf6" transform="rotate(-24)"/></g>
-      </svg>
     </div>
-    <div class="specs">
-      <div><strong>Local storage</strong>Readable project files</div>
-      <div><strong>CLI &amp; MCP</strong>Two ways to query memory</div>
-      <div><strong>Session hooks</strong>Automatic updates in supported clients</div>
+    <div class="intro">
+      <h1>One project. Shared memory.</h1>
+      <p>Plutos gives coding agents a local record of project decisions, code relationships and where the last session stopped.</p>
+      <div class="actions"><a href="#install">Get started ↓</a><a href="#how">Explore the workflow</a></div>
     </div>
   </header>
-
-  <section class="step problem" id="how">
-    <div class="kicker">WORKFLOW &nbsp; / &nbsp; 01</div>
+  <section class="opening" id="how">
+    <div class="pitch">
+      <div class="kicker">CODE INTELLIGENCE &nbsp; / &nbsp; 01</div>
+      <h2>One change.<br>Which calls depend on it?</h2>
+      <p>A port change can reach code that never reads the setting directly. Choose a function to see how far the change could travel.</p>
+    </div>
+      <figure class="trace">
+        <figcaption>Change impact <span>client.py</span></figcaption>
+        <div class="choice">Select a function
+          <button type="button" aria-pressed="true">api_port</button>
+          <button type="button" aria-pressed="false">connect</button>
+        </div>
+        <svg viewBox="0 0 500 248" role="img" aria-label="sync calls connect. Both connect and health call api_port.">
+          <g class="paths"><path d="M109 74H205"/><path class="secondary" d="M305 74C355 74 350 124 398 124M305 174C355 174 350 124 398 124"/></g>
+          <g class="nodes">
+            <rect x="7" y="53" width="102" height="42"/><text x="58" y="79">sync</text>
+            <rect class="mid" x="205" y="53" width="100" height="42"/><text class="mid" x="255" y="79">connect</text>
+            <rect x="205" y="153" width="100" height="42"/><text x="255" y="179">health</text>
+            <rect class="end" x="398" y="103" width="100" height="42"/><text class="end" x="448" y="129">api_port</text>
+          </g>
+        </svg>
+        <code>plutos lookup . impact:api_port</code>
+        <p aria-live="polite">2 direct callers · 1 indirect caller</p>
+        <small>Example from a Python fixture. Verify candidates in source.</small>
+      </figure>
+  </section>
+  <section class="step problem">
+    <div class="kicker">PROJECT MEMORY &nbsp; / &nbsp; 01</div>
     <h2>When sessions disagree</h2>
     <p>Consider an API migration. One client knows the new port. Two others still use the old one. Here’s how a shared record handles the change.</p>
     <div class="pile">
@@ -68,7 +87,7 @@
   </section>
 
   <section class="step told">
-    <div class="kicker">WORKFLOW &nbsp; / &nbsp; 02</div>
+    <div class="kicker">PROJECT MEMORY &nbsp; / &nbsp; 02</div>
     <h2>Record a decision</h2>
     <p>It becomes a small text file inside your project.</p>
     <div class="win codex"><b>Codex</b><pre><i>$</i> plutos <em>remember</em>
@@ -76,7 +95,7 @@
   </section>
 
   <section class="step told">
-    <div class="kicker">WORKFLOW &nbsp; / &nbsp; 03</div>
+    <div class="kicker">PROJECT MEMORY &nbsp; / &nbsp; 03</div>
     <h2>Recall it in another client</h2>
     <p>Before the migration, Claude Code retrieves the port that Codex recorded.</p>
     <div class="win claude"><b>Claude Code</b><pre><i>$</i> plutos <em>recall</em> "api port"
@@ -86,15 +105,15 @@ Building the client on port 8080.</pre></div>
   </section>
 
   <section class="step told">
-    <div class="kicker">WORKFLOW &nbsp; / &nbsp; 04</div>
+    <div class="kicker">PROJECT MEMORY &nbsp; / &nbsp; 04</div>
     <h2>Replace the old value</h2>
     <p>The new one takes its place. The old one leaves the search results and stays in the history.</p>
-    <div class="win codex"><b>Codex</b><pre><i>$</i> plutos <em>supersede</em> r-1798…9675
+    <div class="win codex"><b>Codex</b><pre><i>$</i> plutos <em>supersede</em> &lt;record-id&gt;
 "The API listens on port 9443"</pre></div>
   </section>
 
   <section class="step told">
-    <div class="kicker">WORKFLOW &nbsp; / &nbsp; 05</div>
+    <div class="kicker">PROJECT MEMORY &nbsp; / &nbsp; 05</div>
     <h2>Notify affected sessions</h2>
     <p>On the same computer, a configured hook shows the replacement once to each session that read the old value.</p>
     <div class="win claude"><b>Claude Code</b><pre><i>&gt;</i> <em>Now test the login.</em></pre>
@@ -156,6 +175,7 @@ Building the client on port 8080.</pre></div>
     <a href="https://github.com/Zeatrex01/plutos-multi-agent-memory/blob/main/SECURITY.md">Security</a>
   </nav>
 </footer>
+<script src="memory.js"></script>
 <script src="page.js"></script>
 </body>
 </html>
