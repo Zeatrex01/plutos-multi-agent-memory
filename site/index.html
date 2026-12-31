@@ -19,10 +19,42 @@
 <body>
 <header>
   <a class="brand" href="#start"><img src="mark.svg" alt="">Plutos</a>
+  <a class="switch" href="?view=animated" hidden>Animated view</a>
   <a href="https://github.com/Zeatrex01/plutos-multi-agent-memory/blob/main/lite/README.md">Docs</a>
   <a href="https://github.com/Zeatrex01/plutos-multi-agent-memory">GitHub</a>
 </header>
-<main id="start">
+<main class="overview">
+  <section class="intro">
+    <div>
+      <small>PLUTOS &nbsp; / &nbsp; LOCAL PROJECT MEMORY</small>
+      <h1>One project.<br>Shared memory.</h1>
+      <p>Give coding agents the decisions behind your code and a place to pick up where the last session ended.</p>
+      <div class="links"><a href="https://github.com/Zeatrex01/plutos-multi-agent-memory/blob/main/lite/README.md">Get started</a><a href="https://github.com/Zeatrex01/plutos-multi-agent-memory/releases/tag/extensions-v1.0.0">Downloads</a></div>
+    </div>
+    <canvas data-frame="0" aria-hidden="true"></canvas>
+  </section>
+  <section data-section="remember">
+    <canvas data-frame="5" aria-hidden="true"></canvas>
+    <div><small>01 &nbsp; / &nbsp; DECISIONS</small><h2>Keep agents in sync.</h2><p>You changed the plane from white to orange. Save that decision once so the next agent can find the right version.</p></div>
+  </section>
+  <section data-section="impact">
+    <canvas data-frame="9" aria-hidden="true"></canvas>
+    <div><small>02 &nbsp; / &nbsp; CODE</small><h2>See where a change reaches.</h2><p>Turning and landing both use steering. Trace the calls to see what else to test before you ship.</p></div>
+  </section>
+  <section data-section="resume">
+    <canvas data-frame="13" aria-hidden="true"></canvas>
+    <div><small>03 &nbsp; / &nbsp; HANDOFF</small><h2>Resume the flight.</h2><p>Leave a checkpoint with the last change and the next step. A new session can start there.</p></div>
+  </section>
+  <section data-section="context">
+    <canvas data-frame="15" aria-hidden="true"></canvas>
+    <div><small>04 &nbsp; / &nbsp; OPTIONAL EXTENSION</small><h2>Context</h2><p>Bring the right decisions into a new chat or a delegated task. Compatible agents can check project records and conversations they have permission to read.</p><a href="https://github.com/Zeatrex01/plutos-multi-agent-memory/tree/main/plugins/plutos-context">Explore Context</a></div>
+  </section>
+  <section data-section="research">
+    <canvas data-frame="17" aria-hidden="true"></canvas>
+    <div><small>05 &nbsp; / &nbsp; OPTIONAL EXTENSION</small><h2>Research</h2><p>What keeps the plane in the air? Check <a href="https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/what-is-lift/">NASA Glenn</a>, compare sources and save the evidence locally for offline use.</p><a href="https://github.com/Zeatrex01/plutos-multi-agent-memory/tree/main/extensions/research">Explore Research</a></div>
+  </section>
+</main>
+<main id="start" hidden>
   <div class="stage">
     <canvas id="memory" aria-hidden="true"></canvas>
     <div class="titles">
@@ -57,7 +89,7 @@
     <div class="meter"></div>
   </div>
 </main>
-<noscript><a href="https://github.com/Zeatrex01/plutos-multi-agent-memory">Explore Plutos on GitHub</a></noscript>
+
 <script src="flight.js"></script>
 <script src="extensions.js"></script>
 <script src="memory.js"></script>
