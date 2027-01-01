@@ -19,7 +19,7 @@ plutos install --auto
 
 In this development build, use `plutos session-start --root ROOT` at the verified project root. Pass the returned local projectId to the next agent. Its first lookup should use `plutos --project-id ID session-start --root ROOT`. Keep the same prefix for recall and code context. Stop if the ID does not match. MCP clients can provide the ID in tool arguments. See the [Context guide](../plugins/plutos-context/README.md) and [test boundaries](../docs/scoped-context-checks.md). Older installations without ID support require independent root verification.
 
-From 1.3.1-rc.2, the same guard covers `plutos --project-id ID brain status --root ROOT` and `plutos --project-id ID brain search --root ROOT TOPIC`. Only linked cards are searched. An explicit task index line such as `Task: layout, banner — guide.md:9 Keep the badge visible.` may provide a fallback hint when two distinct tags match and no stronger answer qualified. Treat it as a lead and verify the original source.
+From 1.3.1, the same guard covers `plutos --project-id ID brain status --root ROOT` and `plutos --project-id ID brain search --root ROOT TOPIC`. Only linked cards are searched. An explicit task index line such as `Task: layout, banner — guide.md:9 Keep the badge visible.` may provide a fallback hint when two distinct tags match and no stronger answer qualified. Treat it as a lead and verify the original source.
 
 On supported connected hosts, subagent startup includes active local decisions, with pins first. Parent session summaries stay out of that event. A client without hooks can use the Context skill or project guide. None of these controls intercepts direct filesystem access. A host that skips every integration cannot be forced to call the CLI.
 

@@ -6,11 +6,9 @@
     $ErrorActionPreference = 'Stop'
     $ProgressPreference = 'SilentlyContinue'
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-    # Use the candidate only with an explicit distribution URL.
-    $version = '1.3.1-rc.2'
-    if (-not $env:PLUTOS_DOWNLOAD) { $version = '1.3.0' }
+    $version = '1.3.1'
     if ($env:PLUTOS_VERSION) { $version = $env:PLUTOS_VERSION }
-    if ($version -cne '1.3.1-rc.2' -and $version -cnotmatch '^[0-9]+\.[0-9]+\.[0-9]+$') { throw 'PLUTOS_VERSION takes a version such as 1.1.0' }
+    if ($version -cnotmatch '^[0-9]+\.[0-9]+\.[0-9]+$') { throw 'PLUTOS_VERSION takes a version such as 1.1.0' }
     if ($env:PLUTOS_LANG -and $env:PLUTOS_LANG -cnotmatch '^[a-z]+$') { throw 'PLUTOS_LANG takes a language code such as tr' }
     $url = if ($env:PLUTOS_DOWNLOAD) { $env:PLUTOS_DOWNLOAD } else { "https://github.com/Zeatrex01/plutos-multi-agent-memory/releases/download/v$version" }
     $name = 'plutos-windows-x64.zip'
