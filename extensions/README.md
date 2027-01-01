@@ -1,4 +1,4 @@
-# Optional extensions for Plutos 1.3.0
+# Optional extensions for Plutos
 
 | Extension | What it adds | Requirements |
 | --- | --- | --- |

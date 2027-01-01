@@ -80,6 +80,7 @@ fn tools(write: bool) -> Value {
                     | "plutos_impact"
             )
         );
+        tool["inputSchema"]["properties"]["projectId"] = json!({"type":"string","description":"Expected local project ID from the handoff. Reject a different checkout."});
         tool["annotations"] = json!({"readOnlyHint":read_only,"openWorldHint":false});
     }
     result
@@ -170,7 +171,7 @@ fn call(g: &mut Graph, root: &Path, write: bool, reader: &str, p: &Value) -> Res
     } else {
         return Err("Expected a string".into());
     };
-    let r = execute(g, root, verb, &args)?;
+    let r = execute(g, root, root, verb, &args)?;
     if verb == "context" {
         crate::context::read(root, reader, &r)
     }
@@ -237,7 +238,11 @@ fn reply(g: &mut Graph, root: &Path, write: bool, reader: &str, m: &Value) -> Op
             if let Some(note) = crate::memory::notice(root, reader) {
                 content.push(json!({"type":"text","text":note}))
             }
-            json!({"isError":r.is_err(),"content":content})
+            let mut result = json!({"isError":r.is_err(),"content":content});
+            if m["params"]["name"] == "session_start" {
+                result["_meta"] = json!({"projectId":activity::project_id(root)});
+            }
+            result
         }
         _ => {
             return Some(
@@ -252,6 +257,27 @@ pub fn serve(root: &Path, write: bool) -> Result<()> {
     let reader = crate::memory::session("").unwrap_or_else(crate::memory::anonymous);
     let mut client = "other";
     serve_loop(|m| {
+        if m["method"] == "tools/call" {
+            // Reject stale handoffs before even a supersession notice can reveal project data.
+            let args = &m["params"]["arguments"];
+            let mismatch = args
+                .get("projectId")
+                .is_some_and(|id| id != &activity::project_id(root))
+                || ["root", "cwd"].iter().any(|k| {
+                    args.get(k).is_some_and(|path| {
+                        path.as_str()
+                            .and_then(|s| crate::project(Path::new(s)).ok())
+                            .as_deref()
+                            != Some(root)
+                    })
+                });
+            if mismatch {
+                let id = m.get("id")?;
+                return Some(
+                    json!({"jsonrpc":"2.0","id":id,"result":{"isError":true,"content":[{"type":"text","text":"Project mismatch. Reconnect the intended project."}]}}),
+                );
+            }
+        }
         let response = reply(&mut graph, root, write, &reader, &m)?;
         match m["method"].as_str() {
             Some("initialize") => {

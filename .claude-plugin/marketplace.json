@@ -6,6 +6,11 @@
   "description": "Plutos: one shared local memory for AI coding tools. Install only the plugins you want.",
   "plugins": [
     {
+      "name": "plutos-context",
+      "source": "./plugins/plutos-context",
+      "description": "Recall project decisions across sessions and handoffs. Choose this or plutos-setup to avoid duplicate recall skills."
+    },
+    {
       "name": "plutos-setup",
       "source": "./plugins/plutos-setup",
       "description": "Connect Plutos and recall project decisions before substantive work."

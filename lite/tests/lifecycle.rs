@@ -548,9 +548,9 @@ fn guide_preserves_owner_edits_overrides_and_document_limits() {
     let file = p.root.join("AGENTS.md");
     let fails = |args: &[&str]| assert!(!p.cmd().args(args).output().unwrap().status.success());
     p.run(&["guide", "--apply"]);
-    let changed = fs::read_to_string(&file)
-        .unwrap()
-        .replace("substantive work", "my project");
+    let original = fs::read_to_string(&file).unwrap();
+    let changed = original.replace("trusted project root", "my project");
+    assert_ne!(changed, original);
     fs::write(&file, &changed).unwrap();
     fails(&["guide", "--remove", "--apply"]);
     assert_eq!(fs::read_to_string(&file).unwrap(), changed);
@@ -1167,4 +1167,179 @@ fn local_choice_lookup_does_not_depend_on_a_fixed_list_of_nouns() {
         let r = p.run(&["explain", control]);
         assert_ne!(r["outcome"], "memory", "{control} {r}");
     }
+}
+
+#[test]
+fn a_scoped_handoff_cannot_read_or_modify_a_same_named_sibling() {
+    let p = Lab::new("project-id");
+    let sibling = p.dir.join("other/Artist project");
+    fs::create_dir_all(&sibling).unwrap();
+    p.run(&["remember", "Parent orange policy"]);
+    let session = p.run(&["session-start"]);
+    let id = session["projectId"].as_str().unwrap();
+    assert_eq!(id.len(), 64);
+    let other = p.run(&["session-start", sibling.to_str().unwrap()]);
+    let foreign = other["projectId"].as_str().unwrap();
+    assert_ne!(id, foreign);
+    assert!(
+        p.run(&["--project-id", id, "recall", "orange"])
+            .to_string()
+            .contains("orange")
+    );
+    for args in [
+        vec!["--project-id", foreign, "session-start"],
+        vec!["--project-id", foreign, "remember", "wrong project"],
+        vec!["--project-id", foreign, "recall", "orange"],
+        vec!["session-start", "--root", ""],
+        vec!["session-start", p.path(), sibling.to_str().unwrap()],
+        vec!["mcp", p.path(), sibling.to_str().unwrap()],
+    ] {
+        let out = p.cmd().args(args).output().unwrap();
+        assert!(!out.status.success() && out.stdout.is_empty());
+    }
+    for name in ["SessionStart", "SubagentStart"] {
+        let e = |key| json!({"hook_event_name":name,"projectId":key});
+        assert!(p.hook("codex", e(id)).contains(id));
+        assert!(p.hook("claude", e(foreign)).is_empty());
+    }
+    let call = |name, arguments| json!({"id":1,"method":"tools/call","params":{"name":name,"arguments":arguments}});
+    let messages = [
+        call("session_start", json!({"projectId":id})),
+        call("session_start", json!({"projectId":foreign})),
+        call("plutos_recall", json!({"projectId":null, "text":"orange"})),
+        call(
+            "plutos_context_for_task",
+            json!({"root":sibling,"task":"orange"}),
+        ),
+        call(
+            "plutos_remember",
+            json!({"projectId":foreign,"text":"wrong project"}),
+        ),
+    ];
+    let results = p.exchange(&["mcp-write", p.path()], &messages);
+    assert_eq!(results.len(), messages.len());
+    assert_eq!(results[0]["result"]["_meta"]["projectId"], id);
+    assert!(results[0].to_string().contains("orange"));
+    for r in &results[1..] {
+        assert_eq!(r["result"]["isError"], true);
+        assert!(!r.to_string().contains("orange"));
+    }
+    assert_eq!(p.run(&["check"])["records"], 1);
+}
+
+#[test]
+fn explicitly_bound_empty_child_cannot_inherit_parent_briefs() {
+    let p = Lab::new("bound-child");
+    p.run(&["remember", "Keep the Zephyr logo orange"]);
+    let child = p.root.join("src");
+    let path = child.to_str().unwrap();
+    let parent = p.run(&["session-start"]);
+    let session = p.run(&["session-start", path]);
+    let id = session["projectId"].as_str().unwrap();
+    let parent_id = parent["projectId"].as_str().unwrap();
+    assert_ne!(id, parent_id);
+    let args = ["context", path, "Zephyr"];
+    assert!(p.run(&args).to_string().contains("orange")); // Legacy CLI source subtree.
+    let brief = p.run(&["--project-id", id, "context", path, "Zephyr"]);
+    assert_eq!(brief["memoryHints"], json!([]));
+    assert!(
+        !p.cmd()
+            .args(["--project-id", parent_id])
+            .args(args)
+            .output()
+            .unwrap()
+            .status
+            .success()
+    );
+    let m = json!({"method":"tools/call","id":1,"params":{"name":"plutos_context_for_task","arguments":{"task":"Zephyr"}}});
+    let r = p.exchange(&["mcp", path], &[m]);
+    assert_eq!(r[0]["result"]["isError"], false);
+    assert!(!r[0].to_string().contains("orange"));
+}
+
+#[test]
+fn nested_checkouts_hide_code_and_partial_memory_markers_block_parent_inference() {
+    let p = Lab::new("nested-code");
+    p.run(&["remember", "Parent orange policy"]);
+    for marker in [".git", ".plutos"] {
+        let child = p.root.join("src").join(&marker[1..]);
+        fs::create_dir_all(&child).unwrap();
+        fs::write(child.join("inside.js"), "function hiddenProbe() {}").unwrap();
+        fs::create_dir(child.join(marker)).unwrap();
+        let out = p
+            .cmd()
+            .current_dir(&child)
+            .arg("session-start")
+            .output()
+            .unwrap();
+        assert!(out.status.success());
+        assert!(!String::from_utf8(out.stdout).unwrap().contains("orange"));
+        assert!(
+            p.hook(
+                "codex",
+                json!({"cwd":child,"hook_event_name":"SessionStart"})
+            )
+            .is_empty()
+        );
+        let path = format!("src/{}/inside.js", &marker[1..]);
+        assert!(
+            !p.cmd()
+                .args(["snippet", p.path(), &path, "1"])
+                .output()
+                .unwrap()
+                .status
+                .success()
+        );
+    }
+    assert_eq!(
+        p.run(&["search", p.path(), "hiddenProbe"])["hits"],
+        json!([])
+    );
+}
+
+#[test]
+fn first_child_event_delivers_the_active_unpinned_decision_for_both_hosts() {
+    let p = Lab::new("early-delivery");
+    let old = p.run(&["remember", "Release accent is coral."]);
+    p.run(&[
+        "supersede",
+        old["id"].as_str().unwrap(),
+        "Release accent is jade.",
+    ]);
+    p.run(&["session-end", "Private parent session"]);
+    let session = p.run(&["session-start"]);
+    let id = session["projectId"].as_str().unwrap();
+    for agent in ["claude", "codex"] {
+        let reply = p.hook(agent, json!({"hook_event_name":"SubagentStart"}));
+        assert!(reply.contains("jade") && reply.contains(id), "{reply}");
+        assert!(!reply.contains("coral") && !reply.contains("Private parent"));
+        assert!(reply.chars().count() <= 1100);
+        let prompt = p.hook(
+            agent,
+            json!({"prompt":"What is the release accent?", "session_id":agent}),
+        );
+        assert!(prompt.contains("jade") && prompt.contains(id), "{prompt}");
+    }
+}
+
+#[test]
+fn legacy_guide_is_recognized_and_removable_without_touching_user_text() {
+    let p = Lab::new("legacy-guide");
+    let path = p.root.join("AGENTS.md");
+    let user = "Owner instructions\r\n";
+    fs::write(&path, user).unwrap();
+    p.run(&["guide", "--apply"]);
+    let now = fs::read_to_string(&path).unwrap();
+    assert!(now.contains("--project-id ID"));
+    let legacy = now.lines().map(|line| {
+        if line.starts_with("Reuse fresh evidence") {
+            r#"Reuse any evidence already returned by a hook this turn. At the start of substantive work, read the project handoff and standing decisions with MCP `session_start` or `plutos session-start`. Before making a change, use `plutos_recall` or `plutos recall "topic words"`. For code, use `plutos_context_for_task` or `plutos context . "task"`."#
+        } else {line}
+    }).collect::<Vec<_>>().join("\r\n") + "\r\n";
+    fs::write(&path, &legacy).unwrap();
+    assert_eq!(p.run(&["doctor"])["instructions"]["codex"], "blockPresent");
+    assert_eq!(p.run(&["guide", "--apply"])["action"], "none");
+    assert_eq!(fs::read_to_string(&path).unwrap(), legacy);
+    p.run(&["guide", "--remove", "--apply"]);
+    assert_eq!(fs::read_to_string(&path).unwrap(), user);
 }

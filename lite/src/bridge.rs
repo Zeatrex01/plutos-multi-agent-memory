@@ -414,7 +414,16 @@ pub fn hints(root: &Path, prompt: &str) -> Vec<Value> {
     let (rows, _, _) = rows(&links);
     let mut best = 0;
     let mut matches = vec![];
+    let mut candidates = vec![];
     for row in shortlist(&query, &rows) {
+        // A linked "Task: tag, tag — source" index can route a compound
+        // question even if no single excerpt answers every part.
+        if candidates.len() < 2
+            && indexed_topic(&row.text, &folded)
+            && relations::names_match(prompt, &row.text)
+        {
+            candidates.push(row);
+        }
         let mut score = query.topic_score(&row.text, &focus, &request);
         if score == 0
             && let Some((file, (subquery, subject))) = &task
@@ -442,10 +451,41 @@ pub fn hints(root: &Path, prompt: &str) -> Vec<Value> {
             matches.push(row.value());
         }
     }
+    if matches.is_empty() {
+        matches.extend(candidates.into_iter().map(Row::value));
+    }
     matches
 }
 
-pub fn run(args: &[String]) -> Result<Value> {
+fn indexed_topic(text: &str, folded: &str) -> bool {
+    let Some((tags, _)) = text
+        .rsplit(" · ")
+        .next()
+        .and_then(|line| line.strip_prefix("Task: "))
+        .and_then(|line| line.split_once(" — "))
+    else {
+        return false;
+    };
+    let mut first = None;
+    for tag in tags.split(',').map(|s| rank::fold(s.trim())) {
+        if tag.chars().count() >= 3
+            && folded
+                .split(|c: char| !c.is_alphanumeric())
+                .any(|s| s == tag)
+        {
+            if let Some(old) = &first {
+                if old != &tag {
+                    return true;
+                }
+            } else {
+                first = Some(tag);
+            }
+        }
+    }
+    false
+}
+
+pub fn run(args: &[String], expected: Option<&str>) -> Result<Value> {
     let mut args = args.iter().map(String::as_str);
     let (mut root, mut parts) = (None, vec![]);
     while let Some(arg) = args.next() {
@@ -461,6 +501,7 @@ pub fn run(args: &[String]) -> Result<Value> {
         Some(root) => root,
         None => memory::home(&project(Path::new("."))?),
     };
+    activity::verify(&root, expected)?;
     let link = matches!(parts.as_slice(), ["link", _]);
     let file = activity::file(&root, "brain", link)?;
     let writing = link || matches!(parts.as_slice(), ["clear"] | ["unlink", _]);

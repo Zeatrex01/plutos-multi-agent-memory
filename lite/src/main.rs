@@ -55,7 +55,7 @@ fn project(p: &Path) -> Result<PathBuf> {
     }
     Ok(path)
 }
-fn execute(g: &mut Graph, root: &Path, verb: &str, args: &[String]) -> Result<Value> {
+fn execute(g: &mut Graph, root: &Path, home: &Path, verb: &str, args: &[String]) -> Result<Value> {
     if args.iter().any(|q| q.len() > 4096) {
         return Err("Query too long".into());
     }
@@ -76,9 +76,24 @@ fn execute(g: &mut Graph, root: &Path, verb: &str, args: &[String]) -> Result<Va
         "index" | "callers" | "impact" => g.query(args, verb == "impact"),
         "lookup" => context::lookup(g, root, &args.join(" ")),
         "search" => context::search(g, root, &args.join(" ")),
-        "context" => Ok(context::brief(g, root, &args.join(" "))),
+        "context" => Ok(context::brief(g, root, home, &args.join(" "))),
         _ => Err("Unknown command".into()),
     }
+}
+fn memory_verb(verb: &str) -> bool {
+    matches!(
+        verb,
+        "remember"
+            | "claim"
+            | "session-end"
+            | "recall"
+            | "history"
+            | "supersede"
+            | "show"
+            | "session-start"
+            | "init"
+            | "check"
+    )
 }
 fn run() -> Result<()> {
     // The Windows installer sets a running program aside as plutos.old; the next start removes it.
@@ -86,7 +101,7 @@ fn run() -> Result<()> {
     if let Ok(exe) = env::current_exe() {
         let _ = fs::remove_file(exe.with_file_name("plutos.old"));
     }
-    let args: Vec<_> = env::args().skip(1).collect();
+    let mut args: Vec<_> = env::args().skip(1).collect();
     if args.first().is_some_and(|a| a == "hook") {
         let mut s = String::new();
         io::stdin()
@@ -108,6 +123,17 @@ fn run() -> Result<()> {
         print!("{HELP}");
         return Ok(());
     }
+    let expected = match args.as_slice() {
+        [flag, id, verb, ..] if flag == "--project-id" => {
+            if verb != "brain" && !CODE.contains(&verb.as_str()) && !memory_verb(verb) {
+                return Err("Unsupported scoped command".into());
+            }
+            let id = id.clone();
+            args.drain(..2);
+            Some(id)
+        }
+        _ => None,
+    };
     let verb = args[0].as_str();
     if verb == "doctor" && args.iter().any(|a| a == "--brief") {
         if args.iter().filter(|a| a.as_str() == "--brief").count() != 1 {
@@ -135,7 +161,7 @@ fn run() -> Result<()> {
     ) {
         let data = match verb {
             "capture" => capture::run(&args[1..])?,
-            "brain" => bridge::run(&args[1..])?,
+            "brain" => bridge::run(&args[1..], expected.as_deref())?,
             "activity" | "handoff" | "existing-hooks" => {
                 let (root, action) = activity::options(&args[1..])?;
                 if verb == "existing-hooks" {
@@ -163,34 +189,30 @@ fn run() -> Result<()> {
         println!("{}", memory::pins::run(verb, &args[1..])?);
         return Ok(());
     }
-    if matches!(
-        verb,
-        "remember"
-            | "claim"
-            | "session-end"
-            | "recall"
-            | "history"
-            | "supersede"
-            | "show"
-            | "session-start"
-            | "init"
-            | "check"
-    ) {
+    if memory_verb(verb) {
         let mut rest = &args[1..];
-        let dir = if rest.first().is_some_and(|s| s == "--root") {
-            let f = rest.get(1).ok_or("Missing root")?;
-            rest = &rest[2..];
-            f.as_str()
-        } else if matches!(verb, "init" | "check" | "session-start") {
-            rest.first().map_or("", String::as_str)
+        let explicit = rest.first().is_some_and(|s| s == "--root");
+        let positional = matches!(verb, "init" | "check" | "session-start");
+        let dir = if explicit || positional && !rest.is_empty() {
+            let i = usize::from(explicit);
+            let path = rest
+                .get(i)
+                .filter(|s| !s.is_empty())
+                .ok_or("Missing root")?;
+            rest = &rest[i + 1..];
+            Some(path)
         } else {
-            ""
+            None
         };
-        let root = match (dir, verb) {
-            ("", "init") => project(Path::new("."))?,
-            ("", _) => memory::home(&project(Path::new("."))?),
-            _ => project(Path::new(dir))?,
+        if positional && !rest.is_empty() || rest.first().is_some_and(|arg| arg == "--root") {
+            return Err("Provide one project root".into());
+        }
+        let root = match dir {
+            Some(path) => project(Path::new(path))?,
+            None if verb == "init" => project(Path::new("."))?,
+            None => memory::home(&project(Path::new("."))?),
         };
+        activity::verify(&root, expected.as_deref())?;
         let reader = memory::session("");
         let fresh =
             matches!(verb, "remember" | "claim") && rest.first().is_some_and(|s| s == "--new");
@@ -245,6 +267,9 @@ fn run() -> Result<()> {
                     lifecycle::supplement(&root, &query, &mut found);
                 }
                 let mut data = serde_json::json!({"matches":found});
+                if verb == "session-start" {
+                    data["projectId"] = activity::project_id(&root).into();
+                }
                 if verb == "session-start"
                     && let Some(pending) = capture::review(&root)
                 {
@@ -319,13 +344,24 @@ fn run() -> Result<()> {
         return Err(format!("Unknown command: {verb}. Run plutos --help."));
     }
     let root = project(Path::new(args.get(1).ok_or("Missing root")?))?;
+    activity::verify(&root, expected.as_deref())?;
     if matches!(verb, "mcp" | "mcp-write") {
+        if args.len() != 2 {
+            return Err("Provide one project root".into());
+        }
         return protocol::serve(&root, verb == "mcp-write");
     }
+    // An explicit handoff can target a fresh child of an existing checkout.
+    // Only unscoped CLI calls infer memory from an ancestor.
+    let home = if expected.is_some() {
+        root.clone()
+    } else {
+        memory::home(&root)
+    };
     let mut g = Graph::default();
-    let value = execute(&mut g, &root, &args[0], &args[2..])?;
+    let value = execute(&mut g, &root, &home, &args[0], &args[2..])?;
     if let (true, Some(reader)) = (verb == "context", memory::session("")) {
-        context::read(&root, &reader, &value)
+        context::read(&home, &reader, &value)
     }
     let events: &[&str] = if verb == "context" {
         if lifecycle::delivered(&value) {
@@ -336,7 +372,7 @@ fn run() -> Result<()> {
     } else {
         &["cli.code"]
     };
-    activity::record(&memory::home(&root), "cli", events);
+    activity::record(&home, "cli", events);
     println!("{value}");
     Ok(())
 }

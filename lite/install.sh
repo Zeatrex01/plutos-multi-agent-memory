@@ -3,9 +3,11 @@
 # so PATH, MCP settings and hooks keep working after an update. No administrator rights; no change to your
 # shell or agent settings. PLUTOS_VERSION=1.0.1 installs that release instead of this one.
 set -eu
-version=1.3.0
+# Use the candidate only with an explicit distribution URL.
+version=1.3.1-rc.2
+if [ -z "${PLUTOS_DOWNLOAD:-}" ]; then version=1.3.0; fi
 version=${PLUTOS_VERSION:-$version}
-case "$version" in '' | *[!0-9.]*) echo "PLUTOS_VERSION takes a version such as 1.1.0" >&2; exit 1 ;; esac
+case "$version" in 1.3.1-rc.2) : ;; '' | *[!0-9.]*) echo "PLUTOS_VERSION takes a version such as 1.1.0" >&2; exit 1 ;; esac
 case "$(uname -s)-$(uname -m)" in
   Linux-x86_64) platform=linux-x64 ;;
   Linux-aarch64 | Linux-arm64) platform=linux-arm64 ;;

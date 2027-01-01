@@ -15,6 +15,14 @@ plutos install --auto
 
 `init` creates `.plutos/brain/`, a readable `GUIDE.txt` and the local index. It prints a read-only MCP configuration. It does not start an agent. The first three steps to live use are a connection the owner accepts, the client loading that connection, and a normal task for which Plutos returns evidence.
 
+### Scope a delegated task
+
+In this development build, use `plutos session-start --root ROOT` at the verified project root. Pass the returned local projectId to the next agent. Its first lookup should use `plutos --project-id ID session-start --root ROOT`. Keep the same prefix for recall and code context. Stop if the ID does not match. MCP clients can provide the ID in tool arguments. See the [Context guide](../plugins/plutos-context/README.md) and [test boundaries](../docs/scoped-context-checks.md). Older installations without ID support require independent root verification.
+
+From 1.3.1-rc.2, the same guard covers `plutos --project-id ID brain status --root ROOT` and `plutos --project-id ID brain search --root ROOT TOPIC`. Only linked cards are searched. An explicit task index line such as `Task: layout, banner — guide.md:9 Keep the badge visible.` may provide a fallback hint when two distinct tags match and no stronger answer qualified. Treat it as a lead and verify the original source.
+
+On supported connected hosts, subagent startup includes active local decisions, with pins first. Parent session summaries stay out of that event. A client without hooks can use the Context skill or project guide. None of these controls intercepts direct filesystem access. A host that skips every integration cannot be forced to call the CLI.
+
 ### Connect the project
 
 Use the project root for setup and removal. From elsewhere add `--root PATH` to each command. `doctor`, memory commands and local status checks without a root find the closest project. Configuration changes use the directory you selected. An installed hook refuses an event from a sibling project or nested checkout.

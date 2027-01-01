@@ -86,8 +86,11 @@ pub(crate) fn boundary(dir: &Path) -> Option<&Path> {
 /// An installed non-Git project may have no records yet. In that case its
 /// first CLI save must target the same root as the scoped hook and MCP server.
 pub(crate) fn boundary_at(p: &Path) -> bool {
-    has(p)
-        || p.join(".git").exists()
+    // Broken links or partially initialized projects must not fall through
+    // into the parent when their own records are inaccessible.
+    [".git", ".plutos"].iter().any(|name| {
+        !matches!(p.join(name).symlink_metadata(), Err(e) if e.kind() == std::io::ErrorKind::NotFound)
+    }) || has(p)
         || [".codex/hooks.json", ".claude/settings.local.json"]
             .iter()
             .any(|name| {
@@ -1400,7 +1403,7 @@ fn format_notice(changed: &[Value], rest: usize) -> String {
 pub fn guide(root: &Path) -> Result<Value> {
     let file = folder(root, true)?.unwrap().join("GUIDE.txt");
     if !file.try_exists().map_err(err)? {
-        graph::save(&file, crate::guide::TEXT.as_bytes()).map_err(err)?;
+        graph::save(&file, crate::guide::text().as_bytes()).map_err(err)?;
     }
     Ok(json!(graph::plain(&file)))
 }

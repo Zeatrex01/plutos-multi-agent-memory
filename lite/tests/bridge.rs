@@ -374,3 +374,39 @@ fn a_named_title_is_visible_and_declarations_outrank_discussion() {
     assert_eq!(status["cards"][0]["active"], false);
     assert_eq!(a.brain(&["search", "orange"])["matches"], json!([]));
 }
+
+#[test]
+fn guarded_brain_lookup_and_compound_task_index() {
+    let a = Area::new("guard");
+    fs::write(&a.card, "# Team\nTask: documentation, readme, açıklaması — notes.md:3 Show measured results first.\n").unwrap();
+    a.link();
+    let session = a.command().arg("session-start").output().unwrap();
+    let data: Value = serde_json::from_slice(&session.stdout).unwrap();
+    let scoped = |id: &str, args: &[&str]| {
+        a.command()
+            .args(["--project-id", id])
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    let id = data["projectId"].as_str().unwrap();
+    for args in [
+        &["brain", "status"][..],
+        &["brain", "search", "readme"],
+        &["brain", "clear"],
+    ] {
+        let out = scoped("foreign", args);
+        assert!(!out.status.success() && out.stdout.is_empty());
+    }
+    for args in [
+        &["brain", "search", "readme"][..],
+        &["recall", "README açıklaması hangi dilde olmalı?"],
+    ] {
+        let out = scoped(id, args);
+        assert!(
+            out.status.success()
+                && String::from_utf8_lossy(&out.stdout).contains("Show measured results first"),
+            "{out:?}"
+        );
+    }
+}

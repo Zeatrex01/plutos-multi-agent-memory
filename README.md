@@ -145,3 +145,5 @@ Apache License 2.0 ([LICENSE](LICENSE), [NOTICE](NOTICE)).
 ## Optional extensions
 
 [Context and Research](extensions/README.md) add scoped agent guidance and opt-in evidence retrieval. The core works independently.
+
+The default installers still deliver **v1.3.0**. To try project isolation and scoped startup hints, build **1.3.1-rc.2** from this checkout and install [Context 1.2.2](plugins/plutos-context/). See the [agent tests and limitations](docs/context-activation-checks.md) and [optional signed update setup](docs/plugin-updates.md).

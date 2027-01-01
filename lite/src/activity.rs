@@ -28,14 +28,26 @@ fn err(e: impl std::fmt::Display) -> String {
     e.to_string()
 }
 
+/// Local checkout identity, not a credential. Use the same canonical root as the cache.
+pub(crate) fn project_id(root: &Path) -> String {
+    format!("{:x}", Sha256::digest(root.as_os_str().as_encoded_bytes()))
+}
+
+pub(crate) fn verify(root: &Path, expected: Option<&str>) -> Result<()> {
+    if expected.is_some_and(|id| id != project_id(root)) {
+        return Err("Project mismatch. Reconnect the intended project.".into());
+    }
+    Ok(())
+}
+
 /// Opt-in switches belong to this computer, never the checkout supplied by another agent.
 pub(crate) fn file(root: &Path, name: &str, create: bool) -> Result<Option<PathBuf>> {
     let Some(cache) = graph::cache() else {
         return Ok(None);
     };
     let dir = cache.join("lifecycle");
-    let key = Sha256::digest(root.as_os_str().as_encoded_bytes());
-    let path = dir.join(format!("{key:x}.{name}"));
+    let key = project_id(root);
+    let path = dir.join(format!("{key}.{name}"));
     if !create && !path.try_exists().map_err(err)? {
         return Ok(None);
     }

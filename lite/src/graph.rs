@@ -249,15 +249,38 @@ fn walk(
     if depth > 40 {
         return Err("Narrow the source root: nesting exceeds 40".into());
     }
-    for child in fs::read_dir(root.join(dir)).map_err(|e| e.to_string())? {
+    // Check project markers during the existing scan. Do not probe every
+    // directory for every possible marker or enter a nested checkout first.
+    let mut subdirs = Vec::new();
+    let mut local = Vec::new();
+    let path = root.join(dir);
+    for child in fs::read_dir(&path).map_err(|e| e.to_string())? {
         let entry = child.map_err(|e| e.to_string())?;
         *entries += 1;
-        if *entries > 50000 || files.len() >= MAX_FILES {
+        if *entries > 50000 || files.len() + local.len() >= MAX_FILES {
             return Err("Too many files. Select a source subdirectory.".into());
         }
         let Ok(name) = entry.file_name().into_string() else {
             continue;
         };
+        if depth != 0
+            && matches!(
+                name.as_str(),
+                ".git"
+                    | ".plutos"
+                    | ".agents"
+                    | ".gemini"
+                    | ".codex"
+                    | ".claude"
+                    | "AGENTS.md"
+                    | "CLAUDE.md"
+                    | "GEMINI.md"
+                    | "docs"
+            )
+            && crate::memory::boundary_at(&path)
+        {
+            return Ok(());
+        }
         if skip(&name) || name.contains(['\\', ':']) {
             continue;
         }
@@ -267,7 +290,7 @@ fn walk(
         }
         let file = format!("{dir}{name}");
         if meta.is_dir() {
-            walk(root, &format!("{file}/"), depth + 1, files, entries)?
+            subdirs.push(format!("{file}/"));
         } else if meta.is_file() && (source(&file) || asset(&file)) {
             let stamp = meta
                 .modified()
@@ -275,8 +298,12 @@ fn walk(
                 .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
                 .map(|t| t.as_nanos())
                 .unwrap_or(0);
-            files.insert(file, (meta.len(), stamp));
+            local.push((file, (meta.len(), stamp)));
         }
+    }
+    files.extend(local);
+    for subdir in subdirs {
+        walk(root, &subdir, depth + 1, files, entries)?;
     }
     Ok(())
 }

@@ -522,8 +522,12 @@ pub fn snippet(root: &Path, args: &[String]) -> Result<Value> {
     let mut path = root.to_path_buf();
     for part in file.split('/') {
         path.push(part);
-        if graph::link(&path.symlink_metadata().map_err(|e| e.to_string())?) {
+        let meta = path.symlink_metadata().map_err(|e| e.to_string())?;
+        if graph::link(&meta) {
             return Err("Linked path".into());
+        }
+        if meta.is_dir() && crate::memory::boundary_at(&path) {
+            return Err("Outside the connected project".into());
         }
     }
     let s = graph::read_small(&path, 4_000_000).ok_or("Cannot read source")?;

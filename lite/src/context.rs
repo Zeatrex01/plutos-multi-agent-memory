@@ -377,16 +377,6 @@ fn folder(p: &Path) -> bool {
     p.symlink_metadata()
         .is_ok_and(|m| m.is_dir() && !graph::link(&m))
 }
-fn repository(path: &Path) -> &Path {
-    crate::memory::boundary(path).unwrap_or(path)
-}
-/// The nearest folder with memory, from here up to the repository.
-fn scope<'a>(root: &'a Path, repo: &'a Path) -> &'a Path {
-    root.ancestors()
-        .take_while(|p| p.starts_with(repo))
-        .find(|p| crate::memory::has(p))
-        .unwrap_or(repo)
-}
 fn markers(p: &Path) -> bool {
     [
         ".git",
@@ -401,9 +391,8 @@ fn markers(p: &Path) -> bool {
     .iter()
     .any(|f| p.join(f).exists())
 }
-pub fn brief(g: &Graph, root: &Path, q: &str) -> Value {
-    let mut data = brief_for(g, root, q, None, None);
-    let home = scope(root, repository(root));
+pub fn brief(g: &Graph, root: &Path, home: &Path, q: &str) -> Value {
+    let mut data = brief_for(g, root, q, None, home);
     if let Some(rows) = data["memoryHints"].as_array_mut() {
         crate::lifecycle::supplement(home, q, rows);
         crate::memory::pins::prepend(home, rows);
@@ -420,9 +409,8 @@ fn brief_for(
     root: &Path,
     q: &str,
     question: Option<(&Query, &mut Prompt)>,
-    bound: Option<&Path>,
+    repo: &Path,
 ) -> Value {
-    let repo = bound.unwrap_or_else(|| repository(root));
     let state = git(repo, false);
     let hits = rank(g, q, false);
     let mut paths: Vec<String> = hits.iter().take(4).cloned().collect();
@@ -460,7 +448,7 @@ fn brief_for(
             }
         }
     }
-    let scope = bound.unwrap_or_else(|| scope(root, repo));
+    let scope = repo;
     let found = match question {
         Some((query, memory)) => memory.question(query, 3),
         None => crate::memory::recall(scope, q, false, 3),
@@ -489,7 +477,7 @@ fn brief_for(
 /// Notes that this reader was shown the decisions in a brief, so it hears when one is replaced.
 pub fn read(root: &Path, reader: &str, brief: &Value) {
     if let Some(shown) = brief["memoryHints"].as_array() {
-        let _ = crate::memory::mark(scope(root, repository(root)), reader, shown);
+        let _ = crate::memory::mark(root, reader, shown);
     }
 }
 fn hint(r: Value) -> Value {
@@ -606,6 +594,42 @@ fn cursor(id: &str, root: &Path) -> Option<PathBuf> {
             .join(graph::key(&format!("{root:?}:{id}")))
     })
 }
+fn local_record(row: &Value) -> bool {
+    row["file"]
+        .as_str()
+        .is_some_and(|s| s.starts_with("r-") && s.ends_with(".json"))
+}
+
+/// Only active local decisions. Never include a previous session or legacy handoff in a child.
+pub(crate) fn startup_decisions(
+    scope: &Path,
+    compact: bool,
+    mut pins: Vec<Value>,
+) -> Result<Vec<Value>> {
+    let limit = if compact { 5 } else { 3 };
+    if pins.len() < limit {
+        for row in crate::memory::latest(scope, "decision", limit)? {
+            if (!compact && !local_record(&row))
+                || row["id"].as_str().is_none_or(|s| s.len() > 120)
+                || pins.iter().any(|pin| pin["id"] == row["id"])
+            {
+                continue;
+            }
+            let text: String = row["text"]
+                .as_str()
+                .unwrap_or("")
+                .chars()
+                .take(if compact { 240 } else { 156 })
+                .collect();
+            pins.push(json!({"kind":row["kind"],"id":row["id"],"text":text}));
+            if pins.len() == limit {
+                break;
+            }
+        }
+    }
+    Ok(pins)
+}
+
 /// Bare hooks keep their existing startup behavior unless opted in.
 /// A connected project advertises the memory and the latest local decisions before the first prompt.
 pub fn start(
@@ -631,28 +655,12 @@ pub fn start(
         |r: &Value, n| -> String { r["text"].as_str().unwrap_or("").chars().take(n).collect() };
     // A legacy CONTEXT.json can describe a retired implementation. Leave it searchable
     // but don't automatically present its decisions as a current startup policy.
-    let local = |r: &&Value| {
-        compact
-            || r["file"]
-                .as_str()
-                .is_some_and(|s| s.starts_with("r-") && s.ends_with(".json"))
-    };
     let last = crate::memory::latest(scope, "session", 1)?;
     let mut summary = last
         .iter()
-        .find(local)
+        .find(|r| compact || local_record(r))
         .map(|r| cut(r, if compact { 500 } else { 240 }));
-    let mut rows: Vec<_> = crate::memory::latest(scope, "decision", if compact { 5 } else { 3 })?
-        .iter()
-        .filter(local)
-        .filter(|r| r["id"].as_str().is_some_and(|s| s.len() <= 120))
-        .map(|r| json!({"kind":r["kind"],"id":r["id"],"text":cut(r,if compact{240}else{156})}))
-        .collect();
-    if !pins.is_empty() {
-        rows.retain(|v| !pins.iter().any(|p| p["id"] == v["id"]));
-        rows.splice(0..0, pins);
-        rows.truncate(if compact { 5 } else { 3 });
-    }
+    let mut rows = startup_decisions(scope, compact, pins)?;
     if summary.is_none() && rows.is_empty() && checkpoint.is_none() && compact {
         return Ok(None);
     }
@@ -675,9 +683,10 @@ pub fn start(
             }
         }
     }
+    let project_id = crate::activity::project_id(scope);
     let mut text;
     loop {
-        let mut data = json!({"lastSession":summary,"decisions":rows});
+        let mut data = json!({"projectId":project_id,"lastSession":summary,"decisions":rows});
         if let Some(v) = &checkpoint {
             data["checkpoint"] = v.clone()
         }
@@ -763,7 +772,10 @@ pub fn prompt(
     let mut root = nearest.to_path_buf();
     for dir in ["src", "games/src"] {
         let p = nearest.join(dir);
-        if folder(&p)
+        if (dir == "src"
+            || (folder(&nearest.join("games"))
+                && !crate::memory::boundary_at(&nearest.join("games"))))
+            && folder(&p)
             && (dir == "src" || nearest.join("games/package.json").is_file())
             && !crate::memory::boundary_at(&p)
         {
@@ -804,7 +816,7 @@ pub fn prompt(
             &root,
             &q,
             question.as_ref().map(|(query, _)| (query, &mut memory)),
-            Some(nearest),
+            nearest,
         )
     } else if let Some(data) = question
         .as_ref()
@@ -846,6 +858,9 @@ pub fn prompt(
             signals.push("hook.miss");
             return changed.map_or(Ok(None), reply);
         }
+    }
+    if bound {
+        data["projectId"] = crate::activity::project_id(nearest).into();
     }
     let mut shown = data.to_string();
     let stamp = graph::key(&format!("{}:{}:{}", root.display(), q, shown));
