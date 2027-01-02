@@ -1,0 +1,205 @@
+{
+  "card": "## Receiving green coffee\n\nKeep incoming coffee under its supplier lot number until the receiving team has weighed five sacks from different parts of the stack. Use the average net weight of those five sacks to estimate the total for the lot.\n\nWhen a truck contains two or more lots of the same origin, draw samples from each lot separately. Combine the draws within each lot in a clean bowl and split the blend into two equal portions. Keep one portion for the tasting room and seal the other as a reference.\n\n## Moisture testing\n\nGive cold samples thirty minutes to reach room temperature before the first moisture reading. Start the clock when the sealed bag enters the lab.\n\nTake two moisture readings from fresh portions of the same sample. If the readings differ by more than half a percentage point, take a third reading from another fresh portion and record the middle value of the three. Otherwise record the average of the first two readings.\n\n## Bin rotation\n\nDraw from opened sacks before breaking a seal. Where more than one sack of the requested lot is open, finish the one with the earliest opening date first.\n\nA bin that has held a different origin must be swept and inspected before it can be assigned to the next origin. The person who swept the bin may also perform the inspection. A switch between lots of the same origin requires no inspection before reassignment.\n\n## Drum loading\n\nLimit a charge of decaffeinated coffee to three quarters of the rated drum capacity. Round down to the nearest whole kilogram.\n\nAfter an idle period of forty minutes or longer, the operator must run an empty warmup cycle before loading the next charge. Measure idle time from the end of the last drum discharge on that machine. A warmup cycle clears the idle warning for that charge only.\n\n## Roast curve review\n\nFlag a roast for review when its first crack starts more than twenty seconds early or late compared with the approved profile.\n\nIf the bean temperature trace goes missing for over fifteen seconds in a single stretch, mark the curve incomplete. Do not add shorter gaps from different parts of the roast together. An incomplete curve stays in the batch history but cannot become a new reference profile.\n\n## Cooling tray checks\n\nStart the cooling timer as soon as the first beans hit the tray. Stop it when the last beans leave the tray for the hopper.\n\nIf the cooling tray still holds beans from the previous charge when the next roast drops, put both affected roast batches on hold. Keep their original batch numbers and add the same mixing incident number to each record so the shift lead can review them together.\n\n## Roasted blend assembly\n\nFor a blend made after roasting, calculate component weights from the target finished weight using the percentages on the approved recipe. Use the weight of cooled coffee for each component, even if the green weights are available on the roast records.\n\nRun the mixer for four minutes after the final component goes in. If more coffee is added during mixing, restart the full four minutes.\n\n## Tasting table setup\n\nSet out five cups per coffee for the morning comparison. If a cup breaks before pouring, replace it before any water goes onto that coffee.\n\nUse a fresh blind number for each coffee on every tasting table, even when the same coffee appears at a second table on the same day. Keep the key linking numbers to coffee names hidden until all tasters assigned to that table have submitted their notes.\n\n## Resting roasted coffee\n\nCount the rest period from the end of cooling. Whole beans destined for espresso must rest for at least forty eight hours before the grinder station can use them.\n\nWhen two rested batches are combined for a filter coffee trial, carry over the cooling completion time of whichever of the two batches finished cooling more recently as the starting point for the combined age. Preserve the separate cooling times on the two source records.\n\n## Bag sealing and rework\n\nAt the beginning of each packing run, pull the first three sealed bags for a seam check. All three must pass before the line continues. If any bag fails, stop the line, set that group of bags aside, adjust the sealer and repeat the check on three newly sealed bags.\n\nCoffee removed from a faulty bag may be packed again only during the same shift. Use a new bag and carry the original roast lot onto its label.\n",
+  "cases": [
+    {
+      "prompt": "Can we make the warmup screen show the target drum temperature for the first charge of the morning?",
+      "decision": "",
+      "line": 0
+    },
+    {
+      "prompt": "If the estimated net weight and the supplier statement disagree, how many kilos can we be off before intake opens a discrepancy?",
+      "decision": "",
+      "line": 0
+    },
+    {
+      "prompt": "If two tasters give the same coffee wildly different scores, how far apart do they need to be to trigger another tasting?",
+      "decision": "Each taster can enter a score alongside their written notes.",
+      "line": 0
+    },
+    {
+      "prompt": "How many times can a single portion of coffee go through rebagging if we keep finding bad seals?",
+      "decision": "The rework log keeps a separate entry for each time coffee is repacked.",
+      "line": 0
+    },
+    {
+      "prompt": "What room temperature range counts as acceptable for running the moisture meter?",
+      "decision": "The lab panel now shows the room temperature next to the reading.",
+      "line": 0
+    },
+    {
+      "prompt": "How far off the first crack marker can a batch get on either side of the target before the chart gets a review badge?",
+      "decision": "The chart overlays each batch on its approved profile.",
+      "line": 27
+    },
+    {
+      "prompt": "How many partially used sacks can a single storage bin hold at once?",
+      "decision": "",
+      "line": 0
+    },
+    {
+      "prompt": "Get the idle warning working between roasts. I need the trigger, the start point for the timer and when the operator can dismiss it.",
+      "decision": "The batch history records drum discharge events separately from the end of cooling.",
+      "line": 23
+    },
+    {
+      "prompt": "What is the smallest decaf charge we can run without getting unreliable probe readings?",
+      "decision": "Each machine profile lists its rated capacity and probe model.",
+      "line": 0
+    },
+    {
+      "prompt": "Can you put an upper age limit on rested espresso stock so the grinder queue drops coffee that has gone stale?",
+      "decision": "Inventory tracks roasted coffee age in hours at the grinder station.",
+      "line": 0
+    },
+    {
+      "prompt": "Set up the blend timer so a late scoop doesn’t leave us with an undermixed batch. When does the clock start and what happens to time already elapsed?",
+      "decision": "The mixer controller sends a signal whenever the operator adds coffee.",
+      "line": 41
+    },
+    {
+      "prompt": "Can we rebag beans from a damaged pouch on the following shift? Put the eligibility and label rules into the rework form.",
+      "decision": "",
+      "line": 59
+    },
+    {
+      "prompt": "Make the grinder queue hide espresso beans until they’ve had enough rest. Which timestamp and delay should it use?",
+      "decision": "",
+      "line": 51
+    },
+    {
+      "prompt": "What’s the longest cooling time we allow before the operator needs to check for a blocked fan?",
+      "decision": "The floor display tracks cooling duration and has a separate fan maintenance alert.",
+      "line": 0
+    },
+    {
+      "prompt": "After a tray mix up, which role is authorized to release the affected coffee for sale?",
+      "decision": "",
+      "line": 0
+    },
+    {
+      "prompt": "When the roast has no audible first crack, which alternate event should we use to line up the chart?",
+      "decision": "",
+      "line": 0
+    },
+    {
+      "prompt": "Our post roast blend planner has both green and cooled weights now. Which should the recipe calculator use and how do we get each target component weight?",
+      "decision": "",
+      "line": 39
+    },
+    {
+      "prompt": "If we are short on one component, how far can its percentage drift from the blend recipe before we need a new recipe approval?",
+      "decision": "Blend operators enter the actual weight of each component after weighing it out.",
+      "line": 0
+    },
+    {
+      "prompt": "Please fix blind tasting across tables. Can we reuse the same number for a repeat coffee, and when can the app reveal the names?",
+      "decision": "",
+      "line": 47
+    },
+    {
+      "prompt": "Build the start of run seal check into the packing screen. Include how many bags to pull, what lets us continue and the retry after a bad seam.",
+      "decision": "Packing runs have an opening checklist with a step for the sealer.",
+      "line": 57
+    },
+    {
+      "prompt": "Fix the moisture calculation when the first two tests disagree, including the exact boundary for requesting another test and the value we keep.",
+      "decision": "The results panel can already store multiple readings per green sample.",
+      "line": 11
+    },
+    {
+      "prompt": "Can we stop asking for an inspection on every bin change? Update the reassignment checks and who can sign off on the cleanup.",
+      "decision": "",
+      "line": 17
+    },
+    {
+      "prompt": "Can you get intake to estimate the incoming coffee weight for the whole stack and tell the crew which bags to put on the scale?",
+      "decision": "Our intake screen records the supplier lot and the number of sacks on the pallet.",
+      "line": 3
+    },
+    {
+      "prompt": "How long should a filter trial sit after blending before the team can start brewing it?",
+      "decision": "",
+      "line": 0
+    },
+    {
+      "prompt": "Can you wire up both ends of the cooling timer to what actually happens at the tray?",
+      "decision": "",
+      "line": 33
+    },
+    {
+      "prompt": "How long do we have to hold on to the sealed green sample before we can use that shelf space again?",
+      "decision": "The sample archive has a shelf location and a sealed date for each reference portion.",
+      "line": 0
+    },
+    {
+      "prompt": "We are counting every little probe dropout against the curve. Fix the gap logic and make sure an incomplete run can’t get promoted or lost from history.",
+      "decision": "",
+      "line": 29
+    },
+    {
+      "prompt": "Please add a countdown to stop techs from testing a cold bag too early. Which event kicks it off and how long should it run?",
+      "decision": "",
+      "line": 9
+    },
+    {
+      "prompt": "How many fully recorded trial roasts need to match before a new reference curve can go live?",
+      "decision": "The profile editor groups trial curves by coffee and roast style.",
+      "line": 0
+    },
+    {
+      "prompt": "Add a warning when the final moisture reading is too high for long term storage. What percentage should turn it on?",
+      "decision": "",
+      "line": 0
+    },
+    {
+      "prompt": "Once the packing line is running, how often should we pull another bag for a routine seam check?",
+      "decision": "",
+      "line": 0
+    },
+    {
+      "prompt": "We had three lots of Colombian green come in together. Update the receiving checklist so people know what they can mix and where the samples go.",
+      "decision": "",
+      "line": 5
+    },
+    {
+      "prompt": "What is the maximum combined weight the mixer can take in one run?",
+      "decision": "",
+      "line": 0
+    },
+    {
+      "prompt": "The age on our combined filter trials looks wrong. Which batch should supply the start time, and do we change either original record?",
+      "decision": "Filter trials can point to two source batches and have a combined age field.",
+      "line": 53
+    },
+    {
+      "prompt": "Two drops just overlapped on the tray. Add the hold behavior and show how the records should be linked without losing the batch identities.",
+      "decision": "The incident form can link an event to several roast batches.",
+      "line": 35
+    },
+    {
+      "prompt": "What should the picking view put first when we have sealed and half used sacks of a lot in the same bin?",
+      "decision": "The picker chooses a green lot before the floor tablet lists its available sacks.",
+      "line": 15
+    },
+    {
+      "prompt": "Should we set a recurring deep clean reminder for bins that keep the same coffee for months? I need the interval.",
+      "decision": "We log a cleaning date each time a bin is taken out of use for a wash.",
+      "line": 0
+    },
+    {
+      "prompt": "How many different coffees can we put on a single morning comparison table?",
+      "decision": "",
+      "line": 0
+    },
+    {
+      "prompt": "Update the morning table checklist with the cup count for each coffee and what to do if we lose a cup during setup.",
+      "decision": "The tasting room uses separate setup lists for morning comparisons and training sessions.",
+      "line": 45
+    },
+    {
+      "prompt": "The batch editor is letting us overfill the roaster with decaf. Calculate its charge ceiling from the drum rating and handle fractional kilos.",
+      "decision": "",
+      "line": 21
+    }
+  ]
+}

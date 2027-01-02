@@ -1,0 +1,205 @@
+{
+  "card": "## Kumaş toplarının kabulü\n\nİrsaliyedeki metraj ile sayaçta okunan metraj arasında iki metreden fazla fark varsa topu ayırın. Stok kaydına her durumda sayaçta okunan değeri girin.\n\nDış ambalajı yırtık gelen topu açmadan önce yırtığın olduğu yeri ve top etiketini ayrı ayrı fotoğraflayın. Her iki görüntüyü de kabul kaydına ekledikten sonra ambalajı açın. Kumaşta görünür bir hasar varsa topu inceleme alanına taşıyın ve kesime kapatın.\n\n## Renk gruplarının ayrılması\n\nHer topun başından ve sonundan birer renk parçası alın. İki parça aynı renk grubuna girmiyorsa topa grup atamadan önce orta bölümden de bir parça kesin.\n\nBir giysinin ön ve arka bedeni ile kolları aynı renk grubundan kesilir. Modelde kontrast yaka varsa yaka için bedende kullanılan renk grubundan farklı bir grup seçilebilir. Bu istisna yalnızca model föyünde kontrast olarak işaretlenmiş yakalar için geçerlidir.\n\n## Kesim öncesi dinlendirme\n\nLikralı örme kumaşı topundan açtıktan sonra en az on iki saat dinlendirin. Bekleme süresi son kat masaya serildiğinde başlar.\n\nDinlenmekte olan kumaş yeniden topa sarılırsa o ana kadar geçen bekleme süresini silin. Kumaş tekrar açıldığında bekleme süresinin tamamını baştan uygulayın. Kumaş katları bozulmadan başka bir masaya taşındığında ise ilk masadaki başlangıç saatini koruyun.\n\n## Pastal yerleşimi\n\nHavlı kumaşta pastaldaki bütün kalıpları aynı yöne çevirin. Cep ve kemer gibi küçük parçalar da bu kurala dahildir.\n\nKumaş enini serimin başında, ortasında ve sonunda ölçün. Pastalın sığacağı alanı hesaplarken bu üç ölçünün en küçüğünü esas alın. Her iki kenardan da birer santim düşerek kullanılabilir eni bulun ve bu değerden daha geniş olan pastalları kesime göndermeyin.\n\n## Kesilen parçaların demetlenmesi\n\nAynı modelin aynı bedeninden en çok yirmi takımı bir demete koyun. Son demette kalan takımları başka bir bedenle tamamlamayın.\n\nEksik parça yüzünden bir demet açılırsa yedek parçayı aynı serimden kesin. O serimde yeterli kumaş kalmamışsa eksik parçayı kayda geçirip demeti beklemeye alın ve kesim sorumlusuna bildirin. Yedek parça yerine konduğunda demeti ilk numarasıyla yeniden kapatın.\n\n## Dikiş makinesinde iplik değişimi\n\nÜst ipliğin rengi değiştiğinde üretime dönmeden önce artan kumaş üzerinde on santimlik bir deneme dikişi çekin.\n\nDeneme dikişinin altında ilmekler birikiyorsa önce üst ipliği yeniden geçirin ve aynı kumaşta tekrar deneyin. İkinci denemede de ilmek birikirse deneme yapılan makineyi üretime kapatın. Bakım talebine iki deneme parçasını da ekleyerek makine ustasına gönderin.\n\n## Yıkama sonrası çekme kontrolü\n\nNumunenin boyuna ve enine ellişer santim arayla iki işaret koyun. Yıkama sonrasında aynı işaretlerin arasını kumaşı germeden ölçün.\n\nAynı partiden alınan üç numunede boy çekmesini ayrı ayrı hesaplayın. Parti özetinde bu üç oranın en yükseğini gösterin. Numunelerden birinde işaret silinmişse o numunenin yerine aynı partiden yeni bir numuneyi yıkayın ve üç geçerli sonuç gelene kadar özeti boş bırakın.\n\n## Baskı hizasının denetlenmesi\n\nGöğüs baskısının merkezini ön bedenin orta çizgisine göre ölçün. Sağa ya da sola üç milimetreyi geçen kaymaları hata olarak kaydedin.\n\nBaskı kalıbı yerinden sökülüp yeniden takıldığında çıkan ilk beş ürünü sırayla kontrol edin. Beşinin de hizası uygunsa normal örneklemeye dönün. Arada hatalı ürün çıkarsa kalıbın konumunu yeniden ayarlayın ve uygun ürün sayısını yeniden sıfırdan başlatın.\n\n## Ütüde parlama takibi\n\nKoyu renk pantolonun ilk ütüsünde diz ve cep ağızlarını gün ışığında inceleyin. Bu iki bölgeden birinde parlama görürseniz ürünü ayırın.\n\nAynı ütü masasından bir saat içinde ikinci kez parlama bildirimi gelirse masadaki işlemi durdurun. Süreyi ilk bildirimin yapıldığı andan itibaren sayın. Ütü sorumlusu yeni bir deneme parçasını kontrol edip onayladığında masayı yeniden kullanıma açın.\n\n## Son kontrolde ölçü sapmaları\n\nBitmiş gömleğin kol boyunu omuz dikişinin en üst noktasından manşetin dış ucuna kadar ölçün. Ölçüm sırasında manşet düğmesi kapalı olsun.\n\nSon kontrolde sınır dışı çıkan bir ölçüyü aynı ürün üzerinde farklı bir kontrolcüye yeniden ölçtürün. İki sonuçtan yalnızca biri sınır içindeyse kalite sorumlusu üçüncü ölçümü yapar ve bu ölçüm son kararı belirler. İlk iki sonucu da ürünün kontrol geçmişinde saklayın.\n",
+  "cases": [
+    {
+      "prompt": "Demetten bir kol çıkmadı. Tamamlama ekranında yedek için hangi serimi seçtirelim, kumaş yetmezse kime haber gitsin ve kapatınca hangi numara kalsın?",
+      "decision": "",
+      "line": 29
+    },
+    {
+      "prompt": "Altta iplik topladığında ilk seferde doğrudan bakım açılıyor. Operatörün önce ne yapacağını, tekrar ederse neyi kime ileteceğini akışa işler misiniz?",
+      "decision": "Deneme sonucunda alt yüzde ilmek birikmesini ayrı bir hata türü olarak seçebiliyoruz.",
+      "line": 35
+    },
+    {
+      "prompt": "Çekme formuna ilk işaret aralığını ve yıkama sonrası ölçüm tarifini koyabilir miyiz? İki yön için de lazım.",
+      "decision": "Çekme testinde en ve boy ölçümleri ayrı satırlarda tutuluyor.",
+      "line": 39
+    },
+    {
+      "prompt": "Üst ipliği başka renge geçiren operatöre deneme adımı gösterelim. Hangi malzemeyi kullanacak ve kaç santim dikecek?",
+      "decision": "",
+      "line": 33
+    },
+    {
+      "prompt": "Gömlek kol boyunda herkes başka yerden ölçüyor. Başlangıçla bitiş noktasını ve manşetin durumunu formda tarif edebilir miyiz?",
+      "decision": "Son kontrol ekranında gömlek için ayrı bir kol boyu satırı var.",
+      "line": 57
+    },
+    {
+      "prompt": "Likralı örmede kesime açılma saatini otomatik hesaplasak hangi andan itibaren ne kadar bekleteceğiz?",
+      "decision": "",
+      "line": 15
+    },
+    {
+      "prompt": "Çekme testi için kullanılan yıkama programını kaç dereceye ayarlayalım?",
+      "decision": "",
+      "line": 0
+    },
+    {
+      "prompt": "Kadifede fireyi azaltmak için cep kalıbını ters döndürebiliyor muyuz? Yerleşim uyarısını küçük parçaları da hesaba katarak düzeltelim.",
+      "decision": "Pastal ekranında her kalıbın yönünü ayrı seçebiliyoruz.",
+      "line": 21
+    },
+    {
+      "prompt": "Parlama üst üste gelince ütü masasını otomatik durdurmak istiyoruz. Bildirimleri nasıl sayalım ve tekrar çalışmak için kimin hangi onayını bekleyelim?",
+      "decision": "Her parlama kaydı ürünün işlem gördüğü ütü masasına bağlı.",
+      "line": 53
+    },
+    {
+      "prompt": "Parlama görülen ürünlerin yüzde kaçı düzeltilemezse modelin tamamında ütü işlemini askıya alalım?",
+      "decision": "",
+      "line": 0
+    },
+    {
+      "prompt": "Göğüs baskısında sağa sola kaymayı nereden ölçeceğiz? Hata sınırını milimetrik kontrole bağlamak istiyorum.",
+      "decision": "",
+      "line": 45
+    },
+    {
+      "prompt": "Parlamayı önlemek için koyu renk pantolonda ütü taban sıcaklığını kaç dereceyle sınırlayalım?",
+      "decision": "Ütü istasyonu kullanılan taban sıcaklığını ürün grubuna göre kaydediyor.",
+      "line": 0
+    },
+    {
+      "prompt": "Havlı kumaşta yan yana duran iki kalıbın arasında en az kaç milimetre pay kalsın?",
+      "decision": "",
+      "line": 0
+    },
+    {
+      "prompt": "Beklerken ortamın nemi yükselirse dinlendirme süresine kaç saat ekleyelim?",
+      "decision": "",
+      "line": 0
+    },
+    {
+      "prompt": "Üst iplik değişiminden sonra deneme dikişinde santimetre başına kaç batış arıyoruz?",
+      "decision": "Makine ayar kartında dikiş sıklığı için ayrı bir alan var.",
+      "line": 0
+    },
+    {
+      "prompt": "Paket yırtık geldiğinde depo görevlisine sırayla ne yaptıracağız? Fotoğraf adımını ve kumaşın da zarar gördüğü durumu kabul akışına ekleyebilir misiniz?",
+      "decision": "Kabul formunda ambalajın sağlam olup olmadığını işaretlediğimiz bir alan var.",
+      "line": 5
+    },
+    {
+      "prompt": "Eksik parçası tamamlanamayan demeti bekleme listesinden kaç gün sonra düşürelim?",
+      "decision": "Bekleyen demetlerin yanında beklemeye alındıkları tarih görünüyor.",
+      "line": 0
+    },
+    {
+      "prompt": "Aynı irsaliyedeki kaç topun metrajı hatalı çıkarsa gelen kumaşın tamamını geri çevireceğiz?",
+      "decision": "Kabul ekranında aynı irsaliyeye bağlı toplar tek listede görünüyor.",
+      "line": 0
+    },
+    {
+      "prompt": "Demet oluşturucuda takım sayısına bir sınır koyalım. Son demet eksik kalırsa başka bedenden ilave yapabiliyor muyuz?",
+      "decision": "Demet numarası kesim ekranında otomatik veriliyor.",
+      "line": 27
+    },
+    {
+      "prompt": "Kartelaya takılan renk parçalarının eniyle boyu kaç santim olacak?",
+      "decision": "",
+      "line": 0
+    },
+    {
+      "prompt": "Boy çekmesi hangi yüzdeyi aşarsa partiyi seri üretimden çıkaracağız?",
+      "decision": "Parti karar ekranında çekme testi için ayrı bir uygunluk alanı açıldı.",
+      "line": 0
+    },
+    {
+      "prompt": "Sağ ve sol kol uzunluğu arasında en fazla kaç milimetre fark kabul ediyoruz?",
+      "decision": "",
+      "line": 0
+    },
+    {
+      "prompt": "Bir partide kaç gömlek ölçüden kalırsa örneklemeyi bırakıp tüm gömlekleri tek tek ölçeceğiz?",
+      "decision": "Parti raporunda ölçüden kalan gömlek adedini ayrı topluyoruz.",
+      "line": 0
+    },
+    {
+      "prompt": "Parti kartında boy çekmesi için tek sayı göstereceğiz. Kaç numune lazım, hangi oranı seçelim, işareti kaybolan numune olursa ne yapalım?",
+      "decision": "",
+      "line": 41
+    },
+    {
+      "prompt": "Renk gruplarını onaylarken hangi ışık kaynağında karşılaştırma yapmamız gerekiyor?",
+      "decision": "Kontrol masasında ışık kaynağı seçilebilen bir renk kabini kullanılıyor.",
+      "line": 0
+    },
+    {
+      "prompt": "Biri uygun diğeri hatalı çıkan iki ölçümde kararı nasıl bağlayalım? Tekrar ölçümü kim yapabilir ve önceki sonuçlar kayıtta kalacak mı?",
+      "decision": "",
+      "line": 59
+    },
+    {
+      "prompt": "Kalıbı söküp takınca seri kontrolü başlatalım. Kaç düzgün baskıdan sonra normale döneceğiz ve araya bozuk bir tane girerse sayaç ne olacak?",
+      "decision": "Baskı tezgâhında kalıbın yeniden takıldığı an kayda giriyor.",
+      "line": 47
+    },
+    {
+      "prompt": "Pastalın kumaştan taştığını geç fark ediyoruz. En ölçülerini nerelerden alacağız, kenarları nasıl düşeceğiz ve hangi yerleşimi engelleyeceğiz?",
+      "decision": "",
+      "line": 23
+    },
+    {
+      "prompt": "Koyu pantolonda ilk ütüden sonra nerelere, hangi ışıkta bakılacağını ve parlama çıkarsa ne yapılacağını kontrol listesine ekleyelim.",
+      "decision": "",
+      "line": 51
+    },
+    {
+      "prompt": "Bir taşıma arabasına en fazla kaç demet yüklenebileceğini de kontrol edebilir miyiz?",
+      "decision": "",
+      "line": 0
+    },
+    {
+      "prompt": "Masası değişen kumaşın süresi sıfırlanıyor. Bu davranışı düzeltip kumaşın yeniden sarıldığı durumda sayacın nasıl işleyeceğini de düzenler misiniz?",
+      "decision": "Kumaş hareketlerinde masa değişikliğiyle yeniden sarma ayrı işlemler olarak kaydediliyor.",
+      "line": 17
+    },
+    {
+      "prompt": "Kullanılabilir ene sığan bir pastalda fire oranı yüzde kaçı geçerse planlama ekibinden onay isteyelim?",
+      "decision": "Yerleşim özeti her pastalın tahmini fire oranını gösteriyor.",
+      "line": 0
+    },
+    {
+      "prompt": "Dinlendirme masasında likralı kumaşı en fazla kaç kat üst üste serebiliriz?",
+      "decision": "Masaya çıkan her top için serilen kat sayısı tutuluyor.",
+      "line": 0
+    },
+    {
+      "prompt": "Renk kartelası için topun neresinden parça alınacağını ve hangi durumda ek parça gerektiğini iş emrine yazdıralım.",
+      "decision": "Renk grubu atamasını her kumaş topu için ayrı yapıyoruz.",
+      "line": 9
+    },
+    {
+      "prompt": "Bir tişörtün parçalarını farklı tonlardan seçmeye izin veriyoruz. Beden ve kol seçimini düzeltip kontrast yakalar için ne yapacağımızı da netleştirelim.",
+      "decision": "",
+      "line": 11
+    },
+    {
+      "prompt": "Normal örneklemeye döndüğümüzde kaç üründe bir baskı hizasına bakılacak?",
+      "decision": "",
+      "line": 0
+    },
+    {
+      "prompt": "Top kabulünde metreler tutmayınca hangi değeri kaydedeceğiz? Bir de hangi farktan sonra topu kenara almamız gerektiğini ekranda gösterelim.",
+      "decision": "",
+      "line": 3
+    },
+    {
+      "prompt": "Göğüs baskısının üst kenarı yaka dikişinden ne kadar aşağıda olmalı?",
+      "decision": "Baskı formuna yaka ile baskı arasındaki dikey mesafeyi girebiliyoruz.",
+      "line": 0
+    },
+    {
+      "prompt": "Hasarlı topun kabulünde çekilen fotoğrafları kaç ay sonra arşivden silebiliriz?",
+      "decision": "",
+      "line": 0
+    },
+    {
+      "prompt": "Bu arıza için açılan bakım kaydına usta kaç dakika içinde dönmezse vardiya amirine uyarı gönderelim?",
+      "decision": "",
+      "line": 0
+    }
+  ]
+}

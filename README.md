@@ -4,7 +4,9 @@ Plutos gives AI coding tools a shared project memory. A connected agent can pick
 check earlier decisions and trace the effect of a code change. It runs locally in one executable
 without an account or a model of its own.
 
-## Connect a project with Plutos 1.3
+[Download Plutos 1.3.2](https://github.com/Zeatrex01/plutos-multi-agent-memory/releases/latest) · [Release checks](docs/EVIDENCE.md#plutos-132)
+
+## Connect a project with Plutos 1.3.2
 
 After installation, run these commands in the project root.
 
@@ -35,19 +37,21 @@ See the [manual](lite/README.md) for existing hooks, local Markdown cards, limit
 
 **For** people who use AI coding tools on real projects, especially more than one tool on the same project.
 
-## Measured
+## Measured in 1.3.2
 
-| What | Result |
-|---|---|
-| Turkish automatic recall in 1.2.7 on ten development sets | **384 → 435 of 838** correct first hits. Hints on 561 unanswered questions fell from 51 to 0. [Measurements and limits](docs/EVIDENCE.md#turkish-automatic-recall-in-127) |
-| Automatic recall in 1.2.6 on synthetic English and Turkish questions | **29 → 75 of 96** first hits on a known challenge, **100 → 104 of 384** on two new sets. False hints on the new controls fell from 29 to 27 of 256. [Results and limits](docs/EVIDENCE.md#automatic-recall-in-126) |
-| An agent works from a decision while another agent changes the memory | Claude Code and Codex each answered right in **10 of 10** real sessions: the decision they read was replaced in 8, an unrelated one in 2 |
-| Search in a memory of 19,000 records | **0.06 s**; the session hook adds 0.04 to 0.07 s to a message |
-| Finding the note that holds the answer (LongMemEval-S, 500 questions) | In the first five results for **96.8%** |
-| Size | About **4 MB** on Linux x64. Search runs offline. |
+| Check | 1.3.1 | 1.3.2 |
+|---|---:|---:|
+| First linked suggestion points to the answer | 6/40 | **10/40** |
+| Wrong line on an answerable request | 5 | **1** |
+| Unnecessary suggestion on an unanswered request | 4/40 | **1/40** |
+| Saved decisions, English first hits | 402/721 | **406/721** |
+| Saved decisions, Turkish first hits | 559/922 | 559/922 |
+| Median CLI time with eight linked cards and a matching decision | 6.05 ms | 7.43 ms |
 
-How each was measured, what it does not show, and the scripts to run it yourself: [docs/EVIDENCE.md](docs/EVIDENCE.md).
-Ten cases per agent on one computer are a check that it works, not a statistic.
+The prompt hook still stayed silent on 29 of 40 answerable requests. When a saved decision matches,
+1.3.2 also looks for a linked source. This adds time to some requests. The Linux x64 executable is 5.08 MB.
+
+[Results, limits and earlier benchmarks](docs/EVIDENCE.md) · [Replay the 80 linked requests](docs/evidence/linked.py)
 
 ## What it looks like
 

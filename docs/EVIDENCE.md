@@ -1,11 +1,70 @@
 # What was measured
 
-Every number on the front page comes from here. Each section says what was measured, on what, with which
-script, and what it does not show. The scripts are in [evidence/](evidence/); they need only the program,
-and Python 3 or Node.js.
+## Plutos 1.3.2
 
-Program: Plutos 1.1.0. Unless a section says otherwise, the machine is a small Linux cloud machine: 4 cores
-of an Intel Xeon at 2.1 GHz, 15 GB of memory. Date: 23 December 2026.
+### Linked documents
+
+The 1.3.2 prompt hook found **10 of 40** labeled lines, up from **6 of 40** with 1.3.1. It still gave no linked suggestion on 29 answerable requests. A suggested line needs verification before an agent acts on it.
+
+The [English coffee processing](evidence/linked/en.json) and [Turkish textile production](evidence/linked/tr.json) fixtures contain 80 synthetic requests. Each language has 20 requests with one labeled answer line and 20 controls without a documented answer. An independent author wrote these cases. The first run took place after code selection. They are now public regression cases.
+
+| Entry point | Version | Exact line | Wrong line | Silent on answerable requests | Leads on controls |
+|---|---|---:|---:|---:|---:|
+| Prompt hook | 1.3.1 | 6/40 | 5 | 29 | 4/40 |
+| Prompt hook | 1.3.2 | 10/40 | 1 | 29 | 1/40 |
+| CLI context | 1.3.1 | 6/40 | 5 | 29 | 5/40 |
+| CLI context | 1.3.2 | 9/40 | 1 | 30 | 2/40 |
+
+Count the first linked suggestion only. A correct result requires the expected file and line. A lead on a control counts as an error. Both routes handle the same requests, so their counts cannot be added. On each route all three metadata references in 1.3.2 reopened at the reported location. Reopening checks the pointer independently of answer quality.
+
+The hook improved from 3 to 7 correct English lines out of 20. Turkish correct lines stayed at 3 of 20 and incorrect lines dropped from 2 to 1. These small samples cover two subject areas. They cannot establish performance in every domain.
+
+The [replay script](evidence/linked.py) creates a new project and cache for each request, adds a saved decision where specified, links one file, and checks both routes. It uses the same optional Turkish vocabulary for both releases. Run it with Python 3.10 or newer from the repository root and two trusted, extracted executables. Output follows argument order.
+
+```sh
+python3 docs/evidence/linked.py /path/to/1.3.1/plutos /path/to/1.3.2/plutos
+```
+
+### Saved decisions
+
+The ten existing [question suites](evidence/questions.py) cover 1,643 answerable questions and 1,116 controls. These are development cases. Totals can hide changes within individual suites.
+
+| Language | First result correct, 1.3.1 → 1.3.2 | Wrong first result | Hints on controls |
+|---|---:|---:|---:|
+| English | 402 → 406 of 721 | 8 → 8 | 37 → 37 of 495 |
+| Turkish | 559 → 559 of 922 | 0 → 0 | 0 → 0 of 621 |
+
+For the default set, run `questions.py` with the two binaries as shown below. Repeat with `--cases docs/evidence/NAME.txt` for each of `holdout`, `independent`, `fieldwork`, `novel`, `projects`, `target-new`, `transfer-final`, `variants` and `workplaces`.
+
+```sh
+python3 docs/evidence/questions.py /path/to/1.3.2/plutos --words lite/words/tr.txt \
+  --before /path/to/1.3.1/plutos --before-words lite/words/tr.txt
+```
+
+### Agent and package checks
+
+Four separate workers per build received the same four synthetic programming tasks in English and Turkish. A harness delivered real subagent startup and prompt event output with a scoped CLI available. The task wording did not request a memory lookup. Both groups passed 12 of 12 starter tests. On withheld tests the 1.3.1 group passed 0 of 24 and the 1.3.2 group passed 24 of 24. All four final workers searched for the rules. Three received a pointer, and two of those needed further searches. The same tasks were also used during development. The 24 assertions represent only four tasks. This checks connected agents and cannot predict automatic discovery by an unconfigured host. See the [activation checklist](context-activation-checks.md).
+
+Linux x64 passed 271 Rust tests and 16 Python checks. Formatting and Clippy passed with warnings denied. An isolated Linux upgrade preserved the project ID, decision and linked document. Windows x64 ran under Wine and Linux ARM64 under QEMU. Native Windows, PowerShell installation and native ARM64 hardware remain unverified. The Linux x64 executable measures 5,083,752 bytes, up 2.25% from 4,972,008 bytes. No Rust dependency was added.
+
+### Lookup cost
+
+Linux x64, milliseconds per call, median / 95th percentile. The published 1.3.1 executable and 1.3.2 used separate warmed indexes for the same small checkout. Each condition used three warmups and 121 alternating calls per build. CLI includes process startup. MCP uses a persistent process. Regular cards total 82,836 bytes. Mixed cards contain more headings and total 168,163 bytes.
+
+| Workload | CLI 1.3.1 | CLI 1.3.2 | MCP 1.3.1 | MCP 1.3.2 |
+|---|---:|---:|---:|---:|
+| No cards or decision | 5.71 / 23.87 | 6.53 / 28.11 | 1.10 / 2.94 | 1.19 / 3.21 |
+| One card and a decision | 7.35 / 18.01 | 7.13 / 17.81 | 2.09 / 4.69 | 2.30 / 5.75 |
+| Eight cards | 9.01 / 24.81 | 8.99 / 22.14 | 5.13 / 11.10 | 5.25 / 11.48 |
+| Eight cards and a decision | 6.05 / 20.65 | 7.43 / 19.97 | 2.03 / 8.09 | 3.75 / 11.38 |
+| Eight mixed cards | 12.70 / 21.89 | 11.56 / 23.02 | 9.57 / 18.14 | 8.54 / 20.42 |
+| Eight mixed cards and a decision | 6.27 / 11.99 | 12.52 / 24.54 | 2.21 / 6.14 | 7.39 / 21.71 |
+
+With a matching decision, 1.3.1 skips the linked lookup. On eight mixed cards the additional search in 1.3.2 cost 6.25 ms at the CLI median and 5.18 ms at the MCP median. Opening a suggested passage is a separate operation. Timing varies with hardware and scheduling.
+
+## Earlier benchmarks
+
+Unless a section specifies another build, the older measurements below used Plutos 1.1.0 on a Linux cloud machine with four Intel Xeon cores at 2.1 GHz and 15 GB of memory on 23 December 2026. The [benchmark scripts](evidence/) use Python or Node.js.
 
 ## Turkish automatic recall in 1.2.7
 

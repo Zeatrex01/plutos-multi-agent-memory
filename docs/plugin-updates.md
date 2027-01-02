@@ -55,7 +55,7 @@ Changing either requires a fresh reviewed installation. Rollback stays offline.
 The optional publisher signs only the manifest and three expected skill files in a fresh, isolated commit. Check the ZIP against an independently reviewed SHA-256 digest. Keep the dedicated signing key out of the feed, the managed skills tree and scheduled task arguments. Protect it with user-only permissions. A local signer and consumer on one machine cannot defend against compromise of the same user account.
 
 ```sh
-python3 scripts/publish_context.py Context-1.2.2.zip --sha256 REVIEWED_DIGEST --feed /absolute/context.git --signing-key /protected/context
+python3 scripts/publish_context.py Context-1.2.3.zip --sha256 REVIEWED_DIGEST --feed /absolute/context.git --signing-key /protected/context
 ```
 
 This command requires an existing bare repository and an Ed25519 SSH signing key. Never schedule the publisher or silently sign incoming files. Only the update command runs on a schedule. It reads a pinned local feed without contacting a public service. A new upstream release has no effect until a reviewed package is signed and deposited here. The optional `--check-now` flag skips the 24-hour interval only. Signature, origin, version and local modification checks still apply. Use it for an explicit verification or a schedule already limited to once daily. Restart the client after skill changes.
