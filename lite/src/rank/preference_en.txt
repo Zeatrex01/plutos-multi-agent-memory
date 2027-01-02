@@ -1,4 +1,4 @@
-grammar what whats which how do does did can should could would is are were was have has here i we our my me you your to the in of at s for a an and it going by on us about as from with this these that them project repo repository workspace codebase
+grammar what whats which how do does did can should could would be is are were was have has here i we our my me you your to the in of at s for a an and it going by on us about as from with this these that them project repo repository workspace codebase
 grammar use using used like prefer preference preferences preferred want need choose chose picked pick select please remind tell again usual usually generally standard normally belong apply applies tool tools way any go put get set make give organize write written show keep here
 packages package_manager package_managers dependencies dependency
 indentation indent* tabs
@@ -83,6 +83,7 @@ font typeface
 size dimensions
 platform platforms
 value color orange purple pink blue green red black white yellow teal
+encryption encrypt encrypts encrypted encrypting
 grammar always must still continue remember want decided regardless consistently
 brandcolor primary_color* primary_colour* brand_color* brand_colour* main_color* main_colour*
 visibility visible hidden hide
@@ -103,6 +104,7 @@ failure failures failed failing
 count how_many number_of
 day weekday weekdays
 value day monday tuesday wednesday thursday friday saturday sunday
+value day mondays tuesdays wednesdays thursdays fridays saturdays sundays
 digest roundup
 schedule scheduled due
 cache cached caching

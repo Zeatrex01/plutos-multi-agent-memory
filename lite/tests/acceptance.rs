@@ -157,6 +157,8 @@ fn mcp_is_bound_to_one_root_and_recovers_from_bad_input() {
         .collect();
     assert_eq!(results[0]["error"]["code"], -32700);
     assert_eq!(results[1]["result"]["protocolVersion"], "2025-06-18");
+    let rules = results[1]["result"]["instructions"].as_str().unwrap();
+    assert!(rules.chars().count() <= 512 && rules.contains("plutos_code_lookup"));
     let tools = results[2]["result"]["tools"].as_array().unwrap();
     assert_eq!(tools.len(), 9);
     for tool in tools {

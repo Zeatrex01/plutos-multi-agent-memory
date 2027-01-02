@@ -34,6 +34,13 @@ pub fn hint_text(text: &str) -> &str {
 fn err(e: impl std::fmt::Display) -> String {
     e.to_string()
 }
+fn read_error(e: std::io::Error) -> String {
+    if e.kind() == std::io::ErrorKind::PermissionDenied {
+        "Memory inaccessible. Verify the project root and authorized read access.".into()
+    } else {
+        err(e)
+    }
+}
 fn dir(path: &Path, create: bool) -> Result<bool> {
     match path.symlink_metadata() {
         Ok(m) if m.is_dir() && !graph::link(&m) => Ok(true),
@@ -45,7 +52,7 @@ fn dir(path: &Path, create: bool) -> Result<bool> {
             fs::create_dir(path).map_err(err)?;
             Ok(true)
         }
-        Err(e) => Err(err(e)),
+        Err(e) => Err(read_error(e)),
     }
 }
 fn folder(root: &Path, create: bool) -> Result<Option<PathBuf>> {
@@ -132,7 +139,7 @@ fn sources(root: &Path, archive: bool) -> Result<Vec<(PathBuf, fs::Metadata)>> {
             match p.symlink_metadata() {
                 Ok(m) => paths.push((p, m)),
                 Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-                Err(e) => return Err(err(e)),
+                Err(e) => return Err(read_error(e)),
             }
         }
         if archive && dir(&hand.join("archive"), false)? {
@@ -146,8 +153,8 @@ fn sources(root: &Path, archive: bool) -> Result<Vec<(PathBuf, fs::Metadata)>> {
     // sort only its slice without copying a path for every sort key.
     for (d, cold) in dirs {
         let start = paths.len();
-        for f in fs::read_dir(d).map_err(err)?.take(LIMIT + 1) {
-            let f = f.map_err(err)?;
+        for f in fs::read_dir(d).map_err(read_error)?.take(LIMIT + 1) {
+            let f = f.map_err(read_error)?;
             let p = f.path();
             let name = p.file_name().unwrap_or_default().to_string_lossy();
             if if cold {
@@ -156,7 +163,7 @@ fn sources(root: &Path, archive: bool) -> Result<Vec<(PathBuf, fs::Metadata)>> {
             } else {
                 name.ends_with(".json") || name.ends_with(".md")
             } {
-                let m = f.metadata().map_err(err)?;
+                let m = f.metadata().map_err(read_error)?;
                 paths.push((p, m))
             }
         }
@@ -761,6 +768,59 @@ impl<'a> Prompt<'a> {
         }
         Ok(self.db.as_mut())
     }
+    pub fn search(&mut self, q: &str, limit: usize) -> Result<Vec<Value>> {
+        let Some(db) = self.connect()? else {
+            return Ok(vec![]);
+        };
+        with_warnings(db, select(db, q, limit, true)?)
+    }
+
+    // Only inspect the current lookup's index. Never search a parent to explain a miss.
+    pub fn diagnostic(&self, rows: &[Value]) -> Result<Option<Value>> {
+        // Linked evidence or a checkpoint must not hide a broken local store.
+        if self.db.is_none() {
+            // has() deliberately uses cheap predicates, which can mask denied access.
+            folder(self.root, false)?;
+            for path in ["docs/handoff/CONTEXT.json", "docs/handoff/CONTINUITY.md"] {
+                if let Err(e) = self.root.join(path).try_exists()
+                    && e.kind() == std::io::ErrorKind::PermissionDenied
+                {
+                    return Err(read_error(e));
+                }
+            }
+        }
+        if rows.iter().any(|r| r["kind"] != "warning") {
+            return Ok(None);
+        }
+        let (code, next) = if !rows.is_empty() {
+            (
+                "unreadable",
+                "Some records could not be read. Run plutos check at the verified root.",
+            )
+        } else if let Some(db) = &self.db {
+            let any: bool = db
+                .query_row("SELECT EXISTS(SELECT 1 FROM meta)", [], |r| r.get(0))
+                .map_err(err)?;
+            if any {
+                (
+                    "no_match",
+                    "No match. Try short topic words with recall --keywords or check the source.",
+                )
+            } else {
+                (
+                    "empty",
+                    "No indexed records. Check the original source. Unsaved chats are not searched.",
+                )
+            }
+        } else {
+            (
+                "no_store",
+                "No local store here. Verify the project root and run session-start --root ROOT.",
+            )
+        };
+        Ok(Some(json!({"code":code,"next":next})))
+    }
+
     pub fn question(&mut self, query: &Query, limit: usize) -> Result<Vec<Value>> {
         let Some(db) = self.connect()? else {
             return Ok(vec![]);

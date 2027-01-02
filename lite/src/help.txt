@@ -1,5 +1,9 @@
 Local memory and code context for AI coding agents.
 
+Query language
+  English is recommended for technical searches. Use Turkish for Turkish
+  records. Keep exact names and identifiers. See PLUTOS_WORDS for vocabulary.
+
 First connection (run from the project root)
   init [ROOT]                 create .plutos/brain and print the MCP settings
   doctor [--brief]            show setup, conflicts and last observed use
@@ -48,7 +52,7 @@ Notes
 
 Code (ROOT is the source folder)
   context ROOT TASK           files and memory that fit a task
-  lookup ROOT NAME            find a file or symbol
+  lookup ROOT QUERY           find code by behavior, file or symbol
   lookup ROOT calls:NAME      find call sites by exact name (no type resolution)
   lookup ROOT chain:NAME      follow candidate calls from a function
   lookup ROOT impact:NAME     trace possible callers of a changed function

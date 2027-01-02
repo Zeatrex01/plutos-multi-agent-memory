@@ -297,6 +297,17 @@ fn every_reader_is_told_on_its_own_and_the_writer_is_not() {
     let saved = first(&writer.call("plutos_remember", json!({"text":NEW,"supersedes":old})));
     assert!(saved["id"].is_string(), "{saved}");
 
+    // Reject even after a hit. A foreign request must neither leak nor consume the pending notice.
+    let rejected = reader.call(
+        "plutos_recall",
+        json!({"text":"deploy fridays","projectId":"0".repeat(64)}),
+    );
+    assert_eq!(rejected["isError"], true);
+    assert_eq!(
+        rejected["content"],
+        json!([{"type":"text","text":"Project mismatch. Reconnect the intended project."}])
+    );
+    assert!(rejected.get("_meta").is_none());
     let parts = |reply: Value| reply["content"].as_array().unwrap().len();
     assert_eq!(
         parts(reader.call("plutos_search", json!({"query":"package"}))),
@@ -517,6 +528,7 @@ fn an_mcp_client_gets_the_rules_short_results_and_the_change() {
     let rules = hello["instructions"].as_str().unwrap();
     assert!(rules.chars().count() <= 512, "{}", rules.chars().count());
     assert!(rules.contains("plutos_recall") && rules.contains("supersedes"));
+    assert!(rules.contains("plutos_code_lookup") && rules.contains("plutos_context_for_task"));
 
     // A search shows the opening of a long record; plutos_show reads all of it.
     let found = first(&server.call("plutos_recall", json!({"text":"deploy fridays"})));
@@ -2741,4 +2753,276 @@ fn tr_do_not_reuse_the_ordinal_in_the_question_as_the_rank() {
         rank,
         true,
     );
+}
+
+#[test]
+fn english_keywords_rank_regular_plurals_without_broadening_prefixes() {
+    let p = Project::new("english-plural");
+    let export = "The export copy goes to the vault.";
+    let backup = "Store backup copies for 45 days.";
+    for record in [
+        backup,
+        export,
+        "Copper wire arrives on Monday.",
+        "The delivery city is Berlin.",
+    ] {
+        p.run("", &["remember", record]);
+    }
+    for (q, expected) in [
+        ("export copies", export),
+        ("backup copy", backup),
+        ("cities", "The delivery city is Berlin."),
+    ] {
+        let result = p.run("", &["recall", q]);
+        assert_eq!(result["matches"][0]["text"], expected, "{q}: {result}");
+        assert!(!result["matches"].to_string().contains("Copper wire"));
+    }
+}
+
+#[test]
+fn english_questions_reject_lookalikes_but_keep_real_plurals() {
+    let p = Project::new("english-lookalikes");
+    let policy = "Only the Cedar team can edit the entry policy.";
+    p.run("", &["remember", policy]);
+    p.run("", &["remember", "Package registry server is Orion."]);
+    for q in ["Who is the entry police?", "Which package region?"] {
+        let hits = p.run("", &["recall", q]);
+        assert_eq!(hits["matches"], json!([]), "{q}: {hits}");
+    }
+    assert_eq!(
+        p.run("", &["recall", "Who can edit the entry policies?"])["matches"][0]["text"],
+        policy
+    );
+}
+
+#[test]
+fn english_named_assignments_keep_the_role_and_predicate() {
+    let p = Project::new("english-assignment");
+    let city = "The quarantine city is Siena.";
+    let host = "The content delivery cluster is Aster.";
+    for record in [
+        city,
+        host,
+        "The index server is Offline.",
+        "The file server is Unknown.",
+        "The billing server is Under maintenance.",
+    ] {
+        p.run("", &["remember", record]);
+    }
+    for (q, answer) in [
+        ("Which cities are under quarantine?", city),
+        ("Which cities are below quarantine?", ""),
+        ("Which cities are under curfew?", ""),
+        ("Which cluster hosts content deliveries?", host),
+        ("Which cluster mirrors content delivery?", ""),
+        ("Which cluster hosts private content delivery?", ""),
+        ("Which server hosts the index?", ""),
+        ("Which server hosts files?", ""),
+        ("Which server hosts billing?", ""),
+    ] {
+        expect_record(&p, q, answer, false);
+    }
+}
+
+#[test]
+fn english_locations_and_approvals_keep_the_participants() {
+    let p = Project::new("english-roles");
+    let storage = "The archive stores tax forms and the shared drive stores signed receipts.";
+    let actor = "Travel expenses require director approval.";
+    let owner = "The Violet team owns the travel forms.";
+    for record in [
+        storage,
+        actor,
+        owner,
+        "Travel forms are issued every Friday.",
+        "The clerk stores draft receipts.",
+        "The director requested approval for parking fees.",
+        "The manager requests approval for taxi fees.",
+        "Hotel bookings submitted by the director require approval.",
+        "Meal vouchers are not approved by the officer.",
+        "The vault stores payment invoice metadata.",
+        "The archive stores paper copies. Digital copies arrive tomorrow.",
+    ] {
+        p.run("", &["remember", record]);
+    }
+    for (q, answer) in [
+        ("Where is the signed receipt stored?", storage),
+        ("Where are signed receipts kept?", storage),
+        ("Where are draft receipts stored?", ""),
+        ("Where is the shared drive stored?", ""),
+        ("Where are digital copies stored?", ""),
+        ("Where are payment invoices stored?", ""),
+        ("Who approves travel expenses?", actor),
+        ("Who must approve travel expenses?", actor),
+        ("Who approves parking fees?", ""),
+        ("Who approves taxi fees?", ""),
+        ("Who approves hotel bookings?", ""),
+        ("Who approves meal vouchers?", ""),
+        ("Who is responsible for travel forms?", owner),
+        ("Who submits travel expenses?", ""),
+    ] {
+        let out = p.run("", &["recall", q]);
+        let hits = out["matches"].as_array().unwrap();
+        assert_eq!(hits.len(), usize::from(!answer.is_empty()), "{q}: {out}");
+        if !answer.is_empty() {
+            assert_eq!(hits[0]["text"], answer, "{q}: {out}");
+        }
+    }
+}
+
+#[test]
+fn english_sentence_evidence_stays_with_its_subject() {
+    let p = Project::new("sentence-evidence");
+    let reviewer = "Amina reviews all customer disputes.";
+    let expiry = "Stale sessions expire after 15 minutes.";
+    let cadence = "Audit reports are delivered monthly.";
+    let size = "The steel casing weighs 6kg.";
+    let shipping = "We ship desktop builds on Sundays.";
+    for note in [
+        reviewer,
+        expiry,
+        cadence,
+        size,
+        shipping,
+        "Annual reviews cover the security policy.",
+        "Quarterly audits of the financial report begin in July.",
+        "Nobody signs the release form.",
+        "Reports have a download duration of 12 seconds.",
+        "The audit logs are stored after a delay of 3 days.",
+        "The ledger storage is in maintenance mode.",
+        "The payroll database is not assigned to the legal team.",
+    ] {
+        p.run("", &["remember", "--new", note]);
+    }
+    for (q, expected) in [
+        ("Who reviews customer disputes?", reviewer),
+        (
+            "I was wondering who is responsible for reviewing customer disputes?",
+            reviewer,
+        ),
+        ("Who approves customer disputes?", ""),
+        ("Who reviews the security policy?", ""),
+        ("Who audits the financial report?", ""),
+        ("Who signs the release form?", ""),
+        ("Which team is responsible for the payroll database?", ""),
+        ("How long are reports kept?", ""),
+        ("How long are audit logs kept?", ""),
+        ("Where do we keep the ledger?", ""),
+        (
+            "Could you please remind me how long stale sessions are kept?",
+            expiry,
+        ),
+        ("How frequently are audit reports delivered?", cadence),
+        ("Just checking, how heavy is the steel casing?", size),
+        ("How tall is the steel casing?", ""),
+        ("On what day do we ship desktop builds?", shipping),
+        ("On what day do we ship mobile builds?", ""),
+    ] {
+        let r = p.run("", &["recall", q]);
+        let rows = r["matches"].as_array().unwrap();
+        assert_eq!(rows.len(), usize::from(!expected.is_empty()), "{q}: {r}");
+        if !expected.is_empty() {
+            assert_eq!(rows[0]["text"], expected, "{q}: {r}");
+        }
+        expect_record(&p, q, expected, false);
+    }
+}
+
+#[test]
+fn english_subject_and_value_are_independent_evidence() {
+    let p = Project::new("subject-value");
+    let release = "The rendering pipeline uses Ember 12.";
+    let schedule = "The sailing lessons are scheduled for 09:30 on Saturdays.";
+    let deadline = "The library pass expires after 18 hours.";
+    for record in [
+        release,
+        schedule,
+        deadline,
+        "Sable runs for 22 hours in the backup pipeline.",
+        "The weekend course finishes at 11:00.",
+        "Successful data transfers use the local bus.",
+        "The field station printer sends invoices to the sales office.",
+    ] {
+        p.run("", &["remember", "--new", record]);
+    }
+    for (q, expected) in [
+        (
+            "What version of Ember runs in the rendering pipeline?",
+            release,
+        ),
+        (
+            "Which Ember version does our rendering pipeline use?",
+            release,
+        ),
+        ("What version of Sable runs in the backup pipeline?", ""),
+        (
+            "What time on Saturdays do the sailing lessons start?",
+            schedule,
+        ),
+        ("What time does the weekend course start?", ""),
+        ("How long does the library pass stay valid?", deadline),
+        (
+            "Which paper size does the field station printer use for invoices?",
+            "",
+        ),
+        ("How do failed data transfers use the local bus?", ""),
+    ] {
+        let r = p.run("", &["recall", q]);
+        let rows = r["matches"].as_array().unwrap();
+        assert_eq!(rows.len(), usize::from(!expected.is_empty()), "{q}: {r}");
+        if !expected.is_empty() {
+            assert_eq!(rows[0]["text"], expected, "{q}: {r}");
+        }
+    }
+}
+
+#[test]
+fn explanations_need_a_reason_for_the_same_action() {
+    let p = Project::new("reason");
+    let label = "In the warehouse, we print shipping labels because the courier needs a barcode.";
+    let batch =
+        "The invoicing service uses batches because individual bank requests are expensive.";
+    let profile = "We disabled guest profiles to prevent accidental sign-ins.";
+    for fact in [
+        label,
+        batch,
+        profile,
+        "We chose to keep the payment logs.",
+        "We moved weekly reports to the archive.",
+        "A delay affects the billing screen.",
+        "We lock the reading room. We close the garage because the gate jams.",
+    ] {
+        p.run("", &["remember", "--new", fact]);
+    }
+    for (i, (q, answer)) in [
+        ("Why do we print shipping labels in the warehouse?", label),
+        ("Why does the invoicing service use batches?", batch),
+        ("Why did we disable guest profiles?", profile),
+        ("Why did we choose to keep the payment logs?", ""),
+        ("Why did we move weekly reports to the archive?", ""),
+        ("Why is the billing screen delayed?", ""),
+        ("Why do we shred the shipping labels?", ""),
+        ("Why did we restore guest profiles?", ""),
+        ("Why do we lock the reading room?", ""),
+        ("Why do we print return labels in the warehouse?", ""),
+        ("Why do we print shipping labels in the office?", ""),
+        ("Why does the invoicing service avoid batches?", ""),
+        ("Why did we disable guest profiles on Android?", ""),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let rows = p.run("", &["recall", q]);
+        assert_eq!(
+            rows["matches"][0]["text"].as_str().unwrap_or(""),
+            answer,
+            "{q}: {rows}"
+        );
+        let note = p.hook(&format!("reason{i}"), "UserPromptSubmit", q);
+        if answer.is_empty() {
+            assert!(!note.contains("\"verify\":true"), "{q}: {note}");
+        } else {
+            assert!(note.contains(answer), "{q}: {note}");
+        }
+    }
 }

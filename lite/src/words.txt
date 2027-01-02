@@ -158,7 +158,7 @@ specific left remaining
 # Keep content words, units and opposite constraints distinct.
 relate span how_long
 relate duration retention_period elapsed expiry expiration ttl lifetime lifespan duration* timeout*
-relate frequency how_often cadence interval* frequency recurring every
+relate frequency how_often how_frequently cadence interval* frequency recurring every
 relate clock what_time clock_time
 relate count how_many number_of quantity total_number
 relate seconds second seconds secs sec
@@ -169,7 +169,7 @@ relate weeks week weeks
 relate months month months
 relate years year years
 relate money price* pricing cost costs paid payment fees fee charge charges dollars euros usd eur
-relate percent percentage* percent*
+relate percent percentage* percent* what_share what_proportion
 relate mass gsm ton tons ounces ounce weight weigh weighs heavy kilograms kilogram grams gram pounds lb lbs kg
 relate width wide
 relate height tall
@@ -189,26 +189,35 @@ relate filetype file_format file_type format formats extension
 relate color colour* color* hue
 relate person whose who whom
 relate place where location located address
-relate date date calendar_day
+relate date date calendar_day what_day which_day
 relate people persons attendees spectators audience
 relate maximum upper_limit at_most highest highest_number maximum max most largest
 relate minimum minimum_number lower_limit at_least minimum min_required smallest lowest fewest
 relate capacity capacities quota space_for fits fit accommodate*
 relate restrict restrict* limit limits cap capped bound bounds
 relate default default* preselected
-relate begin initial* first starting start starts
-relate finish final* finished last
+relate begin initial* first starting start starts began begins
+relate finish final* finishes finished finishing last
 relate end expires expire expired expiration_date stale ends ending
 relate keep keeps retained retain* retention preserve* holds hold held stay stays staying lasts lasted lasting
 relate validity valid validity
 relate below less_than under
 relate above more_than over
 relate delay delay* wait waiting waits apart gap waiting_time
-relate remove remove* delete* discard* purge* erase*
+relate remove remove* removing delete* deleting discard* purge* purging erase* erasing
 relate allow permitted allowed allow* accept* eligible
-relate require required requires requirement* mandatory need needed
+relate require required requires requirement* mandatory need needed must
 relate each per every_single
-relate command commands
+relate command commands command_line cli
+relate icon symbol symbols icons
+relate employee employees staff_member staff_members
+relate hire hired hires hiring
+relate cancel cancels canceled cancelled canceling cancelling cancellation cancellations
+relate register registers registered registering registration
+relate deadline due due_date deadlines
+relate previous prior preceding
+relate ship ships shipping shipped
+relate skip have_to has_to
 relate file files
 relate photo shots shot photos photograph* picture* image images imagery
 relate front frontal
@@ -218,9 +227,30 @@ relate connection connectivity connecting
 relate power energy
 relate replace replacement* replace*
 relate refund refund* reimburs*
-relate approval approve* approving authorization
+relate approval approve* approving authorization sign_off signs_off signed_off
 relate application request* application*
-relate storage store stored storing stores
+relate encryption encrypt encrypted encrypts encrypting
+relate storage store stored storing stores save saves saved saving
+relate backup back_up backups backed_up backing_up
+relate configuration config configurations
+relate font typeface fonts typefaces
+relate deploy deploys deployed deploying deployment deployments
+relate skip chose choose chosen
+relate sync synchronize synchronizes synchronized synchronizing synchronization
+relate give gives gave given
+relate report reports reporting reported
+relate send sends sent sending
+relate receive receives received receiving
+relate write writes written writing wrote
+relate publish publishes published publishing publication
+relate change changes changed changing edits edited
+relate full entire
+relate legacy old
+relate run runs running ran
+relate success successful successfully succeeded
+relate failure failed failures unsuccessful not_found
+relate outgoing outbound
+relate incoming inbound
 relate mobile phone phones handset mobile_phone
 relate cache cached caching caches
 relate contact reach contacts
@@ -238,16 +268,19 @@ relate wrong incorrect invalid erroneous mistyped
 relate consecutive successive
 relate low running_low depleted
 relate flash flash* blink*
+relate skip going_to supposed_to like_to
 relate skip individual take takes taken
-relate again redo redoing repeat repeated
+relate again redo redoing repeat repeats repeated repeating
 relate ready available
 relate device devices hardware
 relate cut trim trimmed cutting
+relate schedule scheduled_for
 relate skip decide_on settle_on settled_on consider consider* put goes go once according_to we_have we_had would_like tell_me can_you could_you do_you if_i what_about we_decided
 relate skip then itself someone somewhere anyone anybody own now here yourself
 relate skip option somebody into any some been their very so same single still myself
 relate skip pick picked got get give use using used make selected let want there those these
 
-relate person in_charge responsible_for
+relate person in_charge
+relate owner responsible_for owns owned_by
 relate person whose_job
 relate entry entry entrance enter entering

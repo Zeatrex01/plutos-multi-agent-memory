@@ -1,5 +1,6 @@
 //! Explicit local Markdown links. A project never supplies its own allow-list.
 //! Keep only paths in the private cache. Read each card afresh and never follow links.
+mod reference;
 use crate::{
     Result, activity, capture, graph, memory, notes, project,
     rank::{self, Query, relations},
@@ -15,6 +16,8 @@ const CARDS: usize = 8;
 const BYTES: u64 = 64 * 1024;
 const LINES: usize = 128;
 const EXCERPT: usize = 240;
+const RESULTS: usize = 5;
+const PARAGRAPH: usize = 4 * EXCERPT;
 const INACTIVE: &[&str] = &[
     "archive",
     "archived",
@@ -177,11 +180,10 @@ impl Links {
 
 fn plain_line(line: &str) -> bool {
     !line.is_empty()
-        && line.chars().count() <= EXCERPT
-        && !line.contains(['/', '\\', '`', '@', '<', '>', '|', '$', '=', '[', ']'])
         && !line.chars().any(|c| {
             c.is_control()
-                || matches!(c, '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
+                || matches!(c, '/' | '\\' | '`' | '@' | '<' | '>' | '|' | '$' | '=' | '[' | ']'
+                | '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
         })
 }
 
@@ -202,7 +204,7 @@ fn active(meta: &str) -> bool {
 // Preserve original line numbers while hiding front matter, comments, code and inactive sections.
 fn visible(source: &str) -> Option<String> {
     let mut lines = source.trim_start_matches('\u{feff}').lines().peekable();
-    let mut result = String::new();
+    let mut result = String::with_capacity(source.len());
     if lines.peek() == Some(&"---") {
         lines.next();
         result.push('\n');
@@ -246,7 +248,11 @@ fn visible(source: &str) -> Option<String> {
                 .split_whitespace()
                 .next()
                 .is_some_and(|t| INACTIVE.contains(&t.trim_end_matches(':')));
-            if inactive || !plain_line(label) || capture::sensitive(label) {
+            if inactive
+                || label.chars().count() > EXCERPT
+                || !plain_line(label)
+                || capture::sensitive(label)
+            {
                 result.push_str(&line[..line.len() - line.trim_start_matches('#').len()]);
                 result.push_str(" [retired]");
             } else {
@@ -265,14 +271,32 @@ struct Row<'a> {
     line: usize,
     declared: bool,
     text: String,
+    folded: String,
 }
 impl Row<'_> {
+    fn sensitive(&self) -> bool {
+        if self.text.chars().count() > EXCERPT {
+            capture::sensitive_paragraph(&self.text)
+        } else {
+            capture::sensitive(&self.text)
+        }
+    }
     fn value(&self) -> Value {
         json!({"kind":"brain","file":self.file,"line":self.line,"text":self.text,"verify":true})
     }
 }
-fn rows(links: &Links) -> (Vec<Row<'_>>, usize, bool) {
+struct Source<'a> {
+    rows: Vec<Row<'a>>,
+    automatic: usize,
+    unavailable: usize,
+    limited: bool,
+}
+
+// Longer paragraphs are for manual verification only. Give the original
+// excerpts priority so they retain both their budget and their ranking.
+fn rows(links: &Links, extended: bool) -> Source<'_> {
     let (mut out, mut unavailable, mut limited) = (vec![], 0, false);
+    let mut extra = vec![];
     for path in &links.cards {
         let Some(source) = card(path) else {
             unavailable += 1;
@@ -295,24 +319,36 @@ fn rows(links: &Links) -> (Vec<Row<'_>>, usize, bool) {
         let mut sections = vec![];
         notes::split("", &source, &mut sections);
         let start = out.len();
+        let before = extra.len();
         'section: for note in sections {
-            let mut heading = note.title.replace(" > ", " · ");
+            let mut heading = if note.title.contains(" > ") {
+                note.title.replace(" > ", " · ")
+            } else {
+                note.title
+            };
             if let Some(name) = project
                 && !heading.is_empty()
                 && !heading.starts_with(name)
             {
                 heading = format!("{name} · {heading}");
             }
+            let title = rank::fold(&heading);
             for (i, line) in note.text.lines().enumerate() {
                 let line = line.trim();
-                if line.is_empty() || line.len() > EXCERPT * 4 {
+                if line.is_empty() || line.len() > PARAGRAPH * 4 {
                     continue;
                 }
                 let line = ["- ", "* ", "+ "]
                     .iter()
                     .find_map(|prefix| line.strip_prefix(prefix))
-                    .unwrap_or(line)
-                    .replace("**", "");
+                    .unwrap_or(line);
+                let cleaned;
+                let line = if line.contains("**") {
+                    cleaned = line.replace("**", "");
+                    cleaned.as_str()
+                } else {
+                    line
+                };
                 // Do not present a quotation or the previous choice as current policy.
                 let tag = line
                     .split_once(':')
@@ -325,7 +361,7 @@ fn rows(links: &Links) -> (Vec<Row<'_>>, usize, bool) {
                     tag.as_str(),
                     "decision" | "karar" | "fact" | "lesson" | "policy" | "kural"
                 );
-                if !plain_line(&line) {
+                if !plain_line(line) {
                     continue;
                 }
                 if out.len() - start >= LINES {
@@ -333,34 +369,60 @@ fn rows(links: &Links) -> (Vec<Row<'_>>, usize, bool) {
                     break 'section;
                 }
                 let text = if heading.is_empty() {
-                    line
+                    line.to_owned()
                 } else {
                     format!("{heading} · {line}")
                 };
-                if text.chars().count() > EXCERPT {
+                let size = text.chars().count();
+                let target = if size <= EXCERPT {
+                    &mut out
+                } else if extended && size <= PARAGRAPH {
+                    &mut extra
+                } else {
                     continue;
-                }
-                out.push(Row {
+                };
+                let folded = if title.is_empty() {
+                    rank::fold(line)
+                } else if line.is_ascii() {
+                    let mut value = format!("{title} · {line}");
+                    value.make_ascii_lowercase();
+                    value
+                } else {
+                    format!("{title} · {}", rank::fold(line))
+                };
+                target.push(Row {
                     file,
                     declared,
+                    folded,
                     line: note.line + i + usize::from(!heading.is_empty()),
                     text,
                 });
             }
         }
+        let cap = before + LINES - (out.len() - start);
+        if extra.len() > cap {
+            limited = true;
+            extra.truncate(cap);
+        }
     }
-    (out, unavailable, limited)
+    let automatic = out.len();
+    out.append(&mut extra);
+    Source {
+        rows: out,
+        automatic,
+        unavailable,
+        limited,
+    }
 }
 
 /// Reuse the notes ranker to discard low-evidence rows before applying
 /// the full topic, name and sensitive-content checks. Keep this shortlist local.
 fn shortlist<'a>(query: &Query, rows: &'a [Row<'a>]) -> Vec<&'a Row<'a>> {
-    let folded: Vec<_> = rows.iter().map(|r| rank::fold(&r.text)).collect();
     query
-        .best(folded.iter().map(|s| ("", s.as_str())), rows.len(), 48)
+        .best(rows.iter().map(|r| ("", r.folded.as_str())), rows.len(), 48)
         .into_iter()
         .map(|i| &rows[i])
-        .filter(|r| !capture::sensitive(&r.text))
+        .filter(|r| !r.sensitive())
         .collect()
 }
 
@@ -390,41 +452,84 @@ fn task_topic<'a>(input: &str, links: &'a Links) -> Option<(&'a str, String)> {
     })
 }
 
-/// Hooks and MCP run the strict visible-excerpt checks. A manual search can use one keyword.
-pub fn hints(root: &Path, prompt: &str) -> Vec<Value> {
-    let Ok(Some(file)) = activity::file(root, "brain", false) else {
-        return vec![];
-    };
-    let Ok(links) = Links::load(root, &file) else {
-        return vec![];
-    };
-    if links.cards.is_empty() || prompt.is_empty() || prompt.len() > 4096 {
-        return vec![];
+pub(crate) struct Reference {
+    pub pointer: Value,
+    // Only used by the local duplicate cursor. Never output the source digest.
+    pub revision: String,
+}
+
+/// A project decision outranks any linked text. A code task can still
+/// point to one source for verification, without changing the answers.
+pub fn supplement(
+    root: &Path,
+    prompt: &str,
+    hints: &mut Vec<Value>,
+    task: bool,
+) -> Option<Reference> {
+    let answered = hints
+        .iter()
+        .any(|r| matches!(r["kind"].as_str(), Some("decision" | "claim")));
+    if (answered && !task) || prompt.trim().is_empty() || prompt.len() > 4096 {
+        return None;
+    }
+    let file = activity::file(root, "brain", false).ok()??;
+    let links = Links::load(root, &file).ok()?;
+    if links.cards.is_empty() {
+        return None;
     }
     let folded = rank::fold(prompt);
     let (query, focus) = Query::question(&folded);
     if query.is_empty() {
-        return vec![];
+        return None;
     }
-    let request = relations::Question::new(&folded);
-    let topic = task_topic(&folded, &links);
+    let source = rows(&links, task);
+    let matches = if answered {
+        Vec::new()
+    } else {
+        let choices = shortlist(&query, &source.rows[..source.automatic]);
+        strict(prompt, &folded, &query, &focus, &links, &choices)
+    };
+    if task
+        && let Some(reference) = reference::locate(
+            prompt,
+            &folded,
+            &source,
+            answered,
+            matches.first().and_then(|v| v["text"].as_str()),
+        )
+    {
+        return Some(reference);
+    }
+    hints.extend(matches);
+    None
+}
+
+fn strict(
+    prompt: &str,
+    folded: &str,
+    query: &Query,
+    focus: &[&str],
+    links: &Links,
+    choices: &[&Row<'_>],
+) -> Vec<Value> {
+    let request = relations::Question::new(folded);
+    let topic = task_topic(folded, links);
     let task = topic
         .as_ref()
         .map(|(name, text)| (*name, Query::question(text)));
-    let (rows, _, _) = rows(&links);
     let mut best = 0;
     let mut matches = vec![];
     let mut candidates = vec![];
-    for row in shortlist(&query, &rows) {
+    for &row in choices {
         // A linked "Task: tag, tag — source" index can route a compound
         // question even if no single excerpt answers every part.
         if candidates.len() < 2
-            && indexed_topic(&row.text, &folded)
+            && indexed_topic(&row.text, folded)
             && relations::names_match(prompt, &row.text)
         {
             candidates.push(row);
         }
-        let mut score = query.topic_score(&row.text, &focus, &request);
+        let mut score = query.topic_score(&row.text, focus, &request);
         if score == 0
             && let Some((file, (subquery, subject))) = &task
             && row.file == *file
@@ -438,7 +543,8 @@ pub fn hints(root: &Path, prompt: &str) -> Vec<Value> {
         }
         score = 2 * score + usize::from(row.declared);
         if score < best
-            || !query.accepts_excerpt(&rank::fold(&row.text))
+            || !query.accepts_excerpt(&row.folded)
+            || !reference::supports_question(folded, &row.folded)
             || !relations::names_match(prompt, &row.text)
         {
             continue;
@@ -485,6 +591,89 @@ fn indexed_topic(text: &str, folded: &str) -> bool {
     false
 }
 
+/// Read-only MCP path. Never interpret a search string as a CLI command.
+pub fn search_linked(root: &Path, query: &str) -> Result<Value> {
+    let links = match activity::file(root, "brain", false)? {
+        Some(f) if f.exists() => Links::load(root, &f)?,
+        _ => Links::empty(root),
+    };
+    search(&links, query)
+}
+
+// A unique, literal heading or opening phrase is an unambiguous way to
+// locate a named rule. Defer broad ranking until another hit is requested.
+// Both the verifier and the CLI use this iterator and the same text budget.
+fn manual<'a>(
+    query: &'a Query,
+    topic: &str,
+    rows: &'a [Row<'a>],
+) -> impl Iterator<Item = &'a Row<'a>> {
+    let anchor = if topic.split_whitespace().take(3).count() == 3 {
+        let mut exact = rows.iter().filter(|row| {
+            let (path, body) = row.folded.rsplit_once(" · ").unwrap_or(("", &row.folded));
+            path.rsplit(" · ").next() == Some(topic)
+                || body
+                    .strip_prefix(topic)
+                    .is_some_and(|tail| !tail.starts_with(char::is_alphanumeric))
+        });
+        exact
+            .next()
+            .filter(|row| exact.next().is_none() && !row.sensitive())
+    } else {
+        None
+    };
+    anchor.into_iter().chain(
+        std::iter::once_with(move || shortlist(query, rows))
+            .flatten()
+            .filter(move |row| anchor.is_none_or(|a| !std::ptr::eq(a, *row))),
+    )
+}
+
+/// Keep the total text budget of five short excerpts. Never cut a rule
+/// midway through a condition or run the sensitive filter on fragments.
+fn budgeted<'a>(
+    query: &'a Query,
+    topic: &str,
+    rows: &'a [Row<'a>],
+    overflow: &'a mut bool,
+) -> impl Iterator<Item = &'a Row<'a>> {
+    manual(query, topic, rows)
+        .take(RESULTS)
+        .scan(RESULTS * EXCERPT, move |left, row| {
+            if let Some(rest) = left.checked_sub(row.text.chars().count()) {
+                *left = rest;
+                Some(row)
+            } else {
+                *overflow = true;
+                None
+            }
+        })
+}
+
+fn search(links: &Links, query: &str) -> Result<Value> {
+    if query.len() > 4096 {
+        return Err("Query too long".into());
+    }
+    let topic = rank::fold(query.trim());
+    let query = Query::new(&topic);
+    if query.is_empty() {
+        return Err("Provide a meaningful search word".into());
+    }
+    let Source {
+        rows,
+        unavailable,
+        limited,
+        ..
+    } = rows(links, true);
+    let mut overflow = false;
+    let matches: Vec<_> = budgeted(&query, &topic, &rows, &mut overflow)
+        .map(Row::value)
+        .collect();
+    Ok(
+        json!({"linked":links.cards.len(),"matches":matches,"unavailable":unavailable,"partial":limited || overflow || unavailable>0}),
+    )
+}
+
 pub fn run(args: &[String], expected: Option<&str>) -> Result<Value> {
     let mut args = args.iter().map(String::as_str);
     let (mut root, mut parts) = (None, vec![]);
@@ -529,7 +718,10 @@ pub fn run(args: &[String], expected: Option<&str>) -> Result<Value> {
                 return Err("Choose an offline card on a local drive".into());
             }
             if !parents(&path) || !regular(&path) {
-                return Err("Choose a local Markdown card without links".into());
+                return Err(
+                    "Choose a regular local Markdown file up to 64 KiB with no filesystem links"
+                        .into(),
+                );
             }
             let path = path.canonicalize().map_err(|_| "Cannot find this card")?;
             file_name(&path)?;
@@ -568,25 +760,7 @@ pub fn run(args: &[String], expected: Option<&str>) -> Result<Value> {
             };
             links.cards.remove(at);
         }
-        ["search", query @ ..] if !query.is_empty() => {
-            let query = query.join(" ");
-            if query.len() > 4096 {
-                return Err("Query too long".into());
-            }
-            let query = Query::new(&query);
-            if query.is_empty() {
-                return Err("Provide a meaningful search word".into());
-            }
-            let (rows, unavailable, limited) = rows(&links);
-            let matches: Vec<_> = shortlist(&query, &rows)
-                .into_iter()
-                .take(5)
-                .map(Row::value)
-                .collect();
-            return Ok(
-                json!({"linked":links.cards.len(),"matches":matches,"unavailable":unavailable,"partial":limited || unavailable>0}),
-            );
-        }
+        ["search", query @ ..] if !query.is_empty() => return search(&links, &query.join(" ")),
         _ => return Err(USAGE.into()),
     }
     links.write(file.as_deref().ok_or("No local Brain links")?)?;

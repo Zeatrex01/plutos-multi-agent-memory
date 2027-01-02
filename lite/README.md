@@ -17,7 +17,7 @@ plutos install --auto
 
 ### Scope a delegated task
 
-In this development build, use `plutos session-start --root ROOT` at the verified project root. Pass the returned local projectId to the next agent. Its first lookup should use `plutos --project-id ID session-start --root ROOT`. Keep the same prefix for recall and code context. Stop if the ID does not match. MCP clients can provide the ID in tool arguments. See the [Context guide](../plugins/plutos-context/README.md) and [test boundaries](../docs/scoped-context-checks.md). Older installations without ID support require independent root verification.
+Use `plutos session-start --root ROOT` at the verified project root. Pass the returned local projectId to the next agent. Its first lookup should use `plutos --project-id ID session-start --root ROOT`. Keep the same prefix for recall and code context. Stop if the ID does not match. MCP clients can provide the ID in tool arguments. See the [Context guide](../plugins/plutos-context/README.md) and [test boundaries](../docs/scoped-context-checks.md). Older installations without ID support require independent root verification.
 
 From 1.3.1, the same guard covers `plutos --project-id ID brain status --root ROOT` and `plutos --project-id ID brain search --root ROOT TOPIC`. Only linked cards are searched. An explicit task index line such as `Task: layout, banner — guide.md:9 Keep the badge visible.` may provide a fallback hint when two distinct tags match and no stronger answer qualified. Treat it as a lead and verify the original source.
 
@@ -40,6 +40,12 @@ Restart the local client and review `/hooks` and `/mcp`. Approve only commands a
 **Existing bare hooks.** If user settings already run `plutos hook`, check the path and effective cache. To reuse that registration after its executable has been updated to this preview, run `plutos init`, `plutos existing-hooks on` and optionally `plutos activity on` at the project root. This changes only local project behavior. A registration with two events still has two events. Bare invocations appear under `other`. `plutos existing-hooks off` restores legacy behavior while leaving registered commands, pins and independent opt-ins intact.
 
 **Instructions or a project skill.** For an agent that reads repository files, preview `plutos guide --agent codex`, `--agent claude` or `--agent gemini`. This proposes a small block in `AGENTS.md`, `CLAUDE.md` or `GEMINI.md`. Use `--skill` instead for a portable `skills/plutos-recall/SKILL.md` in `.agents`, `.claude` or `.gemini`. Add `--apply` to the selected command to write it. The host chooses what it loads or invokes. A shadowing instruction file or client document limit can prevent discovery. Check `doctor` for details. Gemini integration here uses project files. The client still needs access to a trusted CLI or MCP server.
+
+Updating the CLI leaves existing project skills in place. For an unchanged 1.3.1
+skill, preview removal with `plutos guide --agent codex --skill --remove`.
+Review the target before appending `--apply`. Preview and apply creation again
+with `--skill` to install the new guidance. Keep custom copies for manual review.
+
 
 ### What triggers memory
 
@@ -91,6 +97,26 @@ Link individual trusted local UTF-8 Markdown files. `brain clear` removes all li
 
 Up to eight cards, 64 KiB per file and up to 128 eligible lines per card keep the search small. Filtering skips many private, archived and code sections. It cannot certify that a file is safe. A matching project decision or fact takes precedence. Automatic retrieval can add at most two short sourced excerpts. Treat them as references to verify. A card never approves a decision.
 
+A task brief can include one `brainReference` with a filename, line and query terms.
+A task may have a relevant local decision and a separate source to check. A reference can
+also point to a longer rule or to a short passage with independent support in its body.
+The router compares the heading and body separately and skips ties. A reference supplies
+no answer text. Verify the file, line and contents before relying on it.
+
+Run `plutos --project-id ID brain search --root ROOT "topic"` at the same verified root.
+If the MCP server advertises `linked` on `plutos_recall`, pass `linked: true` and the
+topic as `text` with the same `projectId`. Older servers may ignore this option.
+Search reads the current linked files. If the file or line has changed, check it again.
+A project decision keeps priority over any linked text.
+
+For a connected prompt hook, an operational request such as “Sort the parcels
+in delivery order” can trigger a linked lookup even without a code command.
+This path does not build a code graph. Without a matching linked source it
+stays silent. A manual search gives a unique literal heading or opening phrase
+of three or more words priority, then ranks the remaining results normally.
+
+Short automatic excerpts remain limited to 240 characters. Manual verification may return a complete plain-text line of up to 960 characters including its heading. It uses the same total budget of 1,200 characters across at most five matches and reports partial coverage when the next result cannot fit. Filtering applies to the entire line. A line in a wrapped paragraph can be incomplete. Check the full passage in approved project documentation and test the documented behavior.
+
 ### Disconnect or recover
 
 1. Use the same executable, project root and cache. Check `plutos doctor --agent codex` and preview `plutos uninstall --agent codex`. Substitute `claude` as needed. Review `managed`, `issues`, `backup`, `hookSources` and `mcpSources`. Keep a private copy of manual edits.
@@ -140,11 +166,61 @@ plutos session-end "Reviewed the decoder. Next: check mobile input."
 plutos check                                  # rebuild the index, list damaged or outdated records
 ```
 
-These commands use the nearest folder upwards that holds a memory, else the nearest Git repository, so they
-work from any subfolder. `--root ROOT` before the text names another project. A text is at most 4,096 bytes.
+### Query language
 
-A record that cannot be read, such as a file with a merge conflict, is skipped; `recall` ends with a
-`warning` and `check` names it under `unreadable`.
+Prefer concise English terms for technical queries. Use Turkish when the source or project records are in Turkish. Keep names, code identifiers, versions and numbers unchanged. Answer in the user's language. For example, try `plutos recall "export copies"` against an English project. In a Turkish project start with the actual phrase from the decision. Regular English plurals such as `copy` and `copies` can match in memory searches. An English question ending in `?` uses stricter evidence checks than a keyword search. For example, `Where are signed receipts stored?` can match `The shared drive stores signed receipts.` Before reusing a keyword hit, verify the subject, action and qualifiers in the full record. Exact code symbols, numbers and user records stay unchanged. The English vocabulary is built in. See [Turkish hints](#turkish-automatic-hints) for optional Turkish vocabulary.
+
+For a question like `Why did we disable guest profiles?`, a record that only says
+`We disabled guest profiles` lacks a reason. The English check looks for evidence
+such as `to prevent accidental sign-ins` in the visible excerpt. It can miss
+implicit explanations. Check the original record before citing a motive.
+
+If ordinary retrieval is inconclusive, the existing second pass compares up to
+64 active candidates. A fallback for English explanations, named values and
+locations requires a lead of at least two matched terms over the runner-up.
+It skips truncated searches and keeps the usual project and identifier checks.
+
+### When recall is empty
+
+Use the actual checkout or project folder, not a render, source or output subfolder.
+Without an explicit root, recall stops at the nearest recognized project boundary.
+An explicit `--root` selects exactly that directory. Nested projects stay separate.
+Verify the intended folder independently before trusting a new ID. If a trusted ID
+already exists, keep it even on the first call. Replace ROOT and ID below.
+
+```sh
+plutos --project-id ID session-start --root ROOT
+plutos --project-id ID recall --root ROOT "calendar header"
+plutos --project-id ID recall --root ROOT --keywords "calendar violet"
+```
+
+Stop on project mismatch. Reconnect the intended checkout and never drop the ID to retry.
+A new ID from an arbitrary folder cannot establish that it is the intended one.
+With no prior ID, use `plutos session-start --root ROOT` at the verified root first.
+
+CLI `recall` and `session-start` keep the `matches` array. MCP `plutos_recall` and
+`session_start` keep the JSON array encoded in `result.content[0].text`.
+Read optional `diagnostic.code` and `diagnostic.next` on the CLI or under MCP
+`result._meta.diagnostic`. Older builds may omit both. Check errors first.
+History retains its original format. The diagnostic field is omitted from hooks.
+
+| Code | Interpretation and next step |
+| --- | --- |
+| `no_store` | No recognized local store here. Verify the root before initializing anything. |
+| `empty` | No indexed local records. Check the approved project brief or an authorized linked card. |
+| `no_match` | Records exist. Try a short topic once with `--keywords`. Bare recall asks for sessions only. |
+| `unreadable` | Only warnings came back. Inspect `plutos check --root ROOT` in the verified project. |
+
+A directory access failure or unsafe store is an error (CLI exit 2 or MCP `isError`).
+Stop if access is denied. A readable match can coexist with a warning. Keep the match
+and report incomplete coverage. A linked card can answer a query even with zero saved
+decisions. Verify its file and line against the authorized original.
+
+Recall does not import unsaved conversations. If evidence is missing, check the
+original approved note or ask for the missing decision. Only save an authorized
+decision. When useful, include a short source reference in the existing text, for
+example `Use violet for the calendar header (design note §2, 2027-01-01).`
+Keep the returned ID for `plutos show RECORD_ID`. The limit is 4,096 bytes per text.
 
 ### Staying small
 
@@ -265,6 +341,11 @@ If a single word misses, a unique adjacent-letter swap can appear as a folded
 `suggestion`. It leaves `matches` empty. Verify the suggestion before searching again.
 
 ## Code
+
+Use `context` for project decisions and handoffs. To locate an unfamiliar implementation,
+pass the behavior in the original request to `lookup` once. It reads source text on demand.
+Check the leading file and the `at` locations before editing. Keep explicit file, symbol
+and test requests scoped to their targets.
 
 ```sh
 plutos context ./src "Find the store imports"   # files and memory that fit a task

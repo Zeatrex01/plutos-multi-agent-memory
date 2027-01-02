@@ -1,6 +1,6 @@
 {
   "name": "plutos-context",
-  "version": "1.2.2",
+  "version": "1.2.3",
   "description": "Recall decisions for the active project across sessions and handoffs. Choose this or plutos-setup to avoid duplicate recall skills.",
   "author": {"name": "Plutos"},
   "license": "Apache-2.0"

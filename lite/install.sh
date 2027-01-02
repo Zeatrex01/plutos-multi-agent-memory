@@ -3,7 +3,7 @@
 # so PATH, MCP settings and hooks keep working after an update. No administrator rights; no change to your
 # shell or agent settings. PLUTOS_VERSION=1.0.1 installs that release instead of this one.
 set -eu
-version=1.3.1
+version=1.3.2
 # This release ships Windows and Linux binaries. Keep macOS on its last published build.
 if [ "$(uname -s)" = Darwin ] && [ -z "${PLUTOS_DOWNLOAD:-}" ]; then version=1.3.0; fi
 version=${PLUTOS_VERSION:-$version}

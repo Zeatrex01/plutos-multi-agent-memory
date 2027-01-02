@@ -9,9 +9,37 @@ fn lexicon() -> &'static Phrases {
     DATA.get_or_init(|| Phrases::relations(&words().relations))
 }
 
+mod answers;
+mod english;
+mod reverse;
 mod turkish;
+pub(super) use english::named_actor;
 mod values;
 use values::{dimension, evidence, includes, numeric, shape, temporal, weekday};
+
+/// A unit can witness a property such as weight, but not a subject or qualifier.
+pub(super) fn property_in_text(head: &str, text: &str) -> bool {
+    lexicon()
+        .tokens(head, true)
+        .next()
+        .is_some_and(|kind| dimension(kind) && includes(kind, &evidence(text), text))
+}
+
+/// The preference vocabulary can retain a spelling that the question parser
+/// already normalized. Use its exact relation before vetoing a missing field.
+pub(super) fn same_field(head: &str, question: &str, text: &str) -> bool {
+    // The preference parser groups "version" and "release". A version
+    // number alone is not a release policy.
+    if head == "release" && tokens(question).any(|w| w == "version") {
+        return answers::product_version(&english::question_terms(question), &evidence(text));
+    }
+    lexicon().tokens(head, true).next().is_some_and(|key| {
+        !neutral(key)
+            && !light(key)
+            && lexicon().contains(key)
+            && lexicon().tokens(text, true).any(|word| word == key)
+    })
+}
 
 fn subject_guard(input: &str, text: &str) -> bool {
     // Turkish nouns which are also English auxiliaries can be lost as stopwords.
@@ -43,6 +71,20 @@ fn counted(w: &[&str], doc: &[&str]) -> bool {
     };
     !doc.windows(2).any(|p| p[0] == "each" && same(p[1], head))
 }
+pub(crate) fn span_witness(text: &str, duration_only: bool) -> bool {
+    let terms = evidence(text);
+    if duration_only {
+        terms.into_iter().any(temporal)
+    } else {
+        includes("span", &terms, text)
+    }
+}
+
+/// Exclude both grammar and generic properties from source navigation.
+pub(crate) fn topic_word(w: &str) -> bool {
+    !neutral(w) && !light(w)
+}
+
 fn neutral(w: &str) -> bool {
     if light(w) {
         return false;
@@ -101,7 +143,11 @@ fn light(w: &str) -> bool {
 
 // Keep whole words and common grammatical endings. A shared prefix by
 // itself must not turn a distinct model, number or identifier into a match.
-pub(super) fn same(a: &str, b: &str) -> bool {
+pub(crate) fn same(a: &str, b: &str) -> bool {
+    same_form(a, b, true)
+}
+
+fn same_form(a: &str, b: &str, expand_english: bool) -> bool {
     if a == b {
         return true;
     }
@@ -119,6 +165,11 @@ pub(super) fn same(a: &str, b: &str) -> bool {
             (x, y),
             ("y", "ies") | ("ies", "y") | ("e", "ing") | ("ing", "e")
         )
+        || expand_english
+            && english::forms(&a[..n], x, y)
+            && a[..n].bytes().all(|c| c.is_ascii_lowercase())
+            && !words().specific.contains(a)
+            && !words().specific.contains(b)
     {
         return true;
     }
@@ -213,11 +264,25 @@ pub(super) fn same(a: &str, b: &str) -> bool {
 
 // The answer may state when a lifecycle ends instead of how long
 // something is kept. These are implications, not interchangeable words.
-fn supports(s: &str, kind: Option<&str>, doc: &[&str]) -> bool {
+fn supports(s: &str, kind: Option<&str>, doc: &[&str], text: &str) -> bool {
     match (s, kind) {
         ("keep", Some("duration" | "span")) => doc
             .iter()
             .any(|w| matches!(*w, "end" | "remove" | "duration" | "storage")),
+        ("kept", Some("duration" | "span")) => {
+            doc.windows(4).any(|p| {
+                matches!(
+                    p,
+                    ["end" | "remove", "after", _, _] | ["storage" | "keep", "for", _, _]
+                ) && numeric(p[2])
+                    && temporal(p[3])
+            }) && !doc.iter().any(|w| matches!(*w, "not" | "no" | "never"))
+        }
+        ("keep", Some("place")) => {
+            tokens(text).any(|w| matches!(w, "store" | "stored" | "stores" | "kept"))
+        }
+        ("validity", Some("span" | "duration")) => doc.contains(&"end"),
+        ("end", Some("schedule")) => doc.contains(&"keep") && includes("duration", doc, text),
         ("delay", Some("duration" | "span")) => {
             doc.contains(&"duration") || doc.contains(&"between")
         }
@@ -232,9 +297,66 @@ fn supports(s: &str, kind: Option<&str>, doc: &[&str]) -> bool {
     }
 }
 
+// An active storage sentence names the container before "stores" and
+// the requested object after it. A person saving data gives no location.
+pub(super) fn active_storage(input: &str, text: &str) -> bool {
+    let containers = [
+        "disk",
+        "drive",
+        "server",
+        "bucket",
+        "vault",
+        "folder",
+        "database",
+        "archive",
+        "repository",
+    ];
+    let mut words = tokens(text);
+    let mut previous = "";
+    while let Some(word) = words.next() {
+        if word == "stores" && containers.contains(&previous) {
+            let mut object = words
+                .by_ref()
+                .skip_while(|s| matches!(*s, "the" | "a" | "an"));
+            let mut subject = tokens(input)
+                .filter(|s| !neutral(s) && !matches!(*s, "store" | "stored" | "kept" | "keep"))
+                .peekable();
+            if subject.peek().is_some()
+                && subject.all(|s| object.next().is_some_and(|t| same(s, t)))
+                && object.next().is_none_or(|s| {
+                    matches!(s, "and" | "for" | "in" | "until" | "before" | "after")
+                })
+            {
+                return true;
+            }
+        }
+        previous = word;
+    }
+    false
+}
+
 // Guard missing noun phrases as a unit. A shared action and project
 // name are not enough if the entire object of that action is absent.
 fn unsupported(q: &[&str], d: &[&str]) -> bool {
+    // A record can specify how long an earlier stage lasts while saying
+    // nothing about a later action. Keep boundaries tied to their events.
+    if q.contains(&"span")
+        && q.windows(2).any(|p| p[0] == "before" && p[1] == "remove")
+        && !d.iter().any(|w| matches!(*w, "remove" | "end"))
+    {
+        return true;
+    }
+    if q.windows(2).any(|p| {
+        matches!(p, ["without", _] | ["except", _])
+            && !neutral(p[1])
+            && !p[1].ends_with("ing")
+            && d.windows(2).any(|v| {
+                v[0] == p[0] && !neutral(v[1]) && !v[1].ends_with("ing") && !same(p[1], v[1])
+            })
+            && !d.windows(2).any(|v| v[0] == p[0] && same(p[1], v[1]))
+    }) {
+        return true;
+    }
     if q.contains(&"delay")
         && !d.contains(&"delay")
         && d.iter().any(|w| matches!(*w, "validity" | "end"))
@@ -286,6 +408,15 @@ fn conflict(q: &[&str], d: &[&str]) -> bool {
             .iter()
             .any(|s| matches!(*s, "weekend" | "saturday" | "sunday" | "cumartesi"))
     };
+    let cadence = |s: &str| {
+        matches!(
+            s,
+            "hourly" | "daily" | "weekly" | "monthly" | "quarterly" | "yearly"
+        )
+    };
+    if q.iter().any(|s| cadence(s) && !d.contains(s)) && d.iter().any(|s| cadence(s)) {
+        return true;
+    }
     let repeated_schedule = q
         .iter()
         .any(|w| matches!(*w, "weekly" | "monthly" | "daily") && d.contains(w))
@@ -317,6 +448,7 @@ fn conflict(q: &[&str], d: &[&str]) -> bool {
             ("north", "south"),
             ("east", "west"),
             ("open", "close"),
+            ("success", "failure"),
         ]
         .iter()
         .any(|(a, b)| {
@@ -326,6 +458,7 @@ fn conflict(q: &[&str], d: &[&str]) -> bool {
 }
 #[derive(Default)]
 pub(crate) struct Matches {
+    inverse: reverse::Contrast,
     direct: Choice,
     paraphrase: Choice,
 }
@@ -333,8 +466,10 @@ impl Matches {
     pub(crate) fn choice(&self) -> Option<&str> {
         if self.direct.high.0 > 0 {
             self.direct.choice()
-        } else {
+        } else if self.paraphrase.high.0 > 0 {
             self.paraphrase.choice()
+        } else {
+            self.inverse.choice()
         }
     }
 }
@@ -464,7 +599,7 @@ pub(crate) struct Question<'a> {
 
 impl<'a> Question<'a> {
     pub(crate) fn new(input: &'a str) -> Self {
-        let terms: Vec<_> = lexicon().tokens(input, true).collect();
+        let terms = english::question_terms(input);
         let tr = turkish::Intent::new(input);
         // Keep the complete prompt for subject and identifier checks. Only
         // the active question determines what sort of answer we need.
@@ -573,6 +708,13 @@ impl<'a> Question<'a> {
             }
         }
         if speech(word)
+            && (self.tr.is_some()
+                || !self.terms.iter().any(|w| {
+                    matches!(
+                        *w,
+                        "what" | "which" | "when" | "person" | "place" | "how" | "span"
+                    )
+                }))
             && self.kind.is_none_or(|k| {
                 matches!(
                     k,
@@ -586,6 +728,52 @@ impl<'a> Question<'a> {
         }
     }
 
+    // An explicit "object role is Name" can supply an implicit relation.
+    // Require the adjacent nouns in that order and a named value, so a
+    // status report or an unrelated predicate cannot stand in for it.
+    fn assignment(&self, i: usize, text: &str) -> bool {
+        let q = &self.terms;
+        if self.kind.is_some() || !matches!(q.first(), Some(&("which" | "what"))) {
+            return false;
+        }
+        let role = match (&q[..i], q[i]) {
+            ([.., role @ ("server" | "machine" | "cluster" | "node")], "hosts") => role,
+            ([.., role, "is" | "are"], "below") if tokens(self.input).any(|s| s == "under") => role,
+            _ => return false,
+        };
+        let object = &q[i + 1..];
+        let object = object.strip_prefix(&["the"]).unwrap_or(object);
+        let named = |word: &str| {
+            word.starts_with(char::is_uppercase)
+                && !matches!(
+                    fold(word).as_str(),
+                    "unknown"
+                        | "unavailable"
+                        | "unassigned"
+                        | "none"
+                        | "offline"
+                        | "online"
+                        | "down"
+                        | "up"
+                        | "tbd"
+                )
+        };
+        let words = tokens(text).collect::<Vec<_>>();
+        let (nouns, label) = match words.as_slice() {
+            [prefix @ .., label, "is" | "are", name] if named(name) => (prefix, label),
+            [prefix @ .., label, "are", a, "and", b] if named(a) && named(b) => (prefix, label),
+            _ => return false,
+        };
+        !object.is_empty()
+            && nouns.len() >= object.len()
+            && same(role, &fold(label))
+            && object
+                .iter()
+                .rev()
+                .zip(nouns.iter().rev())
+                .all(|(q, s)| same(q, &fold(s)))
+    }
+
     pub(crate) fn consider(&self, text: &str, raw: &str, narrow: bool, pool: &mut Matches) {
         let folded = fold(text);
         let doc = evidence(&folded);
@@ -593,6 +781,7 @@ impl<'a> Question<'a> {
         let mut missing = 0;
         let mut exact = 0;
         let mut strict = false;
+        let mut absent = 0u64;
         let mut modifier = false;
         for (i, &s) in self.terms.iter().enumerate() {
             if neutral(s)
@@ -606,10 +795,17 @@ impl<'a> Question<'a> {
             if let Some(d) = doc.iter().find(|d| same(s, d)) {
                 matched |= 1 << i;
                 exact += usize::from(*d == s);
-            } else if weekday(s) && doc.contains(&"weekday") || supports(s, self.kind, &doc) {
+            } else if weekday(s) && doc.contains(&"weekday")
+                || supports(s, self.kind, &doc, &folded)
+                || matches!(s, "version" | "run")
+                    && self.terms.contains(&"version")
+                    && answers::product_version(&self.terms, &doc)
+                || self.assignment(i, text)
+            {
                 matched |= 1 << i;
             } else {
                 missing += 1;
+                absent |= 1 << i;
                 match self.gap(i, &doc) {
                     Gap::Required => strict = true,
                     Gap::Modifier => modifier = true,
@@ -620,6 +816,15 @@ impl<'a> Question<'a> {
         // A rejected record can still disprove a different candidate by
         // matching one of its omitted qualifiers, so collect the mask first.
         pool.direct.observe(matched);
+        if self.tr.is_none() {
+            pool.paraphrase.observe(matched);
+            if !narrow
+                && pool.inverse.observe(matched.count_ones())
+                && self.reverse(text, &folded, &doc, matched, absent)
+            {
+                pool.inverse.accept(raw);
+            }
+        }
         if let Some(tr) = &self.tr {
             let signals = tr.parse(&folded);
             if tr.contradicts(&signals, &folded) {
@@ -643,7 +848,23 @@ impl<'a> Question<'a> {
             }
         }
         let hits = matched.count_ones() as usize;
-        if strict || hits == 0 || hits == 1 && self.kind.is_none() {
+        if strict
+            && !narrow
+            && hits >= 2
+            && missing <= 2
+            && self.tr.is_none()
+            && answers::supported(&self.terms, self.kind, &doc, text, matched, absent)
+        {
+            strict = false;
+            modifier = false;
+        }
+        let distinctive = strict
+            && !narrow
+            && self.tr.is_none()
+            && hits >= 2
+            && missing <= hits
+            && answers::distinctive(&self.terms, self.kind, &doc, matched, absent);
+        if strict && !distinctive || hits == 0 || hits == 1 && self.kind.is_none() {
             return;
         }
         let plain = matches!(self.kind, None | Some("place" | "person"));
@@ -653,6 +874,7 @@ impl<'a> Question<'a> {
                 || missing > hits
                 || self.kind.is_none() && hits < 3
                 || modifier
+                    && !distinctive
                     && (missing > 1 || hits < 3 || exact < 2 || !doc.iter().any(|w| numeric(w))))
         {
             return;
@@ -664,7 +886,13 @@ impl<'a> Question<'a> {
             if kind == "person" {
                 !actor(&self.terms, &doc, &folded, false)
             } else {
-                !includes(kind, &doc, &folded)
+                !(includes(kind, &doc, &folded)
+                    || kind == "place"
+                        && self
+                            .terms
+                            .iter()
+                            .any(|s| matches!(*s, "storage" | "kept" | "keep"))
+                        && active_storage(self.input, &folded))
             }
         }) || self.kind == Some("count") && !counted(&self.terms, &doc)
         {
@@ -685,14 +913,21 @@ impl<'a> Question<'a> {
                 return;
             }
         }
-        pool.direct
-            .consider(matched, (hits, exact), raw, missing > 0 && plain)
+        if distinctive {
+            pool.paraphrase.consider(matched, (hits, exact), raw, true);
+        } else {
+            pool.direct
+                .consider(matched, (hits, exact), raw, missing > 0 && plain);
+        }
     }
 }
 
 /// An occupation or name need not be in the vocabulary. A passive verb,
 /// an instrument or a number alone never supplies an actor.
 fn actor(q: &[&str], doc: &[&str], text: &str, literal: bool) -> bool {
+    if english::misread_role(q, doc, text) {
+        return false;
+    }
     let mut explicit = false;
     // In a direct "who does X" question the predicates must agree.
     // A repeated subject alone cannot justify substituting a new action.
@@ -757,6 +992,13 @@ pub(crate) fn compatible(prompt: &Question<'_>, text: &str, missing: usize) -> b
     let d = evidence(text);
     // Veto concrete contradictions. A missing term in the relation
     // vocabulary alone cannot disprove a strong primary match.
+    if missing > 0
+        && prompt.tr.is_none()
+        && tokens(input).any(|s| matches!(s, "who" | "when" | "how" | "where" | "what" | "which"))
+        && english::unsupported_detail(q, &d, false)
+    {
+        return false;
+    }
     if conflict(q, &d)
         || prompt
             .tr
@@ -833,6 +1075,8 @@ pub(crate) fn compatible(prompt: &Question<'_>, text: &str, missing: usize) -> b
 /// product edition. Grammatical words and unit abbreviations still fold.
 pub(crate) fn names_match(query: &str, excerpt: &str) -> bool {
     let mut text = String::new();
+    let english =
+        tokens(query).any(|s| matches!(s, "what" | "which" | "where" | "when" | "how" | "who"));
     let mut parts = tokens(query).peekable();
     let mut previous = parts.next().is_some_and(|first| {
         first.len() >= 3 && first.starts_with(char::is_uppercase) && !neutral(&fold(first))
@@ -860,15 +1104,31 @@ pub(crate) fn names_match(query: &str, excerpt: &str) -> bool {
             text = fold(excerpt);
         }
         // A multi-word name, trailing variant or acronym must occur in the note.
-        if (grouped
+        if (english
+            || grouped
             || parts
                 .peek()
                 .is_none_or(|s| s.starts_with(char::is_uppercase))
             || raw.chars().all(char::is_uppercase))
-            && !tokens(&text).any(|s| same(&key, s))
+            && !tokens(&text).any(|s| same_form(&key, s, false))
         {
             return false;
         }
     }
     true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn property_evidence_respects_the_requested_measure() {
+        assert!(property_in_text("weight", "the parcel is 3kg"));
+        assert!(property_in_text("height", "the shelf is 40 cm tall"));
+        assert!(!property_in_text("height", "the shelf is 40 cm wide"));
+        assert!(!property_in_text("weight", "the parcel costs $3"));
+        assert!(!property_in_text("price", "the parcel is 3kg"));
+        assert!(!property_in_text("left", "the right shelf is 40 cm tall"));
+    }
 }

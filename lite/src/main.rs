@@ -254,19 +254,20 @@ fn run() -> Result<()> {
                 } else {
                     rest.join(" ")
                 };
-                let mut found = if verb == "session-start" {
-                    lifecycle::session(&root, 8)?
-                } else if keywords {
-                    memory::recall(&root, &query, false, 8)?
-                } else if verb == "recall" {
-                    context::recall(&root, &query, 8)?
+                let (found, diagnostic) = if verb == "history" {
+                    (memory::recall(&root, &query, true, 8)?, None)
                 } else {
-                    memory::recall(&root, &query, true, 8)?
+                    lifecycle::lookup(
+                        &root,
+                        (verb == "recall").then_some(query.as_str()),
+                        keywords,
+                        8,
+                    )?
                 };
-                if verb == "recall" {
-                    lifecycle::supplement(&root, &query, &mut found);
-                }
                 let mut data = serde_json::json!({"matches":found});
+                if let Some(note) = diagnostic {
+                    data["diagnostic"] = note;
+                }
                 if verb == "session-start" {
                     data["projectId"] = activity::project_id(&root).into();
                 }

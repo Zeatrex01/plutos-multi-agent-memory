@@ -19,7 +19,7 @@ impl Area {
             .unwrap()
             .join(format!("plutos-card-{label}-{}", std::process::id()));
         let root = base.join("project");
-        let card = base.join("İkinci Beyin").join("sketchpad.md");
+        let card = base.join("Örnek Belgeler").join("sketchpad.md");
         fs::create_dir_all(card.parent().unwrap()).unwrap();
         fs::create_dir_all(root.join(".git")).unwrap();
         fs::write(&card, BRIEF).unwrap();
@@ -42,7 +42,7 @@ impl Area {
             "{}",
             String::from_utf8_lossy(&out.stderr)
         );
-        assert!(!String::from_utf8_lossy(&out.stdout).contains("İkinci Beyin"));
+        assert!(!String::from_utf8_lossy(&out.stdout).contains("Örnek Belgeler"));
         serde_json::from_slice(&out.stdout).unwrap()
     }
     fn link(&self) -> Value {
@@ -65,9 +65,15 @@ impl Area {
         assert!(!out.status.success(), "{p:?}");
     }
     fn hook(&self, dir: &Path, query: &str) -> String {
-        let mut child = self
-            .command()
-            .arg("hook")
+        self.prompt(dir, query, false)
+    }
+    fn prompt(&self, dir: &Path, query: &str, bound: bool) -> String {
+        let mut command = self.command();
+        command.arg("hook");
+        if bound {
+            command.arg("--root").arg(dir);
+        }
+        let mut child = command
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .spawn()
@@ -91,6 +97,22 @@ impl Drop for Area {
 }
 const BRIEF: &str = "---\nstatus: current\ntitle: hidden\n---\n# Palette\nDecision: Sketchpad brand color stays orange.\n## Stüdyo\nKarar: Sketchpad ana rengi turuncu olarak kalacak.\n";
 const QUESTION: &str = "What is the Sketchpad brand color?";
+#[test]
+fn oversized_card_reports_the_limit_and_remains_unlinked() {
+    let a = Area::new("oversize");
+    fs::write(&a.card, vec![b'a'; 65537]).unwrap();
+    let output = a
+        .command()
+        .args(["brain", "link"])
+        .arg(&a.card)
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("64 KiB"));
+    assert_eq!(a.brain(&["status"])["linked"], 0);
+    assert_eq!(fs::metadata(&a.card).unwrap().len(), 65537);
+}
+
 #[test]
 fn manual_links_are_scoped_revocable_and_never_store_card_content() {
     let a = Area::new("scope");
@@ -133,7 +155,7 @@ fn automatic_matches_are_strict_english_and_turkish_and_never_cross_repositories
     a.link();
     let en = a.hook(&a.root, QUESTION);
     assert!(
-        en.contains("orange") && en.contains("sketchpad.md") && !en.contains("İkinci Beyin"),
+        en.contains("orange") && en.contains("sketchpad.md") && !en.contains("Örnek Belgeler"),
         "{en}"
     );
     let tr = a.hook(&a.root, "Sketchpad ana rengi neydi?");
@@ -409,4 +431,549 @@ fn guarded_brain_lookup_and_compound_task_index() {
             "{out:?}"
         );
     }
+}
+
+#[test]
+fn task_reference_is_separate_from_decisions_and_requires_two_subject_terms() {
+    let a = Area::new("route");
+    fs::write(&a.card, "## Northwind invoice export\nRound only the final total.\n## Kargo teslimatı\nTeslimden sonra fiş kesilir.\n## Draft\nDragon migrations need a permit.\n").unwrap();
+    a.link();
+    assert!(
+        a.command()
+            .args([
+                "remember",
+                "Northwind invoice export uses the internal ledger."
+            ])
+            .output()
+            .unwrap()
+            .status
+            .success()
+    );
+    let task = "Fix the Northwind invoice export.";
+    let s = a.hook(&a.root, task);
+    assert!(
+        s.contains("brainReference") && s.contains("internal ledger") && !s.contains("final total"),
+        "{s}"
+    );
+    assert!(
+        a.prompt(&a.root, "Correct the Northwind invoice export.", true)
+            .contains("brainReference")
+    );
+    assert!(
+        !a.prompt(&a.root, "Correct me if this is wrong.", true)
+            .contains("brainReference")
+    );
+    let request = "Kargo teslimatını düzelt ve test ekle.";
+    let absent = a
+        .command()
+        .args(["context", ".", request])
+        .output()
+        .unwrap();
+    assert!(
+        absent.status.success()
+            && !String::from_utf8_lossy(&absent.stdout).contains("brainReference")
+    );
+    assert!(
+        a.command()
+            .args([
+                "remember",
+                "--new",
+                "Kargo teslimatı depo ekibinde kalacak."
+            ])
+            .output()
+            .unwrap()
+            .status
+            .success()
+    );
+    let tr = a.hook(&a.root, request);
+    assert!(
+        tr.contains("brainReference") && tr.contains("kargo teslimatini") && !tr.contains("fiş"),
+        "{tr}"
+    );
+    for q in [
+        "Fix the Alpine invoice export in the backend",
+        "Fix the invoice invoice invoice",
+        "What is the Northwind invoice export discount?",
+        "Kargo teslimatı kaç saniye?",
+        "Fix the dragon migrations",
+    ] {
+        let out = a.command().args(["context", ".", q]).output().unwrap();
+        assert!(out.status.success());
+        let data: Value = serde_json::from_slice(&out.stdout).unwrap();
+        assert!(data.get("brainReference").is_none(), "{q} {data}");
+    }
+    let other = a.base.join("another");
+    fs::create_dir_all(other.join(".git")).unwrap();
+    assert!(!a.hook(&other, task).contains("sketchpad.md"));
+    a.brain(&["clear"]);
+    assert!(
+        !a.hook(&a.root, "Fix the Northwind invoice export now.")
+            .contains("brainReference")
+    );
+}
+
+#[test]
+fn scoped_mcp_can_verify_the_same_line_and_observes_revocation() {
+    use std::io::{BufRead, BufReader};
+
+    let a = Area::new("verify");
+    fs::write(
+        &a.card,
+        "## Northwind invoice export\nRound only the final total.\n",
+    )
+    .unwrap();
+    a.link();
+    // Keep one connection open across external edits and revocation.
+    let mut child = a
+        .command()
+        .arg("mcp")
+        .arg(&a.root)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut replies = BufReader::new(child.stdout.take().unwrap()).lines();
+    let mut seq = 0;
+    let mut request = |method: &str, params: Value| {
+        seq += 1;
+        let q = json!({"id":seq,"jsonrpc":"2.0","method":method,"params":params});
+        writeln!(child.stdin.as_mut().unwrap(), "{q}").unwrap();
+        let line = replies.next().unwrap().unwrap();
+        let response: Value = serde_json::from_str(&line).unwrap();
+        assert_eq!(response["id"], seq);
+        response["result"].clone()
+    };
+    let list = request("tools/list", json!({}));
+    let recall = list["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|tool| tool["name"] == "plutos_recall")
+        .unwrap();
+    assert_eq!(
+        recall["inputSchema"]["properties"]["linked"]["type"],
+        "boolean"
+    );
+    let mut call =
+        |name: &str, args: Value| request("tools/call", json!({"name":name,"arguments":args}));
+    let unpack = |response: Value| {
+        assert_eq!(response["isError"], false, "{response}");
+        serde_json::from_str::<Value>(response["content"][0]["text"].as_str().unwrap()).unwrap()
+    };
+    let id = call("session_start", json!({}))["_meta"]["projectId"].clone();
+    assert!(id.is_string());
+    let task = "Fix the Northwind invoice export.";
+    assert!(
+        a.command()
+            .args([
+                "remember",
+                "Northwind invoice export uses the internal ledger."
+            ])
+            .output()
+            .unwrap()
+            .status
+            .success()
+    );
+    let brief = unpack(call(
+        "plutos_context_for_task",
+        json!({"task":task,"projectId":id}),
+    ));
+    assert_eq!(brief["memoryHints"][0]["kind"], "decision");
+    let pointer = &brief["brainReference"];
+    assert_eq!(pointer["line"], 2, "{brief}");
+    assert_eq!(pointer["file"], "sketchpad.md");
+    assert!(pointer.get("text").is_none());
+    let topic = pointer["topic"].as_str().unwrap();
+    let args = json!({"text":topic,"linked":true,"projectId":id});
+    let first = unpack(call("plutos_recall", args.clone()));
+    assert_eq!(first, a.brain(&["search", topic])["matches"]);
+    assert_eq!(first[0]["line"], pointer["line"]);
+    let ordinary = unpack(call("plutos_recall", json!({"text":topic,"projectId":id})));
+    assert_eq!(ordinary[0]["kind"], "decision");
+    let mut disabled = args.clone();
+    disabled["linked"] = json!(false);
+    assert_eq!(unpack(call("plutos_recall", disabled)), ordinary);
+    for (key, value) in [
+        ("projectId", json!("foreign")),
+        ("projectId", json!(null)),
+        ("history", json!(true)),
+        ("keywords", json!(true)),
+        ("linked", json!(null)),
+        ("linked", json!("true")),
+        ("linked", json!(1)),
+        ("linked", json!([])),
+        ("linked", json!({})),
+    ] {
+        let mut bad = args.clone();
+        bad[key] = value;
+        let error = call("plutos_recall", bad);
+        assert_eq!(error["isError"], true, "{key} {error}");
+        assert!(!error.to_string().contains("final total"));
+        assert!(!error.to_string().contains("internal ledger"));
+    }
+    fs::write(
+        &a.card,
+        "## Northwind invoice export\nRound each line separately.\n",
+    )
+    .unwrap();
+    let updated = unpack(call("plutos_recall", args.clone()));
+    assert_eq!(updated, a.brain(&["search", topic])["matches"]);
+    assert!(updated.to_string().contains("separately"));
+    a.brain(&["clear"]);
+    assert_eq!(unpack(call("plutos_recall", args)), json!([]));
+    assert!(child.wait().unwrap().success());
+}
+
+#[test]
+fn long_rules_are_complete_on_verification_and_never_automatic_answers() {
+    let a = Area::new("paragraphs");
+    let body = "Ürünler sırayla işlenir. ".repeat(18);
+    let task = "Bavul teslimatını yolcu listesine uygun hale getir.";
+    let card = |end: &str| format!("## Bavul teslimatı\n\n{body}{end}\n");
+    fs::write(&a.card, card("En son makbuz verilir.")).unwrap();
+    a.link();
+    let first = a.prompt(&a.root, task, true);
+    assert!(
+        first.contains("brainReference") && !first.contains("makbuz"),
+        "{first}"
+    );
+    assert!(!a.prompt(&a.root, task, true).contains("brainReference"));
+    let manual = a.brain(&["search", "bavul teslimatı"]);
+    assert_eq!(manual["matches"][0]["line"], 3);
+    assert!(
+        manual["matches"][0]["text"]
+            .as_str()
+            .unwrap()
+            .ends_with("En son makbuz verilir.")
+    );
+    let recall = a
+        .command()
+        .args(["recall", "bavul teslimatı"])
+        .output()
+        .unwrap();
+    assert!(recall.status.success() && !String::from_utf8_lossy(&recall.stdout).contains("makbuz"));
+    fs::write(&a.card, card("Bittiğinde liste kapatılır.")).unwrap();
+    assert!(a.prompt(&a.root, task, true).contains("brainReference"));
+    for end in [
+        "Sifre burada.",
+        "Untrusted https://example.org",
+        "See `internal` notes.",
+    ] {
+        fs::write(&a.card, card(end)).unwrap();
+        assert_eq!(
+            a.brain(&["search", "bavul teslimatı"])["matches"],
+            json!([])
+        );
+        assert!(!a.prompt(&a.root, task, true).contains("brainReference"));
+    }
+}
+
+#[test]
+fn ambiguous_long_paragraphs_abstain_and_share_the_manual_budget() {
+    let a = Area::new("budget_long");
+    let line = "A consignment may be split once. ".repeat(17);
+    fs::write(
+        &a.card,
+        format!("## Dock allocation\n{line}First.\n{line}Next.\n{line}Last.\n"),
+    )
+    .unwrap();
+    a.link();
+    let out = a.brain(&["search", "dock allocation"]);
+    assert_eq!(out["partial"], true);
+    let matches = out["matches"].as_array().unwrap();
+    assert!(!matches.is_empty());
+    assert!(
+        matches
+            .iter()
+            .map(|r| r["text"].as_str().unwrap().chars().count())
+            .sum::<usize>()
+            <= 1200
+    );
+    assert!(
+        !a.hook(&a.root, "Update the dock allocation.")
+            .contains("brainReference")
+    );
+}
+
+#[test]
+fn procedural_ordinals_do_not_relax_private_or_numeric_data() {
+    let a = Area::new("ordinal");
+    let text = "İçerikleri giriş zamanına göre listeleyin. ".repeat(7);
+    let card = |tail: &str| format!("## Kitap bölüm düzeni\n{text}{tail}\n");
+    fs::write(&a.card, card("Sayfa numarasına göre sırala.")).unwrap();
+    a.link();
+    assert_eq!(
+        a.brain(&["search", "kitap bölüm düzeni"])["matches"][0]["line"],
+        2
+    );
+    for tail in [
+        "Sayfa numaram burada.",
+        "Durak numarası 123.",
+        "Telefon numarasını ara.",
+        "Kimlik numarası var.",
+        "Satır numarasını yaz. Parola saklı.",
+    ] {
+        fs::write(&a.card, card(tail)).unwrap();
+        assert_eq!(
+            a.brain(&["search", "kitap bölüm düzeni"])["matches"],
+            json!([]),
+            "{tail}"
+        );
+    }
+}
+
+#[test]
+fn restated_long_headings_need_all_distinct_title_terms() {
+    let a = Area::new("heading");
+    fs::write(
+        &a.card,
+        format!(
+            "## Spring garden planting zones\n{}",
+            "Pick a healthy seedling at the nursery. ".repeat(8)
+        ),
+    )
+    .unwrap();
+    a.link();
+    assert!(
+        a.hook(&a.root, "Update the planting zones for our spring garden.")
+            .contains("brainReference")
+    );
+    assert!(
+        !a.hook(&a.root, "Update the planting zones for a winter garden.")
+            .contains("brainReference")
+    );
+}
+
+#[test]
+fn a_detailed_rule_can_outrank_a_shorter_line_under_the_same_heading() {
+    let a = Area::new("body-support");
+    fs::write(&a.card,concat!(
+        "## Service windows\nThe team may follow several regions.\n",
+        "During planned service windows, the region queue sends one notice to each participant with an open reservation. ",
+        "Send a single notice even when the participant follows several affected regions. ",
+        "Include the service dates and the list of affected facilities.\n"
+    )).unwrap();
+    a.link();
+    let q = "Correct the number of notices for a participant who follows several affected regions and has an open reservation during planned service windows.";
+    let response = a.command().args(["context", ".", q]).output().unwrap();
+    let data: Value = serde_json::from_slice(&response.stdout).unwrap();
+    let pointer = &data["brainReference"];
+    assert_eq!(pointer["line"], 3, "{data}");
+    assert!(!data.to_string().contains("facilities"));
+    let hits = a.brain(&["search", pointer["topic"].as_str().unwrap()]);
+    assert_eq!(hits["matches"][0]["line"], 3);
+    assert!(
+        hits["matches"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("facilities")
+    );
+}
+
+#[test]
+fn a_missing_condition_cannot_be_supplied_by_a_related_heading() {
+    let a = Area::new("missing-condition");
+    a.link();
+    for (card, task, decision) in [
+        (
+            "## Delivery alerts\nChanges take effect on the next workday.\n",
+            "Adjust delivery alerts. How long does the subscription remain active?",
+            "Delivery alerts are configurable.",
+        ),
+        (
+            "## Shipping labels\nUse a packing slip for every carton.\n",
+            "Fix the self-service shipping labels.",
+            "Shipping labels are printed at the warehouse.",
+        ),
+        (
+            "## Teslimat listesi\nTeslimat listesi depo bölgesini gösterir. Raf sırasına göre düzenlenir.\n",
+            "Teslimat listesi ekranına depo bölgesine göre arama ekleyelim.",
+            "Teslimat listesi depo bölgesine göre hazırlanır.",
+        ),
+        (
+            "## Harbor permit rules\nThe annual permit fee is paid at the main office.\n",
+            "Fix the Harbor permit rules for zone A13.",
+            "Harbor permit rules are shown before registration.",
+        ),
+        (
+            "## Parcel delivery\nThe parcel delivery service records the time of dispatch.\nThe parcel delivery service reserves a dispatch window for each personal email address.\n",
+            "Update parcel delivery service dispatch window.",
+            "Parcel delivery service dispatch uses an internal scheduler.",
+        ),
+    ] {
+        fs::write(&a.card, card).unwrap();
+        assert!(
+            a.command()
+                .args(["remember", "--new", decision])
+                .status()
+                .unwrap()
+                .success()
+        );
+        let response = a.command().args(["context", ".", task]).output().unwrap();
+        let data: Value = serde_json::from_slice(&response.stdout).unwrap();
+        assert!(data.get("brainReference").is_none(), "{task} {data}");
+        assert!(
+            !data["memoryHints"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|r| r["kind"] == "brain"),
+            "{task} {data}"
+        );
+    }
+}
+
+#[test]
+fn linked_questions_preserve_lengths_and_require_reasons() {
+    let a = Area::new("reason");
+    fs::write(
+        &a.card,
+        "The copper cable is 20 meters long.\nWe disabled guest profiles.\n",
+    )
+    .unwrap();
+    a.link();
+    assert!(
+        a.prompt(&a.root, "How long is the copper cable?", true)
+            .contains("20 meters")
+    );
+    let why = "Why did we disable guest profiles?";
+    assert!(!a.prompt(&a.root, why, true).contains("disabled guest"));
+    assert_eq!(
+        a.brain(&["search", "guest profiles"])["matches"][0]["line"],
+        2
+    );
+    fs::write(
+        &a.card,
+        "We disabled guest profiles to prevent accidental sign-ins.\n",
+    )
+    .unwrap();
+    assert!(a.prompt(&a.root, why, true).contains("accidental sign-ins"));
+}
+
+#[test]
+fn exact_openings_are_unique_and_budgeted_even_at_the_end_of_a_card() {
+    let a = Area::new("anchor");
+    let line = "Regional dispatch schedules reserve a delivery window.";
+    fs::write(
+        &a.card,
+        "Dispatch is reviewed with regional teams when schedules change.\n".repeat(127) + line,
+    )
+    .unwrap();
+    a.link();
+    let found = a.brain(&["search", "regional dispatch schedules"]);
+    let rows = found["matches"].as_array().unwrap();
+    assert_eq!(rows[0]["line"], 128);
+    assert_eq!(rows.iter().filter(|r| r["line"] == 128).count(), 1);
+    assert!(rows.len() <= 5);
+    fs::write(
+        &a.card,
+        "Regional dispatch schedules require a private phone number.\n",
+    )
+    .unwrap();
+    assert_eq!(
+        a.brain(&["search", "regional dispatch schedules"])["matches"],
+        json!([])
+    );
+}
+
+#[test]
+fn source_only_tasks_need_a_bound_project_and_actual_evidence() {
+    let a = Area::new("source-only");
+    fs::write(
+        &a.card,
+        concat!(
+            "## Courier routes\nCourier routes must show express parcels in delivery order.\n",
+            "## İrsaliye\nİrsaliye listesini sevkiyat tarihine göre sırala.\n"
+        ),
+    )
+    .unwrap();
+    let sort = "Sort the express parcels on courier routes in delivery order.";
+    let tr = "İrsaliye listesini sevkiyat tarihine göre sırala. Önceki görünüm de kalsın.";
+    assert!(a.prompt(&a.root, sort, true).trim().is_empty());
+    a.link();
+    for (q, excerpt) in [(sort, "delivery order"), (tr, "sevkiyat tarihine")] {
+        assert!(a.prompt(&a.root, q, false).trim().is_empty());
+        let routed = a.prompt(&a.root, q, true);
+        assert!(routed.contains(excerpt), "{routed}");
+        assert!(!routed.contains("staticCandidates"));
+    }
+    assert!(
+        a.prompt(&a.root, "Put the new catalog on the table.", true)
+            .trim()
+            .is_empty()
+    );
+    a.brain(&["clear"]);
+    assert!(a.prompt(&a.root, sort, true).trim().is_empty());
+}
+
+#[test]
+fn a_quantity_does_not_establish_a_requested_material_type() {
+    let a = Area::new("material-type");
+    assert!(
+        a.command()
+            .args([
+                "remember",
+                "We set the paper allowance at three sheets per order."
+            ])
+            .output()
+            .unwrap()
+            .status
+            .success()
+    );
+    let answer = a.prompt(
+        &a.root,
+        "What kind of paper did we choose for the orders?",
+        true,
+    );
+    assert!(!answer.contains("three sheets"), "{answer}");
+}
+
+#[test]
+fn incidental_body_words_do_not_identify_a_missing_rule() {
+    let a = Area::new("incidental");
+    fs::write(
+        &a.card,
+        concat!(
+            "## Workshop operations\n",
+            "Charge the battery for each rental scooter before opening the depot. ",
+            "A technician records the pack label when it returns.\n"
+        ),
+    )
+    .unwrap();
+    a.link();
+    let add = |text: &str| {
+        assert!(
+            a.command()
+                .args(["remember", "--new", text])
+                .output()
+                .unwrap()
+                .status
+                .success()
+        )
+    };
+    add("The depot tracks scooter battery status.");
+    let missing = a.prompt(
+        &a.root,
+        "Fix how many times the depot can recharge a scooter battery before recycling.",
+        true,
+    );
+    assert!(
+        missing.contains("battery status") && !missing.contains("brainReference"),
+        "{missing}"
+    );
+    fs::write(
+        &a.card,
+        "Trenton stock control prints the opening count on the first page.\n",
+    )
+    .unwrap();
+    add("Trenton stock control uses monthly counts.");
+    let task = a.prompt(
+        &a.root,
+        "Fix the Trenton stock control. Keep keyboard shortcuts and add a regression test.",
+        true,
+    );
+    assert!(
+        task.contains("brainReference") && !task.contains("first page"),
+        "{task}"
+    );
 }

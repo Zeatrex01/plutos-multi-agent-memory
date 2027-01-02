@@ -3,7 +3,7 @@
 # installers sit beside the files they download, so releases/latest/download/install.sh always installs
 # the newest release.
 #
-# The 0.6 app's packages are carried along from v0.6.0: older pages link to them as "latest".
+# Legacy downloads remain on their original releases.
 # Run by hand (Actions, Release, Run workflow) to rebuild an existing release.
 name: Release
 
@@ -54,6 +54,15 @@ jobs:
         run: |
           cp lite/install.sh lite/install.ps1 packages/
           cp lite/words/tr.txt packages/words-tr.txt
-          (cd packages && sha256sum plutos-* words-* > SHA256SUMS && cat SHA256SUMS)
-          gh release download v0.6.0 --repo "$GITHUB_REPOSITORY" --pattern 'PLUT_OS-*.zip' --dir packages
-          gh release upload "$TAG" packages/* --clobber --repo "$GITHUB_REPOSITORY"
+          cd packages
+          assets=(
+            plutos-linux-x64.tar.gz plutos-linux-arm64.tar.gz plutos-windows-x64.zip
+            plutos-macos-arm64.tar.gz plutos-macos-x64.tar.gz
+            install.sh install.ps1 words-tr.txt
+          )
+          for asset in "${assets[@]}"; do
+            test -f "$asset" && test ! -L "$asset" || exit 1
+          done
+          sha256sum "${assets[@]}" > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          gh release upload "$TAG" "${assets[@]}" SHA256SUMS --clobber --repo "$GITHUB_REPOSITORY"

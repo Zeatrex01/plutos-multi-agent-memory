@@ -359,11 +359,26 @@ pub(super) fn includes(kind: &str, words: &[&str], text: &str) -> bool {
                     | "department"
             )
         }),
-        "date" => words
-            .iter()
-            .any(|w| matches!(*w, "date" | "weekday" | "weekend" | "days") || weekday(w)),
+        "date" => words.iter().any(|w| {
+            matches!(
+                *w,
+                "date" | "weekday" | "weekend" | "saturday" | "sunday" | "days"
+            ) || weekday(w)
+        }),
         "frequency" => {
             words.contains(&kind)
+                || words.last().is_some_and(|w| {
+                    matches!(
+                        *w,
+                        "hourly"
+                            | "daily"
+                            | "weekly"
+                            | "monthly"
+                            | "quarterly"
+                            | "yearly"
+                            | "annually"
+                    )
+                })
                 || (words.contains(&"between") && words.iter().any(|s| temporal(s)))
                 || words.windows(2).any(|p| p[0] == "each" && temporal(p[1]))
         }

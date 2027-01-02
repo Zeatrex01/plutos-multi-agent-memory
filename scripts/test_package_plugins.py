@@ -39,6 +39,23 @@ class Packaging(unittest.TestCase):
                         self.assertEqual(z.read(entry).decode(), (source / entry).read_text(encoding="utf-8"))
             self.assertFalse(expected)
 
+    def test_language_guidance_is_consistent_across_distributions(self):
+        portable = ROOT / "lite" / skill
+        self.assertEqual(portable.read_bytes(), (ROOT / "plugins/plutos-setup" / skill).read_bytes())
+        for path in [portable, source / skill]:
+            with self.subTest(path=path):
+                guidance = path.read_text(encoding="utf-8").split("## Query language", 1)[1]
+                self.assertIn("English", guidance)
+                self.assertIn("Turkish", guidance)
+
+    def test_code_navigation_is_shared_by_all_distributions(self):
+        marker = "## Locating code"
+        block = (ROOT / "lite" / skill).read_text(encoding="utf-8").split(marker, 1)[1]
+        self.assertIn("plutos --project-id ID lookup ROOT", block)
+        self.assertIn("plutos_code_lookup", block)
+        for path in (source / skill, ROOT / "plugins/plutos-setup" / skill):
+            self.assertEqual(path.read_text(encoding="utf-8").split(marker, 1)[1], block)
+
     def test_reject_mismatched_manifest(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

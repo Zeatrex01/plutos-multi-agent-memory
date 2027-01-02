@@ -411,15 +411,46 @@ pub fn evidence(question: &str, text: &str) -> bool {
                     | "tutuyoruz"
             )
         });
+    let folded = fold(text);
     if actor {
         let name = tokens(text).enumerate().any(|(pos, w)| {
             w.len() >= 3
                 && w.starts_with(char::is_uppercase)
-                && (pos > 0 || text.contains(['’', '\'']))
                 && !tokens(question).any(|q| q == fold(w))
+                && (pos > 0
+                    || text.contains(['’', '\''])
+                    || w.chars().skip(1).all(char::is_lowercase)
+                        && relations::named_actor(question, &folded))
         });
+        // A role can name the approver in either voice. A requester
+        // standing elsewhere in the sentence need not be the approver.
+        let mut approver = false;
+        if tokens(question).any(|s| matches!(s, "approve" | "approves")) {
+            let d: Vec<_> = tokens(&folded)
+                .filter(|w| !matches!(*w, "the" | "s"))
+                .collect();
+            let source = |p: &[&str]| matches!(p, ["approval" | "approved", "from" | "by"]);
+            if d.iter()
+                .any(|w| matches!(*w, "not" | "never" | "without" | "no"))
+                || !d.windows(2).any(source)
+                    && d.windows(2).any(|p| {
+                        matches!(
+                            p,
+                            ["requests" | "requested" | "seeks" | "sought", "approval"]
+                        )
+                    })
+            {
+                return false;
+            }
+            let role = |w: &str| matches!(w, "director" | "officer");
+            approver = d
+                .windows(2)
+                .any(|p| role(p[0]) && matches!(p[1], "approval" | "approves"))
+                || d.windows(3).any(|p| source(&p[..2]) && role(p[2]));
+        }
         if !name
-            && !tokens(&fold(text)).any(|s| {
+            && !approver
+            && !tokens(&folded).any(|s| {
                 matches!(
                     s,
                     "lead"
@@ -445,7 +476,6 @@ pub fn evidence(question: &str, text: &str) -> bool {
             return false;
         }
     }
-    let folded = fold(text);
     // Do not lose the qualifier in a noun phrase such as "guest account
     // notifications". A high score for just "account notifications" would
     // describe a different user. Allow real synonyms and inflections.
@@ -456,12 +486,20 @@ pub fn evidence(question: &str, text: &str) -> bool {
     if let [head, noun, rest @ ..] = subject
         && head.len() >= 3
         && !conversational(head)
+        && !matches!(*head, "why")
+        && !["what type of ", "what kind of ", "what level of "]
+            .iter()
+            .any(|prefix| question.starts_with(prefix))
         && !matches(head)
+        && !relations::property_in_text(head, &folded)
+        && !relations::same_field(head, question, &folded)
         && matches(noun)
         && !matches!(
             *head,
             "when"
                 | "where"
+                | "whose"
+                | "once"
                 | "who"
                 | "count"
                 | "size"
@@ -476,6 +514,7 @@ pub fn evidence(question: &str, text: &str) -> bool {
                 | "long"
                 | "much"
                 | "often"
+                | "frequently"
                 | "kadar"
                 | "sure"
                 | "which"
@@ -549,8 +588,9 @@ pub fn evidence(question: &str, text: &str) -> bool {
         return false;
     }
     !(location
+        && !relations::active_storage(question, &folded)
         && !text.contains(['/', '\\'])
-        && !tokens(&fold(text)).any(|s| {
+        && !tokens(&folded).any(|s| {
             [
                 "stored",
                 "folder",
@@ -607,4 +647,29 @@ pub(crate) fn same_setting(a: &str, b: &str) -> bool {
         return false;
     };
     !x.is_empty() && x == y
+}
+
+#[cfg(test)]
+#[test]
+fn leading_name_needs_an_active_role() {
+    let owner = "Mara owns the database migration.";
+    assert!(evidence("who owns the database migration?", owner));
+    assert!(evidence(
+        "who is responsible for the database migration?",
+        owner
+    ));
+    assert!(evidence(
+        "who is the protocol audited by?",
+        "Vera audits the protocol."
+    ));
+    assert!(!evidence("who audits the database migration?", owner));
+    assert!(!evidence(
+        "who audits the protocol?",
+        "Vera never audits the protocol."
+    ));
+    assert!(!evidence(
+        "who audits the protocol?",
+        "Protocol audits are scheduled."
+    ));
+    assert!(!evidence("who stores the logs?", "Nimbus stores the logs."));
 }

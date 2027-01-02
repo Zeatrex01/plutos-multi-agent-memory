@@ -206,6 +206,19 @@ fn inflected(word: &str, entry: &str) -> bool {
     })
 }
 
+/// English consonant + y or its regular plural. Skip identifiers and numbers.
+fn y_ending(word: &str) -> Option<(&str, bool)> {
+    let (stem, plural) = if let Some(stem) = word.strip_suffix('y') {
+        (stem, false)
+    } else {
+        (word.strip_suffix("ies")?, true)
+    };
+    (stem.len() >= 3
+        && !stem.ends_with(['a', 'e', 'i', 'o', 'u'])
+        && stem.bytes().all(|b| b.is_ascii_lowercase()))
+    .then_some((stem, plural))
+}
+
 pub struct Term {
     word: String,
     /// The same word in the language of the code.
@@ -271,7 +284,8 @@ impl Term {
     /// A plural with a case or possessive suffix can be longer than the
     /// usual prefix window (rapor + lar + ımız + ı). Keep this out of code
     /// search and duplicate detection. Require a four-letter stem.
-    fn memory_weight(&self, token: &str, automatic: bool) -> f64 {
+    fn memory_weight(&self, token: &str, query: &Query) -> f64 {
+        let automatic = query.automatic;
         // A lexical match, plural or shared stem always agrees on the
         // first three bytes. Only aliases can cross that boundary.
         if self.word.as_bytes().get(..3) != token.as_bytes().get(..3)
@@ -286,15 +300,15 @@ impl Term {
         if self.word.bytes().any(|b| b.is_ascii_digit()) {
             return if token == self.word { 1.0 } else { 0.0 };
         }
-        // English consonant + y plurals share their stem, not the final y.
-        let plural = |a: &str, b: &str| {
-            a.strip_suffix("ies")
-                .is_some_and(|s| s.len() >= 3 && b.strip_suffix('y') == Some(s))
-        };
-        if automatic && (plural(&self.word, token) || plural(token, &self.word)) {
+        // Match a regular plural both ways in keyword and question mode.
+        // Deliberately keep this out of the duplicate check and code lookup.
+        if self.word.len().abs_diff(token.len()) == 2
+            && let Some((stem, plural)) = y_ending(&self.word)
+            && token.strip_suffix(if plural { "y" } else { "ies" }) == Some(stem)
+        {
             return 0.9;
         }
-        let weight = self.weight(token);
+        let weight = self.lexical_weight(token, query.english_question);
         if weight >= 0.75
             || self.word.as_bytes().get(..3) != token.as_bytes().get(..3)
             || !self.word.is_ascii()
@@ -392,6 +406,9 @@ impl Term {
     }
     /// 1 for the same word, less for another ending, a compound or a related word.
     pub fn weight(&self, token: &str) -> f64 {
+        self.lexical_weight(token, false)
+    }
+    fn lexical_weight(&self, token: &str, english_question: bool) -> f64 {
         if token == self.word {
             return 1.0;
         }
@@ -408,7 +425,11 @@ impl Term {
             .take_while(|(a, b)| a == b)
             .count();
         let longest = size.max(token.chars().count());
-        if shared >= 4 && shared * 5 >= size * 3 && longest - shared <= 5 {
+        if shared >= 4 && shared * 5 >= size * 3 && longest - shared <= 5
+            // A loose prefix is useful for exploration. In an English question,
+            // require a grammatical ending before using it as evidence.
+            && (!english_question || relations::same(&self.word, token))
+        {
             return 0.75;
         }
         if self.related.iter().any(|entry| inflected(token, entry)) {
@@ -566,6 +587,7 @@ fn unit(word: &str) -> bool {
 pub struct Query {
     terms: Vec<Term>,
     automatic: bool,
+    english_question: bool,
     /// Short requests name a subject and its property. A query for an
     /// absent property must not return a different one from the same subject.
     require_all: bool,
@@ -574,6 +596,51 @@ pub struct Query {
     /// Only the lifetime of a numbered automatic lookup. Never written to the index.
     pub numbers: Option<Numbers>,
 }
+/// Use the same question for ranking, relation matching and evidence checks.
+/// A subject clause such as "For billing, ..." must remain a constraint.
+pub(crate) fn question_body(input: &str) -> &str {
+    let input = input.trim_start();
+    let input = input
+        .split_once(',')
+        .filter(|(lead, _)| {
+            matches!(
+                lead.trim(),
+                "refresh my memory"
+                    | "quick question"
+                    | "out of curiosity"
+                    | "just checking"
+                    | "by the way"
+                    | "hey"
+                    | "hi"
+            )
+        })
+        .map_or(input, |(_, rest)| rest.trim_start());
+    // Only a closed set of conversational requests before an actual WH-word.
+    let mut tail = input;
+    for group in [
+        &["can you ", "could you ", "would you ", "do you "][..],
+        &["please "],
+        &[
+            "tell me ",
+            "remind me ",
+            "show me ",
+            "remember ",
+            "know ",
+            "i would like to know ",
+            "i'd like to know ",
+            "i was wondering ",
+        ],
+    ] {
+        if let Some(rest) = group.iter().find_map(|s| tail.strip_prefix(s)) {
+            tail = rest.trim_start();
+        }
+    }
+    match tail.split_whitespace().next() {
+        Some("what" | "which" | "where" | "when" | "who" | "how" | "whose" | "why") => tail,
+        _ => input,
+    }
+}
+
 impl Query {
     pub fn new(text: &str) -> Self {
         Self::build(tokens(&fold(text)), false)
@@ -583,23 +650,7 @@ impl Query {
     /// code lookup, and the duplicate check before writes.
     pub fn question(folded: &str) -> (Self, Vec<&str>) {
         let input = folded.split_once('?').map_or(folded, |(q, _)| q);
-        // Keep topic-leading clauses ("For billing, ..."). Discard only
-        // a conversational preamble that finishes before the question.
-        let input = input
-            .split_once(',')
-            .filter(|(lead, _)| {
-                matches!(
-                    lead.trim(),
-                    "refresh my memory"
-                        | "quick question"
-                        | "out of curiosity"
-                        | "just checking"
-                        | "by the way"
-                        | "hey"
-                        | "hi"
-                )
-            })
-            .map_or(input, |(_, question)| question);
+        let input = question_body(input);
         let vocabulary = words();
         let mut parts: Vec<_> = vocabulary.phrases.tokens(input, true).collect();
         // A yes/no question often shares every subject noun with a note on
@@ -745,6 +796,7 @@ impl Query {
         let count = topics.clone().count();
         // Use the intersection only where the final evidence check already
         // requires both anchors, an explicit subject or a short English phrase.
+        query.english_question = english;
         query.require_all = confirmation
             || (2..=6).contains(&count)
                 && !input.contains(". ")
@@ -782,6 +834,7 @@ impl Query {
                 }),
             terms,
             automatic,
+            english_question: false,
             require_all: false,
             numbers: None,
         }
@@ -837,7 +890,7 @@ impl Query {
                             && (word.strip_suffix('s') == Some(term.word.as_str())
                                 || term.word.strip_suffix('s') == Some(**word)))
                 })
-                .map(|(i, word)| (i, term.memory_weight(word, self.automatic)))
+                .map(|(i, word)| (i, term.memory_weight(word, self)))
                 .filter(|(i, score)| *score > 0.0 && !seen.contains(i))
                 .max_by(|a, b| a.1.total_cmp(&b.1));
             if let Some((pos, score)) = current {
@@ -916,6 +969,15 @@ impl Query {
                 .take(if softened { 3 } else { 4 })
                 .collect();
             let mut parts = vec![format!("\"{prefix}\"*")];
+            // A four-character index prefix misses city/cities and copy/copies.
+            // Add only the exact counterpart, never the broader three-letter prefix.
+            if let Some((stem, plural)) = y_ending(&term.word)
+                && stem.len() == 3
+                && !softened
+            {
+                let ending = if plural { "y" } else { "ies" };
+                parts.push(format!("\"{stem}{ending}\""));
+            }
             parts.extend(term.related.iter().map(|s| {
                 if s.bytes().any(|b| b.is_ascii_digit()) {
                     format!("\"{s}\"")
@@ -967,7 +1029,7 @@ impl Query {
                     let range = known.entry(token).or_insert_with(|| {
                         let start = weights.len();
                         for (i, t) in self.terms.iter().enumerate() {
-                            let w = t.memory_weight(token, self.automatic);
+                            let w = t.memory_weight(token, self);
                             if w > 0.0 {
                                 weights.push((i, w));
                             }
@@ -1019,5 +1081,21 @@ impl Query {
             .take(limit)
             .map(|(_, row)| row)
             .collect()
+    }
+}
+
+#[cfg(test)]
+mod english_tests {
+    use super::y_ending;
+    #[test]
+    fn plurals_only_expand_full_alphabetic_suffixes() {
+        assert_eq!(y_ending("copy"), Some(("cop", false)));
+        assert_eq!(y_ending("copies"), Some(("cop", true)));
+        for word in [
+            "day", "days", "keys", "essay", "relays", "toies", "copy3", "v2copy", "new_copy",
+            "örneky",
+        ] {
+            assert_eq!(y_ending(word), None, "{word}");
+        }
     }
 }

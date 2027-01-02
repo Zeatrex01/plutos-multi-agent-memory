@@ -211,6 +211,12 @@ pub(super) fn resume(q: &str) -> bool {
                 })
             })
 }
+fn change_requested(q: &str) -> bool {
+    work_request(q)
+        || q.split_terminator(['.', '!', '?', '\n'])
+            .skip(1)
+            .any(work_request)
+}
 fn work_request(q: &str) -> bool {
     let words: Vec<_> = q
         .split(|c: char| !c.is_alphanumeric())
@@ -234,6 +240,7 @@ fn work_request(q: &str) -> bool {
     if matches!(
         w,
         ["guncelle" | "yenile" | "duzelt" | "uygula", "o", "zaman"]
+            | ["correct" | "adjust", "the" | "a" | "an" | "our", _, ..]
             | ["geri", "al"]
             | ["degisikligi", "geri", "al"]
             | ["eski", "haline", "dondur" | "cevir", ..]
@@ -253,6 +260,11 @@ fn work_request(q: &str) -> bool {
                 | "restyle"
                 | "polish"
                 | "improve"
+                | "resolve"
+                | "prevent"
+                | "handle"
+                | "reconcile"
+                | "optimize"
                 | "fix"
                 | "update"
                 | "change"
@@ -297,6 +309,9 @@ fn work_request(q: &str) -> bool {
     {
         w = &w[..w.len() - 1];
     }
+    if w.ends_with(&["hale", "getir"]) || w.ends_with(&["hale", "getirelim"]) {
+        return true;
+    }
     let verb = w[w.len() - 1];
     if matches!(verb, "cevir" | "dondur" | "don") {
         return w
@@ -321,6 +336,10 @@ fn work_request(q: &str) -> bool {
         "degistirme",
         "incele",
         "kontrol",
+        "sagla",
+        "hesapla",
+        "sirala",
+        "uyarla",
     ]
     .iter()
     .any(|stem| {
@@ -342,9 +361,66 @@ fn work_request(q: &str) -> bool {
                     | "sana"
                     | "in"
                     | "yin"
+                    | "yun"
             )
         })
     })
+}
+/// Editorial and operational requests can rely on a linked rule without
+/// being orders to scan the codebase. Only a connected project with a
+/// matching source will emit anything for these verbs.
+pub(super) fn source_request(q: &str) -> bool {
+    q.split_terminator(['.', '!', '?', '\n']).any(|clause| {
+        let clause = clause.trim().trim_start_matches("please ");
+        if clause.split_whitespace().take(4).count() < 4 {
+            return false;
+        }
+        if work_request(clause) {
+            return true;
+        }
+        let last = clause.split_whitespace().next_back().unwrap_or_default();
+        [
+            "make sure ",
+            "make the ",
+            "make a ",
+            "set up ",
+            "sort ",
+            "put ",
+            "include ",
+            "assign ",
+            "schedule ",
+            "organize ",
+            "order ",
+            "calculate ",
+            "send ",
+            "arrange ",
+            "choose ",
+            "set ",
+        ]
+        .iter()
+        .any(|start| clause.starts_with(start))
+            || matches!(
+                last,
+                "yap"
+                    | "yapin"
+                    | "ver"
+                    | "verin"
+                    | "isle"
+                    | "isleyin"
+                    | "ayarla"
+                    | "ayarlayin"
+                    | "ayarlayalim"
+                    | "yazdir"
+                    | "yazdirin"
+            )
+            || clause.ends_with("ele al")
+            || clause.ends_with("ele alalim")
+    })
+}
+/// An explicitly requested code context may be a terse feature description.
+/// Ordinary questions still have to pass the strict answer checks.
+pub(super) fn can_route(q: &str) -> bool {
+    !question(q) || change_requested(q)
 }
 pub(super) fn detect(q: &str, connected: bool) -> Intent {
     let q = q.trim();
@@ -357,7 +433,7 @@ pub(super) fn detect(q: &str, connected: bool) -> Intent {
                 .iter()
                 .any(|s| q.starts_with(s));
     let asking = question(q);
-    let request = connected && work_request(q);
+    let request = connected && change_requested(q);
     let resume = if connected {
         resume(q)
     } else {

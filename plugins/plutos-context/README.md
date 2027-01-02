@@ -1,4 +1,4 @@
-# Plutos Context 1.2.2
+# Plutos Context 1.2.3
 
 Use one installation per host. This optional skill helps an agent recover a project's decisions before a new task, a resumption or a handoff. Cloning the repository does not enable anything. No account access, background service or global hook is installed.
 
@@ -23,6 +23,10 @@ plutos --project-id ID context ROOT "update the launch screen"
 MCP clients can read `result._meta.projectId` from `session_start` and supply it in tool arguments. A mismatched ID stops the call. Omission retains legacy behavior. The ID is a digest of the canonical local directory, not a permission, global identity or content fingerprint. It changes across moves and can be reused if a directory is replaced. Reconfirm the binding after checkout changes. Core 1.3.0 lacks this guard. Avoid using its code context in a fresh child of another project.
 
 Host conversation IDs are independent. The optional standard-library helper `skills/plutos-recall/scripts/select_threads.py` consumes only JSON metadata on stdin. An authorized integration must supply records from one principal, with a `current` object and at most 20 `threads`, each containing `id`, `source`, `hostId`, `projectId`. It emits only unique other thread IDs in the same scope. It cannot intercept host calls. Missing or ambiguous identity means skip automatic conversation reads. Never include transcripts. Without chat access, use scoped project evidence.
+
+## Query language
+
+Prefer concise English terms for technical queries. Use Turkish when the source or project records are in Turkish. Keep names, code identifiers, versions and numbers unchanged. Answer in the user's language. For example, a Turkish request about an English API can use `retry policy` locally. Use the recorded Turkish wording to check a Turkish decision. Context does not translate records or forward them to Research.
 
 ## Build and update
 

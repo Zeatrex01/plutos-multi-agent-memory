@@ -17,12 +17,45 @@ fn one_of(word: &str, choices: &str) -> bool {
 /// A conservative second filter for short lines. Callers also restrict
 /// provenance and shape. No lexical check can identify every unlabeled secret.
 pub(crate) fn sensitive(text: &str) -> bool {
-    const LABELS: &str =
-        "password passwd passcode passphrase credential secret token accesskey apikey
-        bearer authorization phone address email passport parola sifre anahtar gizli telefon adres
-        hesap hesab eposta pasaport banka";
-    const EXACT: &str =
-        "key pin pinim pinini otp dob ssn iban cvv pwd jwt auth cookie ssh tc tckn tel pw oauth";
+    sensitive_line(text, false)
+}
+
+/// A linked procedure can discuss ordering by page, line or stop number.
+/// Keep the default filter for all captures, personal forms and literal digits.
+pub(crate) fn sensitive_paragraph(text: &str) -> bool {
+    sensitive_line(text, !text.chars().any(char::is_numeric))
+}
+
+fn sensitive_line(text: &str, ordinals: bool) -> bool {
+    const LABELS: &[&str] = &[
+        "password",
+        "passwd",
+        "passcode",
+        "passphrase",
+        "credential",
+        "secret",
+        "token",
+        "accesskey",
+        "apikey",
+        "bearer",
+        "authorization",
+        "phone",
+        "address",
+        "email",
+        "passport",
+        "parola",
+        "sifre",
+        "anahtar",
+        "gizli",
+        "telefon",
+        "adres",
+        "hesap",
+        "hesab",
+        "eposta",
+        "pasaport",
+        "banka",
+    ];
+
     let lower = rank::fold(text);
     if [
         "@",
@@ -62,12 +95,39 @@ pub(crate) fn sensitive(text: &str) -> bool {
             || (last == "kredi" && word.starts_with("kart"))
             || (matches!(last, "kurtarma" | "erisim" | "dogrulama") && word.starts_with("kod"))
             || (word.starts_with("numara")
-                && !one_of(last, "is sira surum gorev talep paket bilet"))
-            || one_of(word, EXACT)
+                && !one_of(last, "is sira surum gorev talep paket bilet")
+                && !(ordinals
+                    && one_of(last, "sayfa satir bolum adim durak")
+                    && one_of(
+                        word,
+                        "numarasi numarasina numarasini numarasinin numarasindan",
+                    )))
+            || matches!(
+                word,
+                "key"
+                    | "pin"
+                    | "pinim"
+                    | "pinini"
+                    | "otp"
+                    | "dob"
+                    | "ssn"
+                    | "iban"
+                    | "cvv"
+                    | "pwd"
+                    | "jwt"
+                    | "auth"
+                    | "cookie"
+                    | "ssh"
+                    | "tc"
+                    | "tckn"
+                    | "tel"
+                    | "pw"
+                    | "oauth"
+            )
             || ["secret", "token", "password", "apikey"]
                 .iter()
                 .any(|s| word.ends_with(s))
-            || LABELS.split_ascii_whitespace().any(|s| word.starts_with(s))
+            || LABELS.iter().any(|s| word.starts_with(s))
         {
             return true;
         }

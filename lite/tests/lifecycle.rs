@@ -689,6 +689,33 @@ fn portable_skill_is_explicit_reversible_and_preserves_customizations() {
         assert_eq!(p.run(&["doctor"])["skills"][who], "present");
         p.run(&["guide", "--agent", who, "--skill", "--remove", "--apply"]);
         assert!(!file.exists());
+        let (previous, guidance) = text.split_once("\n## Query language\n").unwrap();
+        assert!(guidance.contains("English") && guidance.contains("Turkish"));
+        let (with_language, navigation) = text.split_once("\n## Locating code\n").unwrap();
+        assert!(navigation.contains("plutos_code_lookup"));
+        let (with_navigation, _) = text.split_once("\n## Linked sources\n").unwrap();
+        fs::write(&file, previous).unwrap();
+        assert_eq!(p.run(&["doctor"])["skills"][who], "present");
+        assert_eq!(p.run(&args)["action"], "none");
+        assert_eq!(fs::read_to_string(&file).unwrap(), previous);
+        p.run(&["guide", "--agent", who, "--skill", "--remove", "--apply"]);
+        assert!(!file.exists());
+        for partial in [with_language, with_navigation] {
+            fs::write(&file, partial).unwrap();
+            assert_eq!(p.run(&args[..4])["action"], "reviewExisting");
+            assert!(
+                !p.cmd()
+                    .args(args)
+                    .arg("--remove")
+                    .output()
+                    .unwrap()
+                    .status
+                    .success()
+            );
+            assert_eq!(fs::read_to_string(&file).unwrap(), partial);
+        }
+        fs::write(&file, format!("{with_language}custom")).unwrap();
+        assert_eq!(p.run(&args[..4])["action"], "reviewExisting");
         fs::write(&file, "owner changes").unwrap();
         assert!(!p.cmd().args(args).output().unwrap().status.success());
         assert!(
@@ -1342,4 +1369,132 @@ fn legacy_guide_is_recognized_and_removable_without_touching_user_text() {
     assert_eq!(fs::read_to_string(&path).unwrap(), legacy);
     p.run(&["guide", "--remove", "--apply"]);
     assert_eq!(fs::read_to_string(&path).unwrap(), user);
+}
+
+#[test]
+fn recall_diagnostics_distinguish_scope_empty_and_missed_queries() {
+    let p = Lab::new("recall-diagnostics");
+    let miss = |args: &[&str], code: &str| {
+        let out = p.run(args);
+        assert_eq!(out["matches"], json!([]));
+        assert_eq!(out["diagnostic"]["code"], code, "{out}");
+        assert!(
+            out["diagnostic"]["next"]
+                .as_str()
+                .is_some_and(|s| !s.trim().is_empty())
+        );
+        out
+    };
+    let session = miss(&["session-start"], "empty");
+    let id = session["projectId"].as_str().unwrap();
+    miss(&["recall", "apricot"], "empty");
+
+    let saved = p.run(&["remember", "Use apricot labels for the orchard."]);
+    let hit = p.run(&["--project-id", id, "recall", "apricot"]);
+    assert_eq!(hit["matches"][0]["id"], saved["id"]);
+    assert!(hit.get("diagnostic").is_none());
+    assert!(p.run(&["session-start"]).get("diagnostic").is_none());
+    miss(&["recall", "quartz"], "no_match");
+    miss(&["recall", "--keywords", "quartz"], "no_match");
+
+    let sub = "src/deep";
+    let child = miss(&["session-start", "--root", sub], "no_store");
+    assert_ne!(child["projectId"], id);
+    let out = miss(&["recall", "--root", sub, "apricot"], "no_store");
+    assert!(!out.to_string().contains("orchard"));
+    let mismatch = p
+        .cmd()
+        .args(["--project-id", id, "recall", "--root", sub, "apricot"])
+        .output()
+        .unwrap();
+    assert_eq!(mismatch.status.code(), Some(2));
+    assert!(mismatch.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&mismatch.stderr).contains("Project mismatch"));
+    assert!(!p.root.join(sub).join(".plutos").exists());
+}
+
+#[test]
+fn unreadable_records_preserve_warnings_without_faking_a_hit() {
+    let p = Lab::new("recall-unreadable");
+    fs::write(p.root.join(".plutos/brain/bad.json"), "{").unwrap();
+    for out in [p.run(&["session-start"]), p.run(&["recall", "apricot"])] {
+        assert_eq!(out["matches"][0]["kind"], "warning");
+        assert_eq!(out["diagnostic"]["code"], "unreadable", "{out}");
+    }
+    let saved = p.run(&["remember", "Use apricot labels for the orchard."]);
+    let mixed = p.run(&["recall", "apricot"]);
+    assert_eq!(mixed["matches"][0]["id"], saved["id"]);
+    assert_eq!(mixed["matches"][1]["kind"], "warning");
+    assert!(mixed.get("diagnostic").is_none());
+}
+
+#[test]
+fn diagnostics_leave_mcp_arrays_and_linked_evidence_intact() {
+    let p = Lab::new("miss-protocol");
+    let call = |name, arguments| json!({"id":1,"method":"tools/call","params":{"name":name,"arguments":arguments}});
+    let id = p.run(&["session-start"])["projectId"].clone();
+    let start = call("session_start", json!({"projectId":id}));
+    let q = "What is the Sketchpad brand color?";
+    let recall = call("plutos_recall", json!({"text":q,"projectId":id}));
+    let misses = p.exchange(&["mcp", p.path()], &[start, recall.clone()]);
+    assert_eq!(misses[0]["result"]["_meta"]["projectId"], id);
+    for reply in misses {
+        let r = &reply["result"];
+        assert_eq!(r["content"], json!([{"type":"text","text":"[]"}]));
+        assert_eq!(r["_meta"]["diagnostic"]["code"], "empty");
+        assert_eq!(r["isError"], false);
+    }
+    let card = p.dir.join("palette.md");
+    fs::write(
+        &card,
+        "---\nstatus: current\n---\n# Palette\nDecision: Sketchpad brand color stays orange.\n",
+    )
+    .unwrap();
+    p.run(&["brain", "link", card.to_str().unwrap()]);
+    assert_eq!(p.run(&["check"])["records"], 0);
+    let cli = p.run(&["recall", q]);
+    assert_eq!(cli["matches"][0]["kind"], "brain");
+    assert!(cli.get("diagnostic").is_none());
+    let result = &p.exchange(&["mcp", p.path()], &[recall])[0]["result"];
+    assert!(result["_meta"].get("diagnostic").is_none());
+    let rows: Value = serde_json::from_str(result["content"][0]["text"].as_str().unwrap()).unwrap();
+    assert_eq!(rows, cli["matches"]);
+}
+
+#[test]
+fn invalid_store_is_not_a_clean_miss() {
+    let p = Lab::new("invalid-store");
+    let root = p.root.join("src/deep");
+    fs::create_dir(root.join(".plutos")).unwrap();
+    fs::write(root.join(".plutos/brain"), "not a folder").unwrap();
+    let out = p
+        .cmd()
+        .args(["recall", "--root", "src/deep", "apricot"])
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(2));
+    assert!(out.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&out.stderr).contains("Unsafe memory directory"));
+
+    let card = p.dir.join("valid.md");
+    fs::write(&card, "Decision: The orchard uses apricot labels.").unwrap();
+    p.run(&[
+        "brain",
+        "link",
+        card.to_str().unwrap(),
+        "--root",
+        "src/deep",
+    ]);
+    assert_eq!(
+        p.run(&["brain", "search", "apricot", "--root", "src/deep"])["matches"][0]["kind"],
+        "brain"
+    );
+    let out = p
+        .cmd()
+        .args(["recall", "--root", "src/deep", "orchard apricot labels"])
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(2));
+    assert!(out.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&out.stderr).contains("Unsafe memory directory"));
 }

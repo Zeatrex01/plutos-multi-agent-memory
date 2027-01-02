@@ -76,6 +76,15 @@ pub fn report(root: &Path) -> Value {
     json!({"codex":status(root,"AGENTS.md"),"claude":status(root,"CLAUDE.md"),"gemini":status(root,"GEMINI.md")})
 }
 const SKILL: &str = include_str!("../skills/plutos-recall/SKILL.md");
+// Keep the previous unmodified managed skill removable. A customized copy
+// must still be reviewed. Never silently replace it on upgrade.
+fn managed_skill(text: &str) -> bool {
+    text == SKILL
+        || SKILL
+            .split_once("\n## Query language\n")
+            .is_some_and(|(prior, _)| text == prior)
+}
+
 const USAGE: &str =
     "Expected guide [--agent codex|claude|gemini] [--skill] [--root PROJECT] [--remove] [--apply]";
 
@@ -97,7 +106,7 @@ fn skill_file(root: &Path, folder: &str, create: bool) -> Result<std::path::Path
 }
 pub fn skills(root: &Path) -> Value {
     let state = |folder| match skill_file(root, folder, false).and_then(|p| read(&p)) {
-        Ok(Some(s)) if s == SKILL => "present",
+        Ok(Some(s)) if managed_skill(&s) => "present",
         Ok(Some(_)) => "reviewExisting",
         Ok(None) => "absent",
         Err(_) => "unavailable",
@@ -106,8 +115,9 @@ pub fn skills(root: &Path) -> Value {
 }
 fn skill(root: &Path, folder: &str, apply: bool, remove: bool) -> Result<Value> {
     let file = skill_file(root, folder, false)?;
-    let change = match read(&file)? {
-        Some(text) if text != SKILL => "reviewExisting",
+    let before = read(&file)?;
+    let change = match before.as_deref() {
+        Some(text) if !managed_skill(text) => "reviewExisting",
         Some(_) if remove => "removeFile",
         None if !remove => "create",
         _ => "none",
@@ -125,7 +135,7 @@ fn skill(root: &Path, folder: &str, apply: bool, remove: bool) -> Result<Value> 
                     .map_err(err)?;
             }
             "removeFile" => {
-                if read(&skill_file(root, folder, false)?)?.as_deref() != Some(SKILL) {
+                if read(&skill_file(root, folder, false)?)? != before {
                     return Err("Skill changed during setup".into());
                 }
                 fs::remove_file(&file).map_err(err)?;

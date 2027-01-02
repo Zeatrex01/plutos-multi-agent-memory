@@ -26,6 +26,11 @@ or `plutos guide --agent codex --skill`. Keep machine-specific settings out of G
 - **Trace code.** Use `plutos lookup src chain:NAME` and `plutos lookup src impact:NAME` for candidate
   call paths. Verify the source before editing. Matching by name cannot resolve every call.
 
+**Recommended query language.** Start with short English terms for code and technical documentation.
+Turkish is supported. Use the original language for project decisions and local sources.
+Keep exact names, identifiers and version numbers. Agents can answer in your language.
+See [Context and Research](extensions/README.md) for examples.
+
 See the [manual](lite/README.md) for existing hooks, local Markdown cards, limits and safe removal.
 
 **For** people who use AI coding tools on real projects, especially more than one tool on the same project.
@@ -77,7 +82,7 @@ Now "r-1798…2ad9": The API listens on port 9443, because the proxy took the ea
 **By hand:**
 
 ```sh
-# Linux (1.3.1) and macOS (1.3.0)
+# Linux (1.3.2) and macOS (1.3.0)
 curl -fsSL https://github.com/Zeatrex01/plutos-multi-agent-memory/releases/latest/download/install.sh | sh
 ```
 
@@ -146,4 +151,4 @@ Apache License 2.0 ([LICENSE](LICENSE), [NOTICE](NOTICE)).
 
 [Context and Research](extensions/README.md) add scoped agent guidance and opt-in evidence retrieval. The core works independently.
 
-**Plutos 1.3.1** adds project isolation and scoped startup hints. For agent guidance, install [Context 1.2.2](plugins/plutos-context/). See the [agent tests and limitations](docs/context-activation-checks.md) and [optional signed update setup](docs/plugin-updates.md).
+**Plutos 1.3.2** can point agents to a specific line in a linked project document while retaining the current local decision. It also explains empty recall results. For agent guidance, install [Context 1.2.3](plugins/plutos-context/). See the [linked document guide](lite/README.md#use-a-personal-markdown-card) and [optional signed update setup](docs/plugin-updates.md).
